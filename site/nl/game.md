@@ -49,7 +49,7 @@ Dit zijn schattingen voor 1920×1080; de game is nog niet op elke kaart gemeten.
 | Mac | Apple M1 | M1 Pro / M2 of nieuwer | M2 Pro / M3 Pro of nieuwer |
 | Schijf | 1 GB | 1 GB | 1 GB |
 
-Heel grote campussen (duizenden racks) vragen meer van de processor dan van de videokaart.
+Heel grote campussen (duizenden racks) vragen meer van de processor dan van de videokaart. Op een 1440p- of 4K-scherm geeft **Opschalen (FSR 2)** in Opties › Graphics veel extra snelheid terwijl het beeld scherp blijft.
 
 ## Updates en kanalen
 
@@ -82,7 +82,7 @@ Opties open je vanuit het hoofdmenu, het pauzemenu en het tandwiel onderaan de b
 | Tabblad | Wat je instelt |
 |---|---|
 | Beeld | Venster, randloos of volledig scherm, resolutie (4:3 tot 32:9 en 4K), beeldscherm, grootte van de interface (75–150%), V-Sync, maximale framerate. <kbd>Alt</kbd>+<kbd>Enter</kbd> of <kbd>F11</kbd> wisselt volledig scherm |
-| Graphics | Snelkeuze Prestaties / Gebalanceerd / Kwaliteit / Ultra, schaduwen, schaduwkwaliteit, ambient occlusion, nevel, anti-aliasing, lichtkwaliteit, reflecties, volumetrische nevel, detail, gras, knipperende lampjes, bewegende onderdelen, vloeiende camera, dag/nacht, weer, seizoenen |
+| Graphics | Snelkeuze Prestaties / Gebalanceerd / Kwaliteit / Ultra, schaduwen, schaduwkwaliteit, ambient occlusion, nevel, anti-aliasing, extra gladstrijken (FXAA, TAA, FSR 2), opschalen (FSR 2) en scherpte, lichtkwaliteit, reflecties, volumetrische nevel, detail, oogaanpassing, gras, knipperende lampjes, bewegende onderdelen, vloeiende camera, dag/nacht, weer, seizoenen |
 | Geluid | Hoofdvolume, muziek, serverruimte, interface; geluidseffecten aan of uit; dempen op de achtergrond |
 | Spel | Taal (Engels of Nederlands), hoe vaak automatisch opslaan, muisgevoeligheid en omgekeerd kijken bij rondlopen |
 

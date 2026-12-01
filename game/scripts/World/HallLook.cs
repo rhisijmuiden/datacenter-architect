@@ -48,6 +48,26 @@ public static class HallLook
         AlbedoColor = new Color("#1f9d55"), EmissionEnabled = true, Emission = new Color("#2bd46f"), EmissionEnergyMultiplier = 1.6f, Roughness = 0.3f,
     };
 
+    static ShaderMaterial _woodDoor;
+    /// <summary>Oak veneer for office doors: fine vertical grain with a little waviness and sheen (object space, no UVs).</summary>
+    public static ShaderMaterial WoodDoor => _woodDoor ??= new ShaderMaterial { Shader = new Shader { Code = """
+shader_type spatial;
+uniform vec3 base : source_color = vec3(0.54, 0.42, 0.31);
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+void fragment() {
+    float wave = n(lp.xy * vec2(2.5, 0.7)) * 3.0;
+    float grain = n(vec2(lp.x * 70.0 + wave, lp.y * 1.2));
+    float fine = n(vec2(lp.x * 260.0 + wave * 2.0, lp.y * 0.6));
+    ALBEDO = base * (0.84 + 0.2 * grain + 0.07 * fine);
+    ROUGHNESS = 0.48 - 0.1 * grain;
+    SPECULAR = 0.45;
+}
+""" } };
+
     /// <summary>Perforated rack door: a solid frame, a mesh of round holes you can see the servers through, a lock strip.</summary>
     public static ShaderMaterial Door => _door ??= new ShaderMaterial { Shader = new Shader { Code = DoorCode } };
 

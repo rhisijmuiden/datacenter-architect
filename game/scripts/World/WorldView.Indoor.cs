@@ -172,6 +172,8 @@ public partial class WorldView
         _detail = Math.Clamp(s.Detail, 0, 2);
         _reflections = s.Reflections;
         _volumetric = s.VolumetricFog;
+        _eyeAdapt = s.EyeAdaptation;
+        HdQuality(_detail, s.Lighting, s.ShadowQuality);
         RenderingServer.DirectionalShadowAtlasSetSize(_shadowQ switch { 0 => 2048, 1 => 4096, _ => 8192 }, true);
         RenderingServer.DirectionalSoftShadowFilterSetQuality(_shadowQ switch
         {
@@ -198,6 +200,38 @@ public partial class WorldView
         _poolTimer = 0;
     }
 
+    bool _eyeAdapt = true;
+
+    /// <summary>The camera exposure that adapts in first person: from daylight into a hall the view is briefly dark, then the
+    /// eye opens up; walking out it is bright for a moment. Kept within a narrow band so the look never jumps.</summary>
+    readonly CameraAttributesPractical _eye = new()
+    {
+        AutoExposureEnabled = false, AutoExposureScale = 0.4f, AutoExposureSpeed = 1.2f,
+        AutoExposureMinSensitivity = 200, AutoExposureMaxSensitivity = 480,
+    };
+
+    /// <summary>The HD layer of the quality settings: volumetric haze resolution, global illumination rays and resolution,
+    /// reflection roughness, smoother glow, sharper sky reflections and lamp shadow softness.</summary>
+    void HdQuality(int detail, int lighting, int shadowQ)
+    {
+        // volumetric haze: a finer froxel grid on Ultra so light shafts get crisp edges instead of blocky steps
+        RenderingServer.EnvironmentSetVolumetricFogVolumeSize(detail switch { 0 => 48, 1 => 64, _ => 128 }, detail switch { 0 => 48, 1 => 64, _ => 128 });
+        RenderingServer.EnvironmentSetVolumetricFogFilterActive(detail >= 1);
+        // global illumination (Lighting Ultra): more rays and full resolution on Ultra detail
+        RenderingServer.EnvironmentSetSdfgiRayCount(detail >= 2 ? RenderingServer.EnvironmentSdfgiRayCount.Count64 : RenderingServer.EnvironmentSdfgiRayCount.Count32);
+        RenderingServer.EnvironmentSetSdfgiFramesToConverge(detail >= 2 ? RenderingServer.EnvironmentSdfgiFramesToConverge.In20Frames : RenderingServer.EnvironmentSdfgiFramesToConverge.In15Frames);
+        RenderingServer.GISetUseHalfResolution(detail < 2);
+        // glossy floors and wet streets: blurred reflections follow the surface roughness
+        RenderingServer.EnvironmentSetSsrRoughnessQuality(detail switch
+        {
+            0 => RenderingServer.EnvironmentSsrRoughnessQuality.Disabled, 1 => RenderingServer.EnvironmentSsrRoughnessQuality.Low, _ => RenderingServer.EnvironmentSsrRoughnessQuality.High,
+        });
+        RenderingServer.EnvironmentGlowSetUseBicubicUpscale(detail >= 1);
+        // the sky reflected in glass and metal: a sharper map on Ultra
+        if (_env?.Environment?.Sky is { } sky) sky.RadianceSize = detail >= 2 ? Sky.RadianceSizeEnum.Size512 : Sky.RadianceSizeEnum.Size256;
+        if (_env != null) _env.CameraAttributes = _eye;
+    }
+
     /// <summary>Indoor/outdoor switches that follow the walker: reflections, fixture glow, sharper shadows, haze.</summary>
     void WalkLook(Godot.Environment env)
     {
@@ -219,5 +253,6 @@ public partial class WorldView
         env.VolumetricFogAnisotropy = 0.55f;
         env.VolumetricFogAmbientInject = 0.15f;
         if (Sun != null) Sun.DirectionalShadowMaxDistance = Walking ? WalkShadowReach[_shadowQ] : ShadowReach[_shadowQ];
+        _eye.AutoExposureEnabled = _eyeAdapt && Walking;
     }
 }
