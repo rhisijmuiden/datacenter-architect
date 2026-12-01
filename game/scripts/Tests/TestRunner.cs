@@ -29,7 +29,7 @@ public static partial class TestRunner
             ("rack chain", RackChainTests), ("gates", GateTests), ("curves", CurveTests), ("navigation", NavTests), ("stairs and lifts", StairsTests), ("undo", UndoTests), ("smart drag", SmartDragTests), ("rack access", RackAccessTests), ("creative", CreativeTests), ("demo", DemoTests),
             ("power chain", PowerTests), ("backup power", BackupTests), ("grid and suppliers", GridTests),
             ("cooling", CoolingTests), ("roof and underground", RoofTests), ("overlay rows", OverlayTests),
-            ("options", OptionsTests), ("thumbnails", ThumbnailTests), ("network", NetworkTests), ("network money", NetworkMoneyTests), ("peering", PeeringTests),
+            ("options", OptionsTests), ("walker doors", WalkerDoorTests), ("thumbnails", ThumbnailTests), ("network", NetworkTests), ("network money", NetworkMoneyTests), ("peering", PeeringTests),
             ("organisation", OrgTests), ("customers", CustomerTests), ("tenders", TenderTests), ("finance", FinanceTests), ("old saves get customers", LegacyTests), ("customer visits", VisitTests),
             ("servers in racks", ServerTests), ("large halls", LargeHallTests),
             ("staff", StaffTests), ("faults and repairs", FaultTests), ("maintenance and parts", MaintenanceTests), ("events", EventTests), ("old saves get staff", StaffMigrationTests),
@@ -250,6 +250,33 @@ public static partial class TestRunner
         }
         Check(missing.Count == 0, "every build item has a picture: " + string.Join(", ", missing));
         Check(World.Thumbnails.Scene(UI.BuildItem.Select) == null, "select tool has no picture");
+    }
+
+    /// <summary>First person: a closed (secure) door stops the walker, but never traps someone who stands in the doorway.</summary>
+    static void WalkerDoorTests()
+    {
+        var g = GameState.New(new NewGameOptions { Company = "Test BV", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+        g.AddBuilding(BuildingKind.Office, 4, 4, 12, 10, 1);
+        g.AddRoom(RoomType.Office, 4, 4, 12, 5, 0); g.AddRoom(RoomType.Corridor, 4, 9, 12, 5, 0);
+        g.AddDoor(DoorType.Mantrap, 8, 9, 1, 0);
+        var nav = new Simulation(g).Nav;
+        var fp = new World.FirstPerson { Shut = (cx, cz, tx, tz, f) => (cz == 8 && tz == 9) || (cz == 9 && tz == 8) };
+        // in front of the closed door: walking into it stops at the door
+        fp.Place(g, nav, new Vector3(8.5f, 0, 9.5f), 0);
+        fp.Step(0, -0.4f);
+        Check(Mathf.IsEqualApprox(fp.Position.Z, 9.5f), "closed mantrap stops the walker");
+        // the door shut while the walker stood in the doorway: they can always step out, both ways
+        fp.Place(g, nav, new Vector3(8.5f, 0, 9.1f), 0);
+        fp.Step(0, 0.3f);
+        Check(fp.Position.Z > 9.3f, "walker in the doorway can step back out");
+        fp.Place(g, nav, new Vector3(8.5f, 0, 9.1f), 0);
+        fp.Step(0.2f, 0);
+        Check(fp.Position.X > 8.6f, "walker in the doorway can move sideways");
+        // the view rebuilt (and closed the door) just after the walker's middle crossed the line: small steps onward still work
+        fp.Place(g, nav, new Vector3(8.5f, 0, 8.9f), 0);
+        for (var i = 0; i < 10; i++) fp.Step(0, -0.04f);
+        Check(fp.Position.Z < 8.6f, "walker half through a closing door walks on");
+        fp.Free();
     }
 
     static void OptionsTests()

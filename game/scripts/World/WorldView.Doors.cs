@@ -34,6 +34,10 @@ public partial class WorldView
                 float dx = p.X - dl.At.X, dz = p.Z - dl.At.Z;
                 var close = dx * dx + dz * dz < reach * reach;
                 // a secure door only opens for the walker after a badge; while they stay close it stays open
+                // standing in the doorway (or inside a mantrap booth): the door never closes on the walker
+                float perp = dl.Dir == 0 ? Math.Abs(dx) : Math.Abs(dz), along = dl.Dir == 0 ? Math.Abs(dz) : Math.Abs(dx);
+                if (dl.Door != null && perp < FirstPerson.Radius * 0.9f && along < Catalog.Doors[dl.Door.Type].Width / 2f + FirstPerson.Radius)
+                    dl.Granted = Math.Max(dl.Granted, 1.5f);
                 if (close && dl.Secure && dl.Granted > 0) dl.Granted = Math.Max(dl.Granted, 1.5f);
                 if (close && (!dl.Secure || dl.Granted > 0)) near = true;
             }

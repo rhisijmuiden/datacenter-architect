@@ -48,6 +48,12 @@ public partial class FirstPerson : Node3D
         Apply(0);
     }
 
+    /// <summary>Put the walker somewhere without a camera (tests).</summary>
+    public void Place(GameState s, Nav nav, Vector3 at, int floor)
+    {
+        _state = s; _nav = nav; Floor = floor; Position = at;
+    }
+
     public void End()
     {
         Camera.Current = false;
@@ -163,7 +169,10 @@ public partial class FirstPerson : Node3D
                 int tx = (int)Math.Floor(np.X + ox), tz = (int)Math.Floor(np.Z + oz);
                 if (tx == cx && tz == cz) continue;
                 if (!_nav.CanStep(cx, cz, tx, tz, Floor)) return;
-                if (Shut?.Invoke(cx, cz, tx, tz, Floor) == true) return;
+                // a closed door leaf only stops a body edge that would newly cross it; an edge already past the door line
+                // (the door shut while the walker stood in the doorway) never traps the walker
+                int ux = (int)Math.Floor(p.X + ox), uz = (int)Math.Floor(p.Z + oz);
+                if ((ux != tx || uz != tz) && Shut?.Invoke(cx, cz, tx, tz, Floor) == true) return;
             }
         Position = np;
     }
