@@ -442,6 +442,18 @@ opt_fog	Haze in the distance	Nevel in de verte
 opt_fog_help	Light haze that fades the far edge of the map.	Lichte nevel die de verre rand van de kaart laat vervagen.
 opt_msaa	Anti-aliasing	Anti-aliasing
 opt_msaa_help	Smooths jagged edges. Higher costs more graphics power.	Strijkt kartelranden glad. Hoger vraagt meer van de videokaart.
+opt_smoothing	Edge smoothing	Extra gladstrijken
+opt_smoothing_help	FXAA is cheap and softens what MSAA misses. TAA and FSR 2 smooth over several frames and also clean up thin cables, fences and grass; FSR 2 is the sharpest and replaces MSAA.	FXAA is licht en verzacht wat MSAA mist. TAA en FSR 2 strijken glad over meerdere frames en maken ook dunne kabels, hekken en gras rustig; FSR 2 is het scherpst en vervangt MSAA.
+opt_upscale	Upscaling (FSR 2)	Opschalen (FSR 2)
+opt_upscale_help	Draws the 3D world at a lower resolution and sharpens it back up with AMD FSR 2. Gives a lot of extra speed on 1440p and 4K screens; the interface stays sharp.	Tekent de 3D-wereld op een lagere resolutie en maakt hem met AMD FSR 2 weer scherp. Geeft veel extra snelheid op 1440p- en 4K-schermen; de interface blijft scherp.
+opt_upscale_native	Off (native)	Uit (native)
+opt_upscale_quality	Quality	Kwaliteit
+opt_upscale_balanced	Balanced	Gebalanceerd
+opt_upscale_performance	Performance	Prestaties
+opt_sharpness	Sharpness	Scherpte
+opt_sharpness_help	How much FSR sharpens the image afterwards.	Hoeveel FSR het beeld achteraf verscherpt.
+opt_eye	Eye adaptation	Oogaanpassing
+opt_eye_help	When walking around: walking from daylight into a hall your eyes need a moment to adjust, and back outside it is bright for a moment.	Tijdens het rondlopen: loop je vanuit daglicht een hal in, dan moeten je ogen even wennen, en buiten is het even fel.
 opt_off	Off	Uit
 opt_lighting	Lighting quality	Lichtkwaliteit
 opt_lighting_help	High adds light that bounces off walls and ground, more indoor lamps and reflections when you walk around; Ultra adds full global illumination and even more lamps. Ultra needs a strong graphics card.	Hoog voegt licht toe dat terugkaatst van muren en grond, meer lampen binnen en reflecties als je rondloopt; Ultra voegt volledige globale belichting en nog meer lampen toe. Ultra vraagt een sterke videokaart.
@@ -1734,7 +1746,8 @@ news_disaster_fire	Fire in a building of {0}.	Brand in een gebouw van {0}.
 news_disaster_site	Disaster at the datacenter in {0}.	Ramp bij het datacenter in {0}.
 hud_walk	Walk around in first person (F)	Rondlopen in first-person (F)
 hud_weather	Weather, temperature and season. Only for looks: the weather never changes how your datacenter works.	Weer, temperatuur en seizoen. Alleen voor de sfeer: het weer verandert niets aan je datacenter.
-walk_hint	WASD walk · Shift run · mouse look · Page Up/Down stairs or lift · Esc or F back	WASD lopen · Shift rennen · muis kijken · Page Up/Down trap of lift · Esc of F terug
+walk_hint	WASD walk · Shift run · mouse look · E badge in · Page Up/Down stairs or lift · Esc or F back	WASD lopen · Shift rennen · muis kijken · E pasje · Page Up/Down trap of lift · Esc of F terug
+walk_badge	E  Hold your badge to the reader	E  Houd je pasje bij de lezer
 wx_clear	Sunny	Zonnig
 wx_clear_night	Clear	Helder
 wx_cloudy	Cloudy	Bewolkt

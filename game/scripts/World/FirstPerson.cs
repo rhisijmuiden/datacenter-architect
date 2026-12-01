@@ -25,6 +25,10 @@ public partial class FirstPerson : Node3D
     /// <summary>Called when the walker steps through a lift to another floor or walks in or out of a building.</summary>
     public Action Moved;
     public Action Exit;
+    /// <summary>A closed door leaf between two cells (from, to, floor): the walker stops in front of it.</summary>
+    public Func<int, int, int, int, int, bool> Shut;
+    /// <summary>E: hold the pass to the nearest badge reader.</summary>
+    public Action BadgeIn;
 
     public override void _Ready()
     {
@@ -88,6 +92,7 @@ public partial class FirstPerson : Node3D
         else if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             if (k.Keycode is Key.Escape or Key.F) { Exit?.Invoke(); GetViewport().SetInputAsHandled(); }
+            else if (k.Keycode == Key.E) { BadgeIn?.Invoke(); GetViewport().SetInputAsHandled(); }
             else if (k.Keycode is Key.Pageup or Key.Pagedown) { Lift(k.Keycode == Key.Pageup ? 1 : -1); GetViewport().SetInputAsHandled(); }
         }
     }
@@ -158,6 +163,7 @@ public partial class FirstPerson : Node3D
                 int tx = (int)Math.Floor(np.X + ox), tz = (int)Math.Floor(np.Z + oz);
                 if (tx == cx && tz == cz) continue;
                 if (!_nav.CanStep(cx, cz, tx, tz, Floor)) return;
+                if (Shut?.Invoke(cx, cz, tx, tz, Floor) == true) return;
             }
         Position = np;
     }
