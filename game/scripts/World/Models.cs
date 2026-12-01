@@ -643,6 +643,9 @@ public static class Models
         Assets.Many(up, Assets.Mesh("made/tower_jib.glb", Vehicle), jib);
         Assets.Place(up, "made/tower_counterjib.glb", new Vector3(0, 1.35f, -1.3f), 1, 0, Vehicle);
         var jl = jsec * 2.5f;
+        // red obstacle lights on the jib tip and the end of the counter-jib
+        WeatherCoat.AviationLight(up, new Vector3(0, 2.75f, 1.3f + jl - 0.4f));
+        WeatherCoat.AviationLight(up, new Vector3(0, 2.6f, -9.1f));
         var tz = 1.3f + jl * 0.55f;
         Assets.Place(up, "made/crane_trolley.glb", new Vector3(0, 1.2f, tz), 1, 0, Vehicle);
         var drop = Mathf.Max(4f, top - 6f);
