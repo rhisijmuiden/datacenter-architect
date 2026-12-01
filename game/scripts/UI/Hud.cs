@@ -104,7 +104,7 @@ public partial class Hud : Control
             new BuildItem(Mode.Surface, (int)Surface.Footpath), new BuildItem(Mode.Surface, (int)Surface.BikePath),
             new BuildItem(Mode.Curve, (int)Surface.Asphalt), new BuildItem(Mode.Curve, (int)Surface.Footpath), new BuildItem(Mode.Curve, (int)Surface.BikePath),
             new BuildItem(Mode.Surface, (int)Surface.Yard), new BuildItem(Mode.Surface, (int)Surface.Grass),
-            O(ObjKind.Tree), O(ObjKind.Shrub), O(ObjKind.LampPost), O(ObjKind.Bench), O(ObjKind.ParkBench), O(ObjKind.PicnicTable), O(ObjKind.TerraceSet), O(ObjKind.BikeRack), O(ObjKind.BikeShed), O(ObjKind.EvCharger),
+            O(ObjKind.Tree), O(ObjKind.Shrub), O(ObjKind.LampPost), O(ObjKind.Bench), O(ObjKind.ParkBench), O(ObjKind.PicnicTable), O(ObjKind.TerraceSet), O(ObjKind.WasteBin), O(ObjKind.Planter), O(ObjKind.Flagpole), O(ObjKind.SmokingShelter), O(ObjKind.SiteSign), O(ObjKind.BikeRack), O(ObjKind.BikeShed), O(ObjKind.EvCharger),
         }),
         ("cat_security", new[]
         {

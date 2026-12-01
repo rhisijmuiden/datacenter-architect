@@ -2524,6 +2524,7 @@ public partial class Main : Node3D
         // --energy-demo: solar fields, wind turbines and batteries, 45 measured days and the green label (screenshots)
         if (args.Contains("--energy-demo") && _state != null) EnergyDemo(_state);
         if (args.Contains("--env-demo")) EnvDemo(args.Contains("--close"));
+        if (args.Contains("--outdoor-demo")) OutdoorDemo(args.Contains("--close") ? 1 : args.Contains("--gate") ? 2 : args.Contains("--seats") ? 3 : 0);
         if (args.Contains("--nettree-demo") && _state != null)
         {
             // network tree: without the spine the demo hall runs on two Edge 48s, not every rack gets a B port
@@ -2682,6 +2683,50 @@ public partial class Main : Node3D
         if (close) _cam.SetView(0.55f, 0.32f, 22, new Vector3(n - 10, 1, n - 6));
         else _cam.SetView(0.45f, 0.42f, 48, new Vector3(n - 20, 0, n - 8));
     }
+
+    /// <summary>Screenshot setup for outdoor items: a paved plaza with every placeable piece of street furniture, an entrance
+    /// with a gatehouse and barrier, and a yard with the diesel tank and battery container. View 1 is close by, 2 the gate.</summary>
+    void OutdoorDemo(int view)
+    {
+        var s = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true } });
+        var n = s.PlotSize;
+        s.Hours = (new DateTime(2027, 6, 20, 15, 0, 0) - GameState.Epoch).TotalHours;
+        void Put(ObjKind k, int x, int z, int rot = 0) { if (s.AddObject(k, x, z, rot, 0) is { } o) o.Status = ObjStatus.Live; }
+        int px = n - 34, pz = n - 20;
+        s.PaintSurface(px, pz, 24, 14, Surface.Footpath, out _);
+        s.PaintSurface(px - 8, pz - 2, 6, 18, Surface.Asphalt, out _);
+        // plaza: seating, bikes, greenery
+        Put(ObjKind.Bench, px + 1, pz + 1); Put(ObjKind.ParkBench, px + 4, pz + 1); Put(ObjKind.PicnicTable, px + 7, pz + 1);
+        Put(ObjKind.TerraceSet, px + 10, pz + 1); Put(ObjKind.TerraceSet, px + 13, pz + 1);
+        Put(ObjKind.BikeRack, px + 1, pz + 7); Put(ObjKind.BikeRack, px + 4, pz + 7); Put(ObjKind.BikeShed, px + 8, pz + 7);
+        Put(ObjKind.LampPost, px + 14, pz + 7);
+        foreach (var k in OutdoorExtras) if (Models.HasMade(k.kind)) Put(k.kind, px + k.x, pz + k.z, k.rot);
+        for (var i = 0; i < 5; i++) Put(ObjKind.Bollard, px + 1 + i * 2, pz + 12);
+        Put(ObjKind.Tree, px + 16, pz + 1); Put(ObjKind.Shrub, px + 18, pz + 1); Put(ObjKind.Shrub, px + 19, pz + 1);
+        // entrance: gatehouse, intercom, barrier on the drive
+        Put(ObjKind.GuardBooth, px - 2, pz + 4); Put(ObjKind.Intercom, px - 3, pz + 8);
+        Put(ObjKind.Barrier, px - 7, pz + 8);
+        // yard
+        Put(ObjKind.DieselTank, px + 16, pz + 9); Put(ObjKind.BatteryContainer, px + 16, pz + 12);
+        s.Touch();
+        StartGame(s, false);
+        _world.GridVisible = false;
+        switch (view)
+        {
+            case 1: _cam.SetView(0.6f, 0.3f, 15, new Vector3(px + 7, 1, pz + 4)); break;
+            case 2: _cam.SetView(0.9f, 0.28f, 13, new Vector3(px - 4, 1, pz + 7)); break;
+            case 3: _cam.SetView(0.1f, 0.22f, 9, new Vector3(px + 6, 0.6f, pz + 1)); break;
+            default: _cam.SetView(0.5f, 0.45f, 34, new Vector3(px + 8, 0, pz + 7)); break;
+        }
+    }
+
+    /// <summary>Extra outdoor pieces for the outdoor demo (kind, offset x, offset z, rotation).</summary>
+    static readonly (ObjKind kind, int x, int z, int rot)[] OutdoorExtras =
+    {
+        (ObjKind.WasteBin, 16, 3, 0), (ObjKind.WasteBin, 3, 10, 0), (ObjKind.Planter, 6, 10, 0), (ObjKind.Planter, 9, 10, 0),
+        (ObjKind.Flagpole, 19, 4, 0), (ObjKind.Flagpole, 19, 7, 0), (ObjKind.Flagpole, 19, 10, 0),
+        (ObjKind.SmokingShelter, 13, 10, 0), (ObjKind.SiteSign, 1, 10, 0),
+    };
 
     /// <summary>Screenshot setup for hall names: DH-01 rented whole to a cloud customer with its logo, a named second hall, a lead for an own hall.</summary>
     void HallNamesDemo()

@@ -92,29 +92,6 @@ def bicycle(name, frame, ebike=False):
     save(P(name), o)
 
 
-def bike_shed():
-    """A 4 x 2 m bike shed open to the front (+z): steel frame, sedum roof sloping to the back, glass sides,
-    wheel stands and two e-bike charging boxes on the back wall."""
-    reset(); o = []
-    for x in (-1.95, 1.95):
-        o.append(box(gs(0.08, 2.35, 0.08), g(x, 1.175, 0.95), 'dark_steel', 0.01))
-        o.append(box(gs(0.08, 2.05, 0.08), g(x, 1.025, -0.95), 'dark_steel', 0.01))
-        o.append(box(gs(0.02, 1.7, 1.8), g(x, 1.05, 0), 'polycarb', 0.005))  # glass side
-    o.append(box(gs(0.08, 2.05, 0.08), g(0, 1.025, -0.95), 'dark_steel', 0.01))
-    tilt = math.atan2(0.3, 2.0)
-    o.append(box(gs(4.2, 0.1, 2.2), g(0, 2.2, 0), 'dark_steel', 0.02, rot=(tilt, 0, 0)))
-    o.append(box(gs(4.0, 0.06, 2.0), g(0, 2.28, 0), 'sedum', 0.02, rot=(tilt, 0, 0)))
-    for i in range(20):  # slatted back wall
-        o.append(box(gs(3.9, 0.07, 0.03), g(0, 0.12 + i * 0.095, -0.97), 'wood', 0.005))
-    for k in range(10):  # wheel stands, one per bike
-        x = -1.71 + k * 0.38
-        o.append(tube_path([g(x, 0.0, -0.75), g(x, 0.45, -0.6), g(x, 0.45, -0.3), g(x, 0.0, -0.2)], 0.012, 'galvanised'))
-    for x in (-0.9, 0.9):  # e-bike charging boxes with a green light
-        o.append(box(gs(0.3, 0.4, 0.1), g(x, 1.15, -0.9), 'paint_white', 0.02))
-        o.append(box(gs(0.2, 0.03, 0.01), g(x, 1.27, -0.845), 'glow_ok', 0.003))
-        o.append(tube_path([g(x, 1.0, -0.85), g(x + 0.05, 0.6, -0.8), g(x + 0.1, 0.5, -0.7)], 0.008, 'cable_dark'))
-    o.append(box(gs(0.5, 0.18, 0.02), g(0, 1.85, -0.94), 'glow_ok', 0.003))  # e-bike sign
-    save(P('bike_shed'), o)
 
 
 def ev_charger():
@@ -150,7 +127,7 @@ if __name__ == '__main__':
     only = set(os.environ.get('ONLY', '').split(',')) - {''}
     fns = [lambda: bicycle('bicycle_a', 'bike_green'), lambda: bicycle('bicycle_b', 'bike_black'),
            lambda: bicycle('bicycle_c', 'bike_cream'), lambda: bicycle('bicycle_d', 'bike_blue'),
-           lambda: bicycle('ebike', 'bike_grey', True), bike_shed, ev_charger]
+           lambda: bicycle('ebike', 'bike_grey', True), ev_charger]
     for f in fns:
         if not only or f.__name__ in only:
             f()
