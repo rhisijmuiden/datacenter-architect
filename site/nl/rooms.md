@@ -61,7 +61,7 @@ Ruimtes zijn verbonden via **gangen**. Houd een gang van het laadperron naar elk
 
 | Ruimte | Wat hij doet | Zet erin | Nodig wanneer |
 |---|---|---|---|
-| Directiekamer | Werkplek voor één directeur of manager | Bureau en stoel (een plant staat leuk) | Eén per directeur, vanaf de CEO |
+| Directiekamer | De eigen kamer van de CEO; een tweede is de gedeelde directiekamer | Bureau en stoel (een plant staat leuk) | Eén voor de CEO, daarna één met een bureau per ander directielid |
 | Kantoor | Werkplekken voor sales, support en helpdesk | Een bureau per persoon | Als je verkopers en supportmensen aanneemt |
 | Vergaderruimte | Overleg | Vergadertafel, stoelen | Vanaf 6 mensen in het bedrijf |
 | Personeelskantine | Tevredenheid van personeel | Koffieautomaat, frisdrankautomaat, magnetron, tafels | Vanaf 10 mensen; een kantinemedewerker maakt hem beter |
