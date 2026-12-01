@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bgp5nc5bsdt40"
-path="res://.godot/imported/van.glb-252cc8ea472126da7c1ce43eecb7c898.scn"
+uid="uid://bm163s5c5mq6x"
+path="res://.godot/imported/car_ev_suv.glb-6c86fd2c7174a6e5b3782c612fb429c2.scn"
 
 [deps]
 
-source_file="res://assets/models/vehicles/van.glb"
-dest_files=["res://.godot/imported/van.glb-252cc8ea472126da7c1ce43eecb7c898.scn"]
+source_file="res://assets/models/made/car_ev_suv.glb"
+dest_files=["res://.godot/imported/car_ev_suv.glb-6c86fd2c7174a6e5b3782c612fb429c2.scn"]
 
 [params]
 

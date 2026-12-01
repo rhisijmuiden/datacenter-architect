@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ff8cvmxwrgnk"
-path="res://.godot/imported/suv.glb-e03b3fac86ef624e940cafd326377de5.scn"
+uid="uid://bst8trpj77prb"
+path="res://.godot/imported/car_wheel_aero.glb-4c8da18bbb7cbfbdb39d7bad74d4f8c7.scn"
 
 [deps]
 
-source_file="res://assets/models/vehicles/suv.glb"
-dest_files=["res://.godot/imported/suv.glb-e03b3fac86ef624e940cafd326377de5.scn"]
+source_file="res://assets/models/made/car_wheel_aero.glb"
+dest_files=["res://.godot/imported/car_wheel_aero.glb-4c8da18bbb7cbfbdb39d7bad74d4f8c7.scn"]
 
 [params]
 

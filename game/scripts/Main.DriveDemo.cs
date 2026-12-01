@@ -56,6 +56,50 @@ public partial class Main
         _speed = 0;
     }
 
+    /// <summary>
+    /// --vehicle-demo [--lights] [--wheels]: every car model in a row on fresh asphalt (each in a few paints), a lorry of
+    /// each load and the van, to judge the vehicles up close. --lights switches lamps on (some cars braking, indicating
+    /// or reversing; pair with --time ...T21:00 for night), --wheels turns the front wheels as if steering.
+    /// </summary>
+    void VehicleDemo(string[] args)
+    {
+        var g = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true } });
+        g.PaintSurface(4, 4, 56, 36, Surface.Asphalt, out _);
+        g.PaintSurface(8, 22, 48, 14, Surface.Parking, out _);
+        var ti = Array.IndexOf(args, "--time");
+        if (ti >= 0 && ti + 1 < args.Length) g.Hours = (DateTime.Parse(args[ti + 1], System.Globalization.CultureInfo.InvariantCulture) - GameState.Epoch).TotalHours;
+        StartGame(g, false);
+        var lights = args.Contains("--lights");
+        var models = new[] { "car_hatch", "car_estate", "car_sedan", "car_suv", "car_ev", "car_ev_suv", "van_delivery" };
+        for (var i = 0; i < models.Length; i++)
+            for (var k = 0; k < 2; k++)
+            {
+                var car = World.Vehicles.Car(models[i], (i * 5 + k * 3) % 14);
+                car.Position = new Vector3(10 + i * 3.2f + k * 0.0f, 0, 15 - k * 7);
+                car.RotationDegrees = new Vector3(0, k == 0 ? 160 : -20, 0);
+                _world.AddChild(car);
+                if (lights) car.Drive(0.016, true, k == 1 && i == 2, i % 3 == 0 ? 1 : i % 3 == 1 ? -1 : 0, World.Lamps.Night);
+                if (args.Contains("--wheels")) foreach (var w in car.FindChildren("Wheel", "", true, false)) if (w is Node3D n3 && n3.Position.Z > 0.5f) n3.RotationDegrees = new Vector3(0, 25, 0);
+            }
+        var loads = new[] { TruckLoad.Material, TruckLoad.Equipment, TruckLoad.Customer };
+        for (var i = 0; i < loads.Length; i++)
+        {
+            var t = _world.Livery(World.Models.Truck(loads[i]), loads[i]);
+            t.Position = new Vector3(14 + i * 6, 0, 34);
+            t.RotationDegrees = new Vector3(0, 200, 0);
+            _world.AddChild(t);
+            if (lights && t is World.VehicleRig r) r.Drive(0.016, true, false, i == 1 ? 1 : 0, World.Lamps.Night);
+        }
+        _cam.SetView(0.9f, 0.35f, 16, new Vector3(20, 0, 12));
+        var cami = Array.IndexOf(args, "--cam");
+        if (cami >= 0 && cami + 1 < args.Length)
+        {
+            var v = args[cami + 1].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            _cam.SetView(v[0], v[1], v[2], new Vector3(v[3], 0, v[4]));
+        }
+        _speed = 0;
+    }
+
     /// <summary>A flat band 0.25 m wide along the points, unshaded so it reads in any light.</summary>
     static MeshInstance3D Ribbon(System.Collections.Generic.List<Vector3> pts, Color c)
     {

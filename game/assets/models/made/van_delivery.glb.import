@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c0vi33w1epnqo"
-path="res://.godot/imported/suv-luxury.glb-2de2560074b270a5c8900073d78d97c3.scn"
+uid="uid://48hl82fg8pfy"
+path="res://.godot/imported/van_delivery.glb-3d66b921619d4fa484c8fa6d790bece9.scn"
 
 [deps]
 
-source_file="res://assets/models/vehicles/suv-luxury.glb"
-dest_files=["res://.godot/imported/suv-luxury.glb-2de2560074b270a5c8900073d78d97c3.scn"]
+source_file="res://assets/models/made/van_delivery.glb"
+dest_files=["res://.godot/imported/van_delivery.glb-3d66b921619d4fa484c8fa6d790bece9.scn"]
 
 [params]
 

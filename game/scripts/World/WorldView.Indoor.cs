@@ -170,6 +170,7 @@ public partial class WorldView
     {
         _shadowQ = Math.Clamp(s.ShadowQuality, 0, 3);
         _detail = Math.Clamp(s.Detail, 0, 2);
+        Lamps.Beams = _detail > 0;
         _reflections = s.Reflections;
         _volumetric = s.VolumetricFog;
         _eyeAdapt = s.EyeAdaptation;

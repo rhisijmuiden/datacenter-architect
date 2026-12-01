@@ -1484,6 +1484,11 @@ public partial class WorldView : Node3D
                 var cargo = n.GetNodeOrNull<Node3D>("Trailer/Cargo");
                 if (cargo != null) cargo.Visible = a.Carry > 0;
                 FollowTrailer(n, a, delta);
+                if (n is VehicleRig truck && n.Visible)
+                {
+                    var back = a.ReverseFrom >= 0 && a.WayI >= a.ReverseFrom && a.Moving;
+                    truck.Drive(delta, true, back, Indicate(a, back), Lamps.Night, n.GetNodeOrNull<Node3D>("Trailer"));
+                }
                 continue;
             }
             var fig = (PersonFigure)n;
@@ -1520,16 +1525,21 @@ public partial class WorldView : Node3D
         SyncParked();
     }
 
-    /// <summary>Kenney car models point along +z; turn them by this much to match an agent's heading.</summary>
-    const float CarYaw = 0;
     readonly Dictionary<int, Node3D> _carNodes = new();
     readonly Dictionary<int, Node3D> _parkedNodes = new();
 
-    static Node3D CarNode(int empId, bool electric)
+    /// <summary>A commuter's own car (model and paint fixed per employee), from <see cref="Vehicles"/>.</summary>
+    static Node3D CarNode(int empId, bool electric) => Vehicles.Car(empId, electric);
+
+    /// <summary>Which way a vehicle signals: 1 left, -1 right, 0 none, from the bend in its way about 10 m ahead.</summary>
+    static int Indicate(Agent a, bool reversing)
     {
-        var car = new Node3D();
-        Assets.Place(car, "vehicles/" + CarModel(empId, electric) + ".glb", Vector3.Zero, 1.3f, Mathf.RadToDeg(CarYaw));
-        return car;
+        if (!a.Moving || reversing) return 0;
+        var (x, z) = Simulation.AheadOnWay(a, 10);
+        double dx = x - a.X, dz = z - a.Z;
+        if (dx * dx + dz * dz < 4) return 0;
+        var ang = Mathf.Wrap((float)(Math.Atan2(dx, dz) - a.Heading), -Mathf.Pi, Mathf.Pi);
+        return ang > 0.45f ? 1 : ang < -0.45f ? -1 : 0;
     }
 
     /// <summary>The car a commuter is driving: follows the agent, gone again once they have parked (the parked car takes over).</summary>
@@ -1552,6 +1562,11 @@ public partial class WorldView : Node3D
         var target = new Vector3((float)a.X, 0, (float)a.Z);
         car.Position = car.Position.DistanceTo(target) > 4 ? target : car.Position.Lerp(target, Mathf.Min(1, (float)delta * 12));
         car.Rotation = new Vector3(0, Mathf.LerpAngle(car.Rotation.Y, (float)a.Heading, Mathf.Min(1, (float)delta * 6)), 0);
+        if (car is VehicleRig rig && car.Visible)
+        {
+            var back = a.WayI < a.ReverseTo;
+            rig.Drive(delta, true, back, Indicate(a, back), Lamps.Night);
+        }
     }
 
     /// <summary>Cars standing in the bays: one node per parked car, added and removed as people come and go.</summary>
