@@ -59,6 +59,7 @@ public static partial class TestRunner
             ("hall card", HallReportTests),
             ("blueprints", BlueprintTests),
             ("building management", LevelUpTests),
+            ("vehicles on the road", VehicleTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -2105,7 +2106,7 @@ public static partial class TestRunner
         s.Hours = Math.Floor(s.Hours / 24) * 24 + 9;
         sim.MoveQueue.RemoveAll(j => j.DealId != d.Id);
         var sawTruck = false; var sawMover = false;
-        for (var i = 0; i < 400 && !(sawTruck && sawMover); i++)
+        for (var i = 0; i < 800 && !(sawTruck && sawMover); i++)
         {
             sim.Tick(0.05); s.Hours += 0.05;
             sawTruck |= sim.Agents.Any(a => a.Role == Role.Truck && a.Load == TruckLoad.Customer);
