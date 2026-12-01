@@ -2250,6 +2250,19 @@ public partial class Main : Node3D
                 o.Status = ObjStatus.Live;
             _state.Touch();
         }
+        if (args.Contains("--walls-demo"))
+        {
+            // control rooms upstairs in the demo office: a security room with its video wall and a SOC with an analyst desk
+            _state.Rooms.RemoveAll(r => r.Type == RoomType.Lab && r.Floor == 1);
+            _state.Objects.RemoveAll(o => o.Kind == ObjKind.LabBench && o.Floor == 1);
+            _state.AddRoom(RoomType.Security, 46, 12, 8, 8, 1);
+            _state.AddRoom(RoomType.Soc, 38, 20, 8, 6, 1);
+            _state.AddObject(ObjKind.SecurityWall, 49, 12, 0, 1);
+            _state.AddObject(ObjKind.SocDesk, 40, 22, 0, 1);
+            foreach (var r in _state.Rooms) if (r.Floor == 1) r.Stage = Stage.Done;
+            foreach (var o in _state.Objects.Where(o => o.Floor == 1)) o.Status = ObjStatus.Live;
+            _state.Touch();
+        }
         var wki = Array.IndexOf(args, "--walk");
         if (wki >= 0 && wki + 1 < args.Length)
         {
