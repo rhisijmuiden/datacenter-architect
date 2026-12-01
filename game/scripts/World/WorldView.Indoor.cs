@@ -153,7 +153,7 @@ public partial class WorldView
             var (at, _, hall) = near[i];
             l.Position = at + Vector3.Down * 0.12f;
             // halls: cool 5000 K LED strips; offices and corridors: warmer panels
-            l.LightColor = hall ? new Color("#eef4ff") : new Color("#fff3e2");
+            l.LightColor = hall ? new Color("#eef4ff") : new Color("#ffe8cf");
             l.LightEnergy = hall ? 1.35f : 1.2f;
             l.ShadowEnabled = i < shadows;
             l.Visible = true;
@@ -174,6 +174,7 @@ public partial class WorldView
         _volumetric = s.VolumetricFog;
         _eyeAdapt = s.EyeAdaptation;
         HdQuality(_detail, s.Lighting, s.ShadowQuality);
+        WindowLook.SetQuality(_detail);
         RenderingServer.DirectionalShadowAtlasSetSize(_shadowQ switch { 0 => 2048, 1 => 4096, _ => 8192 }, true);
         RenderingServer.DirectionalSoftShadowFilterSetQuality(_shadowQ switch
         {
