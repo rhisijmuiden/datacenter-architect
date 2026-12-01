@@ -103,7 +103,7 @@ Opties open je vanuit het hoofdmenu, het pauzemenu en het tandwiel onderaan de b
 | <kbd>F9</kbd> | Fotomodus |
 | <kbd>F1</kbd> – <kbd>F8</kbd> | Overzicht, Bedrijf, Klanten, Infrastructuur, Personeel, Reputatie en onderzoek, Groei, Voortgang |
 | <kbd>Spatie</kbd> | Pauze / spelen |
-| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Spelsnelheid |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Spelsnelheid (4 = snelst, een speljaar in ongeveer 15 minuten) |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Ongedaan maken / opnieuw |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Snel opslaan |
 | <kbd>[</kbd> / <kbd>]</kbd> | Gebogen weg smaller of breder |

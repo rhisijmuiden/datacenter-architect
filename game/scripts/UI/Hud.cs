@@ -1169,8 +1169,8 @@ public partial class Hud : Control
         _weather.AutoTranslateMode = AutoTranslateModeEnum.Disabled; _weather.TooltipText = "hud_weather";
         _weather.MouseFilter = MouseFilterEnum.Stop;
         clock.AddChild(_weather);
-        string[] icons = { "pause", "play", "fast", "faster" };
-        for (var i = 0; i < 4; i++)
+        string[] icons = { "pause", "play", "fast", "faster", "fastest" };
+        for (var i = 0; i < icons.Length; i++)
         {
             var speed = i;
             var b = Ui.IconButton(icons[i], $"hud_speed_{i}", () => { SetSpeed(speed); SpeedChanged?.Invoke(speed); });
@@ -1216,40 +1216,94 @@ public partial class Hud : Control
         for (var i = 0; i < _speedBtns.Count; i++) Active(_speedBtns[i], i == s);
     }
 
-    /// <summary>A message in the top right corner; with <paramref name="go"/> it can be clicked (jump to the spot and fix it).</summary>
-    public void Notify(string text, Color? accent = null, Action go = null)
+    /// <summary>A toast on screen that later messages of the same group fold into ("+3 more").</summary>
+    sealed class Toast
     {
-        var p = new PanelContainer();
-        var s = Ui.Box(Brand.Panel, 8, null, 0, 10);
-        s.BorderColor = accent ?? Brand.Amber; s.BorderWidthLeft = 3;
-        p.AddThemeStyleboxOverride("panel", s);
-        var l = Ui.Text(text, 14); l.CustomMinimumSize = new Vector2(300, 0);
-        l.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
-        p.AddChild(l);
-        p.MouseFilter = MouseFilterEnum.Ignore;
-        if (go != null)
+        public PanelContainer Panel;
+        public Label Text, Badge;
+        public StyleBoxFlat Box;
+        public Action Go;
+        public Tween Fade;
+        public int Count = 1;
+        public string Tip;
+    }
+
+    readonly Dictionary<string, Toast> _toasts = new();
+
+    /// <summary>
+    /// A message in the top right corner; with <paramref name="go"/> it can be clicked (jump to the spot, or fix it).
+    /// Messages with the same <paramref name="group"/> (the text key) fold into the toast already on screen: it shows the
+    /// newest text with "+N more", its timer starts again and it does not chime again. The history keeps every message.
+    /// </summary>
+    public void Notify(string text, Color? accent = null, Action go = null, string group = null)
+    {
+        var color = accent ?? Brand.Amber;
+        History.Insert(0, new HudMessage(_date?.Text ?? "", text, color, go));
+        if (History.Count > 200) History.RemoveAt(History.Count - 1);
+        if (group != null && _toasts.TryGetValue(group, out var t) && IsInstanceValid(t.Panel) && t.Panel.Visible && !t.Panel.IsQueuedForDeletion())
         {
-            l.MouseFilter = MouseFilterEnum.Ignore;
-            p.MouseFilter = MouseFilterEnum.Stop;
-            p.MouseDefaultCursorShape = CursorShape.PointingHand;
-            p.TooltipText = Loc.T("outage_click");
-            p.GuiInput += e =>
-            {
-                if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
-                go();
-                p.Visible = false;
-            };
+            t.Count++;
+            t.Text.Text = text;
+            t.Badge.Text = Loc.T("note_more", t.Count - 1);
+            t.Badge.Visible = true;
+            t.Box.BorderColor = color;
+            if (go != null) t.Go = go;
+            Clickable(t);
+            t.Panel.Modulate = Colors.White;
+            StartFade(t, group);
+            return;
         }
+        World.UiSounds.Instance?.Chime();
+        var toast = new Toast { Go = go, Tip = group != null ? "note_click" : "outage_click", Panel = new PanelContainer(), Box = Ui.Box(Brand.Panel, 8, null, 0, 10) };
+        var p = toast.Panel;
+        toast.Box.BorderColor = color; toast.Box.BorderWidthLeft = 3;
+        p.AddThemeStyleboxOverride("panel", toast.Box);
+        var v = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        v.AddThemeConstantOverride("separation", 2);
+        toast.Text = Ui.Text(text, 14); toast.Text.CustomMinimumSize = new Vector2(300, 0);
+        toast.Text.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        toast.Text.MouseFilter = MouseFilterEnum.Ignore;
+        toast.Badge = Ui.Text("", 12, Brand.InkDim);
+        toast.Badge.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        toast.Badge.MouseFilter = MouseFilterEnum.Ignore;
+        toast.Badge.Visible = false;
+        v.AddChild(toast.Text); v.AddChild(toast.Badge);
+        p.AddChild(v);
+        p.MouseFilter = MouseFilterEnum.Ignore;
+        p.GuiInput += e =>
+        {
+            if (toast.Go == null || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
+            toast.Go();
+            p.Visible = false;
+        };
+        Clickable(toast);
         p.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         _notes.AddChild(p);
-        History.Insert(0, new HudMessage(_date?.Text ?? "", text, accent ?? Brand.Amber, go));
-        if (History.Count > 200) History.RemoveAt(History.Count - 1);
-        World.UiSounds.Instance?.Chime();
+        if (group != null) _toasts[group] = toast;
         // remove (not only queue) the oldest, or a burst of messages in one frame never leaves this loop
         while (_notes.GetChildCount() > 3) { var old = _notes.GetChild(0); _notes.RemoveChild(old); old.QueueFree(); }
-        var tw = CreateTween();
-        tw.TweenInterval(7);
-        tw.TweenProperty(p, "modulate:a", 0f, 0.6f);
-        tw.TweenCallback(Callable.From(p.QueueFree));
+        StartFade(toast, group);
+    }
+
+    void Clickable(Toast t)
+    {
+        if (t.Go == null) return;
+        t.Panel.MouseFilter = MouseFilterEnum.Stop;
+        t.Panel.MouseDefaultCursorShape = CursorShape.PointingHand;
+        t.Panel.TooltipText = Loc.T(t.Tip);
+    }
+
+    void StartFade(Toast t, string group)
+    {
+        t.Fade?.Kill();
+        var p = t.Panel;
+        t.Fade = CreateTween();
+        t.Fade.TweenInterval(7);
+        t.Fade.TweenProperty(p, "modulate:a", 0f, 0.6f);
+        t.Fade.TweenCallback(Callable.From(() =>
+        {
+            if (group != null && _toasts.TryGetValue(group, out var cur) && cur == t) _toasts.Remove(group);
+            if (IsInstanceValid(p)) p.QueueFree();
+        }));
     }
 }

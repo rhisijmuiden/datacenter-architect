@@ -547,7 +547,9 @@ Je begint als eigenaar met een leeg terrein. Functies en mogelijkheden komen vri
 
 - Het eerste wat je bouwt, is een **kantoortje voor de algemeen directeur** (CEO). Dat kan in een tijdelijke unit of in een echt kantoorpand.
 - Kantoren richt je zelf in: een **bureau, stoel, kast, plant, vergadertafel**. Een kantoor werkt zodra er minimaal een bureau en een stoel staan. Een mooiere inrichting geeft een kleine bonus.
-- Alleen de directie (CEO, CFO, HR, sales en operations) heeft een eigen directiekamer nodig; de andere managers werken aan een bureau in een kantoorruimte (speeltest, 21 november 2026). Een team heeft werkplekken nodig in een afdelingsruimte.
+- Kantoormodel (Reinder, 1 december 2026): alleen de CEO heeft een eigen directiekamer. De rest van de directie (CFO, HR, sales en operations) deelt een tweede directiekamer: in elke directiekamer behalve de eerste is elk bureau een plek voor één directielid. De andere managers werken aan een bureau in een kantoorruimte. De kantoor-checklist vraagt alleen directiebureaus voor de directie.
+- Kantoorteams: elke kantoormanager (CEO, CFO, HR, sales, legal, customer success, inkoop, operations, projectmanager, marketing, compliance, officemanager, international, duurzaamheid) bouwt zelf een team van maximaal 4 mensen op naarmate het bedrijf groeit (contracten, personeel, racks). Eén aanname per dag, alleen als er een vrij kantoorbureau is; krimpt het bedrijf, dan gaat er één per dag weg. Teamleden kosten salaris (3.200-5.200 per maand) en tellen mee voor de benodigde bureaus. De technische afdelingen hebben hun eigen personeel en geen kantoorteam.
+- Kantoorleven: op werkdagen werken directie, managers, verkopers en teams aan hun bureau; supporttechnici en helpdesk ook (collega's van andere diensten delen een bureau), support loopt rondes door de datahallen en gaat vanaf het bureau naar storingen. Koffie bij de koffieautomaat, lunch in de kantine (11:30-13:30, aan de tafels), vergaderingen met 3-5 collega's in de vergaderruimte (9-11 en 14-16 uur). Dagpersoneel (schoonmaak, receptie, logistiek, lab...) is op werkdagen van ongeveer 7 tot 17 uur zichtbaar; de diensten zelf (reparaties) blijven 07-15.
 
 **Unlock-boom**
 
@@ -687,6 +689,8 @@ Zonder AI-concurrenten win je aanbestedingen op basis van je eigen prijs en kwal
 - Daken aan/uit (R).
 - Overlay-weergaven voor stroom (P), warmte (H) en netwerk (N).
 - Op een gebouw klikken opent een infopaneel met de gegevens.
+- **Spelsnelheid**: pauze (spatie), normaal (1, een kwart speluur per seconde), snel (2, 1 uur), zeer snel (3, 3 uur) en snelst (4, 10 uur: een speljaar in ongeveer een kwartier). Een lang frame (laden, haperen) duwt nooit meer dan een tiende seconde speltijd door.
+- **Meldingen** rechtsboven (maximaal drie): groen is goed nieuws, rood is een probleem, amber de rest. De kleur hoort vast bij de melding (hele woorden, dus "te weinig koeling" is rood en "nog niet klaar" amber). Dezelfde soort melding schuift in de melding die al in beeld staat ("+3 meer van dit soort", geen extra belletje); de geschiedenis in Overzicht houdt ze allemaal. Meldingen over een plek (gebouw of ruimte klaar, hal te heet of weer koel, storing, reparatie, vervangen apparaat, extra verdieping, hal-upgrade, onbereikbare bouwplek of rack) zijn klikbaar: de camera gaat erheen en de inspector opent.
 
 ## Techniek
 
@@ -762,7 +766,7 @@ Zo werkt stap 5 (versie 0.4.0) nu echt in de game:
 
 Zo werkt stap 6 (versie 0.5.0) nu echt in de game:
 
-- **Organisatie**: je begint als eigenaar. Bouw een **directiekamer** met een bureau en een stoel; dan kun je een **CEO** aannemen. De directie (CEO, CFO, HR, sales en operations) heeft elk een eigen ingerichte directiekamer nodig; de andere managers delen de bureaus in kantoorruimtes met de verkopers. Het bedrijfsscherm (tabblad Organisatie) toont de boom: CEO → CFO (→ inkoopmanager), HR-manager, salesdirecteur (→ bedrijfsjurist, customer success manager) en operationeel manager (vereist ook HR; → facility-, netwerk- en securitymanager). Elke functie heeft een aannamebedrag, een maandsalaris en twee trainingen met kosten en dagen. Laten gaan kan, maar niet zolang er iemand onder valt.
+- **Organisatie**: je begint als eigenaar. Bouw een **directiekamer** met een bureau en een stoel; dan kun je een **CEO** aannemen. De CEO heeft een eigen directiekamer; de rest van de directie deelt een tweede directiekamer met een bureau per persoon; de andere managers, hun kantoorteams en de verkopers delen de bureaus in kantoorruimtes. Het bedrijfsscherm (tabblad Organisatie) toont de boom: CEO → CFO (→ inkoopmanager), HR-manager, salesdirecteur (→ bedrijfsjurist, customer success manager) en operationeel manager (vereist ook HR; → facility-, netwerk- en securitymanager). Elke functie heeft een aannamebedrag, een maandsalaris en twee trainingen met kosten en dagen. Laten gaan kan, maar niet zolang er iemand onder valt.
 - **Wat ze ontgrendelen**: HR werft meer personeel dan de startploeg (4 bouwvakkers, 2 monteurs, 1 engineer); monteurs en engineers vragen ook een operationeel manager, die de ploegen 10% sneller laat werken (+10% per training). De facility manager ontgrendelt 10 MVA, zijn eerste training 20 MVA en de tweede 50 MVA. De netwerkmanager regelt carriers, de IX en peering. De security manager plus een portiersloge is nodig voor gemeentes, ministeries en banken. De CFO regelt leningen en investeerders. De inkoopmanager geeft 5% korting op energie en 10% op carriers (meer met training). De customer success manager laat de tevredenheid minder dalen en meer klanten verlengen. De bedrijfsjurist is nodig om op aanbestedingen te bieden.
 - **Sales**: zonder salesdirecteur komen er geen klanten. Verkopers hebben elk een bureau in een kantoorruimte nodig en kosten € 4.200 per maand. Hoe meer verkopers, training en reputatie, hoe meer en grotere aanvragen (maximaal 8 tegelijk, elk 12 tot 22 dagen geldig).
 - **Klanttypes**: startup, MKB, hostingbedrijf, websitehosting (ook adult), videostreaming, social media, cryptomining, clouddienst, gemeente en ministerie; voor aanbestedingen ook banken en hyperscalers. Elk type heeft eigen producten, omvang, verkeer per rack, aantal carriers, kans op 32 A, 2N, groene stroom en beveiliging, en een minimale reputatie.
@@ -950,6 +954,13 @@ Goedgekeurd door Reinder op 19 november 2026; ze komen in de genoemde stap.
 - *Stap 8*: **waterkoeling en immersion cooling** voor AI- en GPU-klanten met racks van 50 kW of meer, en **restwarmte verkopen** aan een stadsverwarming of kas (via research).
 - *Stap 9*: **batterijopslag en een eigen windmolen** om pieken op te vangen en goedkoper stroom in te kopen. **Grote datahallen** (zie hierboven).
 - *Stap 11*: zie *Afwerking en extra's*.
+
+**Tweakronde** (review van 1 december 2026, door Reinder goedgekeurd voor de roadmap; nog te bouwen)
+- **Balans automatisch doorrekenen**: een headless run die elk scenario 5 speljaren speelt met een vaste strategie en de curves van geld, PUE en uptime logt. Het reddingsscenario (verliest bij de start zo'n € 330.000 per maand) is nog nooit echt uitgespeeld. Daarna afstellen.
+- **High-density racks voor AI-klanten**: naast 16 A (3,7 kW) en 32 A (7,4 kW) een product van 30 tot 100 kW per rack, vrijgespeeld met het onderzoek naar vloeistofkoeling. Beantwoordt ook de open vraag over rackvermogen per contract.
+- **Geluid uit de wereld** (3D-geluid): een generator die proefdraait, koelers, remmende vrachtwagens, de slagboom, een bouwplaats die je hoort waar hij staat. Nu is alle geluid algemeen.
+- **Kleurenblindmodus**: stroom (amber) en fiber (oranje) liggen dicht bij elkaar; een modus met andere tinten en patronen in de overlays.
+- **Zelf toetsen instellen** in Opties.
 
 ## Bewust niet in scope
 

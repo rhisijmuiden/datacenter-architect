@@ -61,7 +61,7 @@ Rooms connect through **corridors**. Keep a corridor running from the loading do
 
 | Room | What it does | Put inside | Needed when |
 |---|---|---|---|
-| Director's office | Workplace for one director or manager | Desk and chair (a plant is nice) | One per director, from the CEO onwards |
+| Director's office | The CEO's own office; a second one is the shared directors' room | Desk and chair (a plant is nice) | One for the CEO, then one with a desk for each other board member |
 | Office | Workplaces for sales, support and helpdesk | A desk per person | When you hire sales people and support staff |
 | Meeting room | Meetings | Meeting table, chairs | From 6 people in the company |
 | Staff canteen | Staff happiness | Coffee machine, vending machine, microwave, tables | From 10 people; a canteen worker makes it better |

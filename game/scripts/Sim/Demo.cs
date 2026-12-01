@@ -174,4 +174,37 @@ public static class Demo
         _ = dc; _ = hall; _ = office;
         return s;
     }
+
+    /// <summary>
+    /// Office model demo (tests and screenshots, --office-life): a furnished office with the CEO's own office, a shared
+    /// directors' room, two open-plan offices, a meeting room, canteen, lounge and reception; the board, three managers,
+    /// two sales reps, office teams and a helpdesk colleague, all hired.
+    /// </summary>
+    public static GameState Office()
+    {
+        var o = new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, InstantBuild = true } };
+        var s = GameState.New(o);
+        s.Options.Events = false; s.Options.Disasters = false; s.Options.SupplyDelays = false; s.Options.WeatherEffects = false;
+        s.AddBuilding(BuildingKind.Office, 4, 4, 30, 16, 1);
+        s.AddRoom(RoomType.Executive, 4, 4, 5, 7, 0);   // the CEO's own office
+        s.AddRoom(RoomType.Executive, 9, 4, 8, 7, 0);   // the directors' room: a desk for each board member
+        s.AddRoom(RoomType.Office, 17, 4, 10, 7, 0);
+        s.AddRoom(RoomType.Meeting, 27, 4, 7, 7, 0);
+        s.AddRoom(RoomType.Corridor, 4, 11, 30, 2, 0);
+        s.AddRoom(RoomType.Office, 4, 13, 10, 7, 0);
+        s.AddRoom(RoomType.Canteen, 14, 13, 10, 7, 0);
+        s.AddRoom(RoomType.Lounge, 24, 13, 5, 7, 0);
+        s.AddRoom(RoomType.Reception, 29, 13, 5, 7, 0);
+        foreach (var x in new[] { 6, 12, 21, 30 }) s.AddDoor(DoorType.Single, x, 11, 1, 0);
+        foreach (var x in new[] { 8, 18, 26, 31 }) s.AddDoor(DoorType.Single, x, 13, 1, 0);
+        s.AddDoor(DoorType.Double, 31, 20, 1, 0);
+        s.PaintSurface(31, 21, 2, s.PlotSize - 21, Surface.Footpath, out _);
+        foreach (var e in new[] { Exec.Ceo, Exec.Cfo, Exec.Hr, Exec.Sales, Exec.Operations, Exec.Legal, Exec.CustomerSuccess, Exec.Marketing })
+            s.Execs.Add(new ExecHire { Role = e });
+        s.SalesReps = 2;
+        s.Teams[Exec.Cfo] = 1; s.Teams[Exec.Hr] = 1; s.Teams[Exec.Sales] = 1; s.Teams[Exec.CustomerSuccess] = 1; s.Teams[Exec.Legal] = 1;
+        s.Staff.Add(new Employee { Id = 1, Name = "Helpdesk", Role = StaffRole.Helpdesk, Shift = Shift.Day, Level = 1, Salary = 3800 });
+        s.Touch();
+        return s;
+    }
 }
