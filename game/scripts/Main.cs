@@ -2432,6 +2432,7 @@ public partial class Main : Node3D
     {
         var s = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true } });
         var n = s.PlotSize;
+        s.Hours = (new DateTime(2027, 6, 20, 15, 0, 0) - GameState.Epoch).TotalHours;
         s.GridLevel = 2;
         s.PlaceFence(0, n - 1, n - 8, 1, FenceType.Palisade, out _);
         s.PlaceFence(n - 1, 20, 1, n - 28, FenceType.Mesh, out _);
