@@ -543,36 +543,10 @@ def lamp_post():
     save(P('lamp_post'), o)
 
 
-def bench():
-    reset(); o = []
-    for x in (-0.75, 0.75):                                                                # cast legs
-        o.append(box((0.07, 0.5, 0.42), V((x, 0, 0.21)), 'dark_steel', 0.02))
-        o.append(box((0.07, 0.08, 0.5), V((x, 0.2, 0.62)), 'dark_steel', 0.02, (math.radians(-12), 0, 0)))
-        o.append(box((0.07, 0.4, 0.05), V((x, -0.05, 0.62)), 'dark_steel', 0.02))
-    for k in range(4):
-        o.append(box((1.85, 0.1, 0.035), V((0, -0.17 + k * 0.115, 0.44)), 'wood', 0.012))
-    for k in range(3):
-        o.append(box((1.85, 0.035, 0.09), V((0, 0.24 + k * 0.012, 0.6 + k * 0.11)), 'wood', 0.012, (math.radians(-12), 0, 0)))
-    save(P('bench'), o)
 
 
-def bike_rack():
-    reset(); o = []
-    o.append(box((1.9, 0.3, 0.04), V((0, 0, 0.02)), 'concrete', 0.01))
-    for k in range(5):
-        x = -0.8 + k * 0.4
-        pts = [V((x, -0.35, 0.0))] + [V((x, -0.35 * math.cos(t), 0.55 + 0.25 * math.sin(t))) for t in [i * math.pi / 8 for i in range(9)]] + [V((x, 0.35, 0.0))]
-        pts[1] = V((x, -0.35, 0.55))
-        o.append(tube_path(pts, 0.022, 'galvanised', 8))
-    save(P('bike_rack'), o)
 
 
-def bollard():
-    reset(); o = []
-    o.append(cyl(0.1, 0.9, V((0, 0, 0.45)), 'dark_steel', 16))
-    o.append(cyl(0.104, 0.08, V((0, 0, 0.75)), 'hazard', 16, bevel=0))
-    o.append(cyl(0.1, 0.04, V((0, 0, 0.92)), 'dark_steel', 16, r2=0.06))
-    save(P('bollard'), o)
 
 
 def camera_pole():
@@ -716,7 +690,7 @@ def fence_electric():
 if __name__ == '__main__':
     only = set(os.environ.get('ONLY', '').split(',')) - {''}
     for f in (generator, transformer, switchgear, ups, battery, pdu, diesel_tank, underground_tank,
-              core_router, spine, odf, battery_container, lamp_post, bench, bike_rack, bollard, camera_pole,
+              core_router, spine, odf, battery_container, lamp_post, camera_pole,
               fence_mesh, fence_welded, fence_palisade, fence_wall, fence_electric):
         if not only or f.__name__ in only:
             f()

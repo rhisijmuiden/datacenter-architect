@@ -177,6 +177,11 @@ obj_bikerack	Bike rack	Fietsenrek
 obj_park_bench	Park bench	Parkbank
 obj_picnic_table	Picnic table	Picknicktafel
 obj_terrace_set	Terrace table with parasol	Terrastafel met parasol
+obj_waste_bin	Waste bin	Afvalbak
+obj_planter	Planter	Plantenbak
+obj_flagpole	Flagpole	Vlaggenmast
+obj_smoking_shelter	Smoking shelter	Rookabri
+obj_site_sign	Wayfinding sign	Bewegwijzering
 obj_bikeshed	Bike shed (e-bike charging)	Fietsenhok (e-bike laden)
 obj_evcharger	EV charging point	Laadpaal
 obj_guardbooth	Guard booth	Beveiligingshokje

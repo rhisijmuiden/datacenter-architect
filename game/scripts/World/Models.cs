@@ -264,6 +264,7 @@ public static class Models
         [ObjKind.Spine] = "spine", [ObjKind.EdgeSwitch24] = "spine", [ObjKind.EdgeSwitch48] = "spine", [ObjKind.DistSwitch] = "core_router", [ObjKind.Odf] = "odf", [ObjKind.BatteryContainer] = "battery_container",
         [ObjKind.LampPost] = "lamp_post", [ObjKind.Bench] = "bench", [ObjKind.ParkBench] = "park_bench", [ObjKind.PicnicTable] = "picnic_table", [ObjKind.TerraceSet] = "terrace_set", [ObjKind.BikeRack] = "bike_rack", [ObjKind.BikeShed] = "bike_shed", [ObjKind.EvCharger] = "ev_charger",
         [ObjKind.Bollard] = "bollard", [ObjKind.CameraPole] = "camera_pole",
+        [ObjKind.WasteBin] = "waste_bin", [ObjKind.Planter] = "planter", [ObjKind.Flagpole] = "flagpole", [ObjKind.SmokingShelter] = "smoking_shelter", [ObjKind.SiteSign] = "site_sign",
         [ObjKind.Tree] = "tree_young", [ObjKind.Shrub] = "bush_round",
         [ObjKind.GuardBooth] = "guard_booth", [ObjKind.Intercom] = "intercom", [ObjKind.PedGate] = "ped_gate", [ObjKind.SolarPanel] = "solar_panel",
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
@@ -287,6 +288,9 @@ public static class Models
         "aisle_glass" => World.WorldView.AisleGlass,
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };
+
+    /// <summary>Whether the object kind has its own model file.</summary>
+    public static bool HasMade(ObjKind k) => MadeModels.TryGetValue(k, out var f) && Assets.Has("made/" + f + ".glb");
 
     static bool Made(ObjKind k, Node3D n)
     {

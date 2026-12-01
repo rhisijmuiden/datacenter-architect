@@ -46,6 +46,8 @@ public enum ObjKind
     // network tree: edge switches in the halls and the distribution switch in the MMR.
     // The values leave room for Pdu75 and Pdu300 of the power tree, so saves keep their kinds whichever lands first.
     EdgeSwitch24 = EvCharger + 3, EdgeSwitch48, DistSwitch,
+    // street furniture (outdoor HD pass). Numbered with a gap after DistSwitch so kinds other branches add in between keep their numbers.
+    WasteBin = DistSwitch + 40, Planter, Flagpole, SmokingShelter, SiteSign,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -145,6 +147,11 @@ public static class Catalog
         [ObjKind.ParkBench] = new(ObjKind.ParkBench, "obj_park_bench", 2, 1, 650, Where.Outside, true),
         [ObjKind.PicnicTable] = new(ObjKind.PicnicTable, "obj_picnic_table", 2, 2, 900, Where.Outside, true),
         [ObjKind.TerraceSet] = new(ObjKind.TerraceSet, "obj_terrace_set", 2, 2, 1800, Where.OutsideOrRoof, true),
+        [ObjKind.WasteBin] = new(ObjKind.WasteBin, "obj_waste_bin", 1, 1, 380, Where.Outside, true),
+        [ObjKind.Planter] = new(ObjKind.Planter, "obj_planter", 2, 1, 1400, Where.OutsideOrRoof, true),
+        [ObjKind.Flagpole] = new(ObjKind.Flagpole, "obj_flagpole", 1, 1, 2600, Where.Outside, true),
+        [ObjKind.SmokingShelter] = new(ObjKind.SmokingShelter, "obj_smoking_shelter", 2, 2, 7800, Where.Outside, true),
+        [ObjKind.SiteSign] = new(ObjKind.SiteSign, "obj_site_sign", 1, 1, 3200, Where.Outside, true),
         [ObjKind.BikeShed] = new(ObjKind.BikeShed, "obj_bikeshed", 4, 2, 9500, Where.Outside, true, PowerKw: 4),
         [ObjKind.EvCharger] = new(ObjKind.EvCharger, "obj_evcharger", 1, 1, 4800, Where.Outside, true, PowerKw: 22),
         [ObjKind.GuardBooth] = new(ObjKind.GuardBooth, "obj_guardbooth", 2, 2, 28000, Where.Outside, true),
