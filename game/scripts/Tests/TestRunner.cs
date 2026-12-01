@@ -56,6 +56,7 @@ public static partial class TestRunner
             ("fiber ducts", DuctTests),
             ("door swaps and badge readers", DoorSwapTests),
             ("walls and painted rooms", WallPaintTests),
+            ("build bar room help", RoomHintTests),
             ("outages", OutageTests),
             ("own energy", OwnEnergyTests),
             ("hall card", HallReportTests),

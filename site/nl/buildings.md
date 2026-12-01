@@ -81,6 +81,8 @@ Datacenters en kantoren kunnen een **kelder** krijgen: vink de kelder aan als je
 
 Is een kantoorruimte klaar, dan richt de interieurontwerper hem in een stijl in (standaard, tech of formeel): bureaus met schermen, planten, kunst of dashboards, een kleed. Het infopaneel van de ruimte toont een checklist van wat er nog mist. Je kunt altijd zelf meubels toevoegen of verplaatsen.
 
+De bouwbalk helpt ook: nadat je een ruimte schildert, tekent of aanklikt, krijgen de kaarten van wat er nog ontbreekt een amberkleurig kader met een teller ("Nodig 0/1"), en de categorietabs waar ze in zitten tonen een getal. De kaders verdwijnen zodra de ruimte alles heeft.
+
 Op werkdagen komt het kantoor tot leven: mensen komen tussen ongeveer 7 en 9 uur binnen, werken aan hun bureau, halen koffie, lunchen rond twaalf uur in de kantine, vergaderen in kleine groepjes in de vergaderruimtes en gaan tussen ongeveer 16:00 en 17:45 naar huis. Supporttechnici en de helpdesk hebben ook een bureau; support loopt rondes door de datahallen en gaat vanaf het bureau meteen naar een storing.
 
 {% include shot.html src="office" caption="Een ingericht kantoorpand: directiekamer, kantoren, vergaderruimte, kantine, klantruimte en receptie." %}
