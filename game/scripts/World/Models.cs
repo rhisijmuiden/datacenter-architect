@@ -479,11 +479,12 @@ public static class Models
 
     // ---- own Blender models for the site vehicles (tools/models/blender/vehicles.py); the primitive versions above stay as fallback ----
 
-    static readonly StandardMaterial3D CabWhiteMat = Mat(new Color("#e9edf0"), 0.35f, 0.1f), CabOrangeMat = Mat(new Color("#f2a33a"), 0.35f, 0.1f), CabBlueMat = Mat(new Color("#3b4f66"), 0.35f, 0.1f);
+    static readonly StandardMaterial3D CabWhiteMat = Vehicles.Paint(new Color("#e9edf0"), 0.1f), CabOrangeMat = Vehicles.Paint(new Color("#f2a33a"), 0.2f), CabBlueMat = Vehicles.Paint(new Color("#3b4f66"), 0.5f);
     static Material Vehicle(string name, Material m) => name == "headlight" ? World.WorldView.HeadlightMat : MadeMat(name, m);
-    static Material CabWhite(string name, Material m) => name == "body" ? CabWhiteMat : Vehicle(name, m);
-    static Material CabOrange(string name, Material m) => name == "body" ? CabOrangeMat : Vehicle(name, m);
-    static Material CabBlue(string name, Material m) => name == "body" ? CabBlueMat : Vehicle(name, m);
+    static Material TruckPart(string name, Material m) => Vehicles.Remap(name, m);
+    static Material CabWhite(string name, Material m) => name == "body" ? CabWhiteMat : TruckPart(name, m);
+    static Material CabOrange(string name, Material m) => name == "body" ? CabOrangeMat : TruckPart(name, m);
+    static Material CabBlue(string name, Material m) => name == "body" ? CabBlueMat : TruckPart(name, m);
     static readonly StandardMaterial3D BlockMat = Mat(new Color("#c9c3b8"), 0.9f);
     static Material BlockPallet(string name, Material m) => name == "brick_stack" ? BlockMat : MadeMat(name, m);
 
@@ -491,11 +492,14 @@ public static class Models
     static Node3D MadeTruck(TruckLoad load)
     {
         if (!Assets.Has("made/truck_tractor.glb")) return null;
-        var n = new Node3D();
+        var n = new VehicleRig { Name = "Truck" };
         Func<string, Material, Material> cab = load == TruckLoad.Material ? CabOrange : load == TruckLoad.Customer ? CabBlue : CabWhite;
-        Assets.Place(n, "made/truck_tractor.glb", Vector3.Zero, 1, 0, cab);
+        if (Assets.Place(n, "made/truck_tractor.glb", Vector3.Zero, 1, 0, cab) is { } tractor) n.Lit.Add(tractor);
+        Vehicles.TruckWheels(n);
         var tr = new Node3D { Name = "Trailer" }; n.AddChild(tr);
-        Assets.Place(tr, load == TruckLoad.Material ? "made/trailer_flat.glb" : load == TruckLoad.Customer ? "made/trailer_removal.glb" : "made/trailer_box.glb", Vector3.Zero, 1, 0, Vehicle);
+        if (Assets.Place(tr, load == TruckLoad.Material ? "made/trailer_flat.glb" : load == TruckLoad.Customer ? "made/trailer_removal.glb" : "made/trailer_box.glb", Vector3.Zero, 1, 0, TruckPart) is { } trailer)
+            n.Lit.Add(trailer);
+        Vehicles.TrailerWheels(n, tr);
         if (load != TruckLoad.Equipment)
         {
             var cargo = new Node3D { Name = "Cargo" }; tr.AddChild(cargo);

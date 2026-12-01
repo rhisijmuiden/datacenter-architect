@@ -55,6 +55,8 @@ PALETTE = {
     'led_port': ((0.37, 0.83, 0.6, 1), 0.0, 0.4),
     'led_port_amber': ((1.0, 0.62, 0.15, 1), 0.0, 0.4),
     'led_status': ((0.37, 0.83, 0.6, 1), 0.0, 0.4),
+    # all vehicle lamps in one material; the kind is in the UVs (see merge_materials)
+    'vlamp': ((0.8, 0.8, 0.8, 1), 0.1, 0.1),
 }
 
 
@@ -197,6 +199,33 @@ def led(size, loc, m='led_port', rnd=None):
 
 def ribs(count, start, step, size, m, bevel=0.003):
     return [box(size, start + step * i, m, bevel) for i in range(count)]
+
+
+LAMP_KINDS = ('headlight', 'drl', 'taillight', 'brake', 'indicator_l', 'indicator_r', 'reverse', 'marker')
+
+
+def merge_materials(objs, alias):
+    """
+    Fewer draw calls: renames materials by 'alias' (old name -> new name), and turns every vehicle lamp material into
+    the one material 'vlamp' with the lamp kind written into the UVs (u = (kind + 0.5) / 8), which the game's lamp
+    shader reads back. Call it on the parts before save().
+    """
+    for o in objs:
+        if o.type != 'MESH':
+            continue
+        me = o.data
+        for i, slot in enumerate(list(me.materials)):
+            name = slot.name.split('.')[0] if slot else ''
+            if name in LAMP_KINDS:
+                k = LAMP_KINDS.index(name)
+                uv = me.uv_layers.active or me.uv_layers.new()
+                for poly in me.polygons:
+                    if poly.material_index == i:
+                        for li in poly.loop_indices:
+                            uv.data[li].uv = ((k + 0.5) / 8, 0.5)
+                me.materials[i] = mat('vlamp') if 'vlamp' in PALETTE else me.materials[i]
+            elif name in alias:
+                me.materials[i] = mat(alias[name])
 
 
 def save(path, objs, keep_separate=()):

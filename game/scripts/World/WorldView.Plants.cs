@@ -156,11 +156,6 @@ public partial class WorldView
             Assets.Centered(root, far[i % far.Length], new Vector3(-150 + i * 26 + (float)rng.NextDouble() * 10, 0, s + 135 + (float)rng.NextDouble() * 25), 11, rng.Next(4) * 90);
     }
 
-    /// <summary>Cars that park at the charging points.</summary>
-    static readonly string[] EvCars = { "sedan-sports", "hatchback-sports", "suv-luxury", "sedan" };
-
-    static readonly string[] Cars = { "sedan", "sedan-sports", "suv", "suv-luxury", "hatchback-sports", "van", "sedan", "suv" };
-
     /// <summary>
     /// The paint of the EV bays next to charging points (green with an "EV" mark). The cars themselves come and go with
     /// the staff on site (<see cref="SyncCars"/>), so a new car park starts empty.
@@ -184,10 +179,6 @@ public partial class WorldView
         }
         if (evPaint.Count > 0) Multi(root, new PlaneMesh { Size = new Vector2(1, 1) }, evPaint, new Color("#2f9e5b"), false);
     }
-
-    /// <summary>Car model for a commuter: electric drivers have a sporty or luxury car, the same one every day.</summary>
-    public static string CarModel(int empId, bool electric) =>
-        electric ? EvCars[(uint)(empId * 2654435761u) % (uint)EvCars.Length] : Cars[(uint)(empId * 2246822519u) % (uint)Cars.Length];
 
     /// <summary>Grass tufts and flowers on the plot's open grass, rebuilt with the layout so paving and buildings clear them.</summary>
     void PlotMeadow(Node3D root)
