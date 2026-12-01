@@ -15,7 +15,7 @@ public static partial class TestRunner
         Check(NoteStyle.Tone("msg_hall_not_ready") == NoteTone.Info && NoteStyle.Tone("msg_building_not_ready") == NoteTone.Info, "not finished yet is a plain notice");
         Check(NoteStyle.Tone("msg_hall_cool") == NoteTone.Good && NoteStyle.Tone("msg_building_done") == NoteTone.Good && NoteStyle.Tone("msg_carrier_live") == NoteTone.Good, "done, live and cooled down are green");
         Check(NoteStyle.Tone("msg_hall_hot") == NoteTone.Bad && NoteStyle.Tone("msg_fault") == NoteTone.Bad && NoteStyle.Tone("msg_customer_left") == NoteTone.Bad, "hot, faults and lost customers are red");
-        Check(NoteStyle.Tone("msg_ev_outage_gen") == NoteTone.Good && NoteStyle.Tone("msg_ev_outage_dark") == NoteTone.Bad, "generators taking over is good, a dark site is bad");
+        Check(NoteStyle.Tone("msg_ev_outage_gen") == NoteTone.Bad && NoteStyle.Tone("msg_ev_outage_dark") == NoteTone.Bad && NoteStyle.Tone("msg_ev_outage_over") == NoteTone.Good, "a grid failure is always a red warning, even when the generators take over; the grid coming back is good news");
         Check(NoteStyle.Tone("msg_new_leads") == NoteTone.Info && NoteStyle.Tone("msg_disaster_storm") == NoteTone.Bad, "leads are a notice, disasters are red");
         Loc.Load();
         Check(Loc.Table["nl"].ContainsKey("note_more") && Loc.Table["nl"].ContainsKey("note_click") && Loc.Table["nl"].ContainsKey("hud_speed_4"), "toast and speed texts have Dutch");

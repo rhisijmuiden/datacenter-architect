@@ -175,7 +175,7 @@ public partial class Main : Node3D
             OpenInfo = OpenInfo, OpenHelp = () => OpenHelp(), OpenOptions = OpenOptions, OpenMenu = OpenPause, ToggleLanguage = ToggleLanguage,
             OpenSection = ToggleSection,
             Undo = DoUndo, Redo = DoRedo, TogglePlan = TogglePlan, OpenBlueprints = OpenBlueprintLibrary,
-            OpenPower = OpenPower, OpenNetwork = OpenNetwork, OpenCompany = OpenCompany, OpenStaff = OpenStaff, OpenReputation = OpenReputation, OpenGrowth = OpenGrowth, ToggleOverlay = m => SetOverlay(_world.Overlay.Mode == (OverlayMode)m ? OverlayMode.None : (OverlayMode)m),
+            OpenPower = OpenPower, OpenNetwork = OpenNetwork, OpenCompany = OpenCompany, OpenStaff = OpenStaff, OpenReputation = OpenReputation, OpenGrowth = OpenGrowth, ShowGenerators = ShowGenerators, ToggleOverlay = m => SetOverlay(_world.Overlay.Mode == (OverlayMode)m ? OverlayMode.None : (OverlayMode)m),
         };
         _ui.AddChild(_hud);
         _ui.MoveChild(_hud, 0);
@@ -210,6 +210,20 @@ public partial class Main : Node3D
         if (_world.ViewFloor != o.Floor || _world.Roofs) SetView(o.Floor, false);
         _cam.FlyTo(new Vector3(o.X + w / 2f, 0, o.Z + d / 2f), 22);
         Inspect(new Vector2I(o.X, o.Z));
+    }
+
+    /// <summary>Grid failure alarm clicked: fly to the generators (the middle of the group) and inspect the first one.</summary>
+    void ShowGenerators()
+    {
+        if (_state == null || _cam == null || _walking) return;
+        var gens = _state.Objects.Where(o => o.Kind == ObjKind.Generator && !_state.IsPlanned(o)).ToList();
+        if (gens.Count == 0) { OpenPower(); return; }
+        CloseDrawer();
+        if (_world.ViewFloor != 0 || !_world.Roofs) SetView(0, true);
+        var (x0, z0) = (gens.Min(o => o.X), gens.Min(o => o.Z));
+        var (x1, z1) = (gens.Max(o => o.X + GameState.Footprint(o).w), gens.Max(o => o.Z + GameState.Footprint(o).d));
+        _cam.FlyTo(new Vector3((x0 + x1) / 2f, 0, (z0 + z1) / 2f), Math.Clamp(Math.Max(x1 - x0, z1 - z0) * 1.4f, 18, 60));
+        Inspect(new Vector2I(gens[0].X, gens[0].Z));
     }
 
     /// <summary>A clicked notification: fly to the device (and inspect it) or to the building, room or wall.</summary>
@@ -562,6 +576,8 @@ public partial class Main : Node3D
             ProgressNote(key, arg);
             var text = arg != null && arg.Contains('¦') ? Loc.T(key, arg.Split('¦').Select(ArgText).ToArray<object>()) : Loc.T(key, ArgText(arg));
             Action go = at is { } place ? () => ShowPlace(place) : null;
+            // a grid failure jumps to the generators
+            if (key is "msg_ev_outage_gen" or "msg_ev_outage_dark") go = ShowGenerators;
             _hud.Notify(text, NoteStyle.Color(key), go, key);
         }
         _sim.ClearMessages(); _state.ClearNotes();
@@ -632,6 +648,18 @@ public partial class Main : Node3D
         _sound.Outdoor = (inside ? 0.08f : 1f) * near;
         _sound.Office = office ? near : 0;
         _sound.Site = site * (inside ? 0.3f : 1f) * near;
+        // running diesel generators: a deep rumble that carries far outdoors; a fresh start cranks first
+        var gen = 0f; var gens = 0; var fresh = false;
+        foreach (var (p, secs) in _world.RunningGensets())
+        {
+            if (secs < 0) continue;
+            gens++;
+            if (secs < 1.5f) fresh = true;
+            gen = Math.Max(gen, Mathf.Clamp(1 - new Vector2(p.X - t.X, p.Z - t.Z).Length() / 70f, 0, 1));
+        }
+        gen *= (0.75f + 0.25f * Math.Min(gens, 4) / 4f) * (inside ? 0.3f : 1f) * near;
+        if (fresh && gen > 0.02f) _sound.StartGenset();
+        _sound.Genset = gen;
         _music.Mood = hall ? MusicMood.Hall : office ? MusicMood.Office : site > 0.55f ? MusicMood.Building : day < 0.3f ? MusicMood.Night : MusicMood.Campus;
     }
 
@@ -2194,6 +2222,17 @@ public partial class Main : Node3D
                 if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
             _state.Touch();
         }
+        var gdi = Array.IndexOf(args, "--genset-demo");
+        if (gdi >= 0 && _state != null)
+        {
+            // --genset-demo [seconds after the start]: a city power cut with the generators running and their smoke in the air
+            var secs = gdi + 1 < args.Length && float.TryParse(args[gdi + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var gs) ? gs : 2.5f;
+            foreach (var g in _state.Objects.Where(o => o.Kind is ObjKind.Generator or ObjKind.Switchgear or ObjKind.Transformer)) g.Status = ObjStatus.Live;
+            _state.Options.Events = false;
+            _state.StartEvent(EventKind.CityOutage, 6);
+            _world.SmokeDemo(secs);
+            _state.Touch();
+        }
         if (args.Contains("--mmr-demo"))
         {
             // the demo MMR frames face the walls; turn them round so a walk shows the patch fields and router cards
@@ -2520,7 +2559,7 @@ public partial class Main : Node3D
             foreach (var (x, z, r) in GameState.RowBlock(p.x + 2, p.z + 2, p.x + 11, p.z + 8, ObjKind.Rack, 0, s.MaxRowLength)) s.AddObject(ObjKind.Rack, x, z, r, 0);
             s.AddObject(ObjKind.Ups, p.x + 14, p.z + 2, 0, 0);
             s.AddObject(ObjKind.Generator, p.x + 2, p.z + 13, 0, 0);
-            s.AddObject(ObjKind.Generator, p.x + 7, p.z + 13, 0, 0);
+            s.AddObject(ObjKind.Generator, p.x + 9, p.z + 13, 0, 0);
             _cam.SetView(0.7f, 0.85f, 46, new Vector3(p.x + 9, 0, p.z + 7));
         }
         s.Planning = false;

@@ -51,6 +51,7 @@ public static partial class TestRunner
             ("parking jam", ParkingJamTests),
             ("help", HelpTests),
             ("notes", NoteTests),
+            ("gensets", GensetTests),
             ("power tree", PowerTreeTests),
             ("network tree", NetTreeTests),
             ("fiber ducts", DuctTests),
@@ -428,7 +429,7 @@ public static partial class TestRunner
         Check(s.BackupCapacityKw == 0, "one generator gives no N+1 capacity");
         s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 30, Z = 34, Id = 91 });
         Check(Math.Abs(s.BackupCapacityKw - 1000) < 1e-6, "two generators give N+1 1000 kW");
-        Check(GameState.Footprint(new PlacedObject { Kind = ObjKind.Generator, Rot = 1 }) == (2, 3), "rotation swaps footprint");
+        Check(GameState.Footprint(new PlacedObject { Kind = ObjKind.Generator, Rot = 1 }) == (3, 6), "rotation swaps footprint");
         var fence = GameState.FenceCells(0, 0, 4, 3).ToList();
         Check(fence.Count == 10 && fence.Distinct().Count() == 10, "fence drag makes an outline");
         Check(s.Erase(4, 4, 1, 1, 0) && !s.Objects.Any(o => o.Kind == ObjKind.Rack), "erase removes the rack");
@@ -1387,7 +1388,7 @@ public static partial class TestRunner
         s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 2, Z = 40, Id = s.NextId++ });
         r = Infra.Analyze(s);
         Check(r.BackupKw == 0 && r.GenRedundancy == "N", "one generator: no N+1 backup");
-        s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 6, Z = 40, Id = s.NextId++ });
+        s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 2, Z = 44, Id = s.NextId++ });
         r = Infra.Analyze(s);
         Check(r.BackupKw == 1000 && r.GenRedundancy == "2N" && r.Ats, "two 1 MW generators on 396 kW: 2N behind the ATS");
         var fuel = r.FuelHours;

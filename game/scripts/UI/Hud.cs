@@ -366,6 +366,7 @@ public partial class Hud : Control
 
     public override void _Process(double delta)
     {
+        PulseGridAlarm(delta);
         if (_ticker == null || !_ticker.Visible) return;
         _tickerX -= (float)delta * 60;
         var w = _tickerText.GetMinimumSize().X;
@@ -379,7 +380,7 @@ public partial class Hud : Control
         var on = s.Options.News && s.News.Count > 0;
         _ticker.Visible = on;
         if (!on) return;
-        _ticker.Position = new Vector2(LeftEdge, _topRow.Position.Y + _topRow.Size.Y + 6);
+        _ticker.Position = new Vector2(LeftEdge, BelowTopRow);
         _tickerClip.CustomMinimumSize = new Vector2(Math.Max(320, _topRow.Size.X - 90), 20);
         var sig = Loc.Language + s.News.Count + s.News[0].Day + s.News[0].Key;
         if (sig == _tickerSig) return;
@@ -464,6 +465,7 @@ public partial class Hud : Control
         var culture = new System.Globalization.CultureInfo(Loc.Language == "nl" ? "nl-NL" : "en-GB");
         _date.Text = s.Date.ToString("ddd d MMM yyyy · HH:mm", culture);
         UpdateBadges(s);
+        UpdateGridAlarm(s);
         UpdateTicker(s);
         AvoidOverlap();
     }

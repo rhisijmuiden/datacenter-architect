@@ -17,40 +17,149 @@ P = lambda n: os.path.join(OUT, n + '.glb')
 
 
 def generator():
+    """A 1 MW standby diesel genset in a 20 ft sound-attenuated container (6.06 x 2.44 m) on a double-walled base tank.
+
+    Footprint 6 x 3 cells. Front (-Y): three access doors (the middle one carries the control panel window with an
+    emergency stop), warning signs, the fuel fill box on the tank. -X end: container double doors with lock rods and
+    air intake louvres. +X end: the radiator discharge grille. Back (+Y): intake louvres and the power cable gland box
+    with thick cables down into the ground (the game draws the cable trench to the building). Roof: two silencers that
+    turn up into two exhaust stacks with rain flaps; the game puts the smoke on WorldView.GeneratorStacks:
+    Blender (1.55, -0.5) and (1.55, 0.5), top at z = 5.26.
+    """
     reset(); o = []
-    W, D, H = 2.9, 1.85, 2.35
-    o.append(box((3.0, 1.95, 0.18), V((0, 0, 0.09)), 'dark_steel', 0.02))               # skid
-    o.append(box((W, D, H), V((0, 0, 0.18 + H / 2)), 'paint_white', 0.06, segs=3))       # enclosure
-    o.append(box((W + 0.04, D + 0.04, 0.08), V((0, 0, 0.18 + H - 0.04)), 'paint_light', 0.03))
-    o.append(box((W + 0.02, D + 0.02, 0.16), V((0, 0, 0.18 + H * 0.78)), 'accent_power', 0.01))  # amber band
-    for x in (-0.95, 0.0, 0.95):                                                           # doors on the front
-        o.append(box((0.86, 0.02, 1.7), V((x, -D / 2 - 0.005, 0.18 + 1.0)), 'paint_light', 0.01))
-        o.append(box((0.03, 0.04, 0.22), V((x + 0.34, -D / 2 - 0.02, 0.18 + 1.05)), 'steel', 0.008))
-    o += louvres(0.8, 0.9, V((W / 2 + 0.005, -0.4, 1.25)), '+X')
-    o += louvres(0.8, 0.9, V((W / 2 + 0.005, 0.4, 1.25)), '+X')
-    o += louvres(1.4, 0.5, V((0.5, D / 2 + 0.005, 1.6)), '+Y')
-    o.append(box((0.42, 0.04, 0.3), V((-0.95, -D / 2 - 0.02, 1.62)), 'screen', 0.01))   # control panel
-    o.append(box((0.3, 0.02, 0.05), V((-0.95, -D / 2 - 0.04, 1.69)), 'glow_ok', 0.004))
-    # exhaust: silencer on the roof and a stack with a rain cap
-    o.append(cyl(0.22, 1.4, V((0.2, 0.25, 0.18 + H + 0.3)), 'steel', 20, (0, math.radians(90), 0)))
-    for x in (-0.55, 0.95):
-        o.append(box((0.12, 0.3, 0.3), V((x, 0.25, 0.18 + H + 0.12)), 'dark_steel', 0.01))
-    o.append(cyl(0.1, 0.9, V((0.95, 0.25, 0.18 + H + 0.75)), 'steel', 16))
-    o.append(cyl(0.13, 0.04, V((0.95, 0.25, 0.18 + H + 1.22)), 'dark_steel', 16, (math.radians(25), 0, 0)))
-    o.append(box((0.5, 0.05, 0.06), V((0, -D / 2 - 0.02, 0.18 + 2.0)), 'hazard', 0.005))
-    # details: door hinges and seams, lifting eyes, anti-vibration feet, cable conduit, fuel line, nameplate
-    for x in (-0.95, 0.0, 0.95):
-        for z in (0.55, 1.6):
-            o.append(cyl(0.018, 0.08, V((x - 0.41, -D / 2 - 0.03, 0.18 + z)), 'dark_steel', 8))
-        o.append(box((0.006, 0.012, 1.68), V((x + 0.435, -D / 2 - 0.012, 0.18 + 1.0)), 'paint_dark', 0))
-    for x in (-W / 2 + 0.12, W / 2 - 0.12):
-        for y in (-D / 2 + 0.12, D / 2 - 0.12):
-            o.append(torus(0.05, 0.012, V((x, y, 0.18 + H + 0.06)), 'dark_steel', (math.radians(90), 0, 0), 12, 6))
-            o.append(cyl(0.07, 0.06, V((x * 1.02, y * 1.04, 0.03)), 'rubber', 12))
-    o.append(tube_path([V((-1.3, D / 2 + 0.05, 0.3)), V((-1.3, D / 2 + 0.25, 0.12)), V((-1.3, D / 2 + 0.6, 0.04))], 0.045, 'dark_steel', 10))
-    o.append(tube_path([V((1.3, D / 2 + 0.02, 0.5)), V((1.3, D / 2 + 0.2, 0.5)), V((1.3, D / 2 + 0.2, 0.06))], 0.018, 'copper', 8))
-    o.append(box((0.22, 0.012, 0.14), V((0.95, -D / 2 - 0.014, 0.18 + 1.95)), 'steel', 0.004))
-    o.append(box((0.16, 0.014, 0.16), V((-0.6, -D / 2 - 0.015, 0.18 + 1.95)), 'hazard', 0.004, (0, math.radians(45), 0)))
+    L, D = 6.06, 2.44
+    T0, T1 = 0.06, 0.6                                                                     # base tank
+    E0, H = T1 + 0.02, 2.59                                                                 # container
+    E1 = E0 + H
+    hx, hy = L / 2, D / 2
+    # ---- base tank: feet, ribs, fill box, level gauge, vent, drain ----
+    for x in (-2.6, -0.9, 0.9, 2.6):
+        o.append(box((0.25, D + 0.04, T0), V((x, 0, T0 / 2)), 'dark_steel', 0.01))
+    o.append(box((L, D, T1 - T0), V((0, 0, (T0 + T1) / 2)), 'paint_dark', 0.03, segs=3))
+    for x in [-2.5 + k * 0.625 for k in range(9)]:
+        for y in (-1, 1):
+            o.append(box((0.05, 0.03, T1 - T0 - 0.08), V((x, y * (hy + 0.01), (T0 + T1) / 2)), 'paint_dark', 0.008))
+    o.append(box((0.5, 0.2, 0.34), V((-2.2, -hy - 0.1, 0.34)), 'paint_dark', 0.02))       # lockable fill box
+    o.append(box((0.48, 0.02, 0.06), V((-2.2, -hy - 0.205, 0.47)), 'hazard', 0.004))
+    o.append(box((0.34, 0.012, 0.09), V((-2.2, -hy - 0.205, 0.31)), 'label', 0.002))      # "DIESEL"
+    o.append(cyl(0.07, 0.03, V((-1.4, -hy - 0.015, 0.34)), 'steel', 16, (math.radians(90), 0, 0)))  # level gauge
+    o.append(cyl(0.052, 0.034, V((-1.4, -hy - 0.02, 0.34)), 'screen', 16, (math.radians(90), 0, 0)))
+    o.append(box((0.008, 0.004, 0.04), V((-1.39, -hy - 0.04, 0.35)), 'red_paint', 0, (0, math.radians(30), 0)))
+    o.append(tube_path([V((-hx + 0.1, hy - 0.1, T1)), V((-hx - 0.06, hy - 0.1, T1 + 0.1)), V((-hx - 0.06, hy - 0.1, E1 - 0.1))], 0.024, 'galvanised', 8))
+    o.append(cyl(0.055, 0.05, V((-hx - 0.06, hy - 0.1, E1 - 0.06)), 'dark_steel', 12, r2=0.02))  # vent with mushroom cap
+    # ---- container: frame, corner castings, corrugated walls, roof ----
+    o.append(box((L, D, H), V((0, 0, E0 + H / 2)), 'paint_light', 0.03, segs=2))
+    for x in (-hx + 0.09, hx - 0.09):
+        for y in (-hy + 0.09, hy - 0.09):
+            o.append(box((0.18, 0.18, H + 0.02), V((x, y, E0 + H / 2)), 'paint_white', 0.01))  # corner posts
+            for z in (E0 + 0.06, E1 - 0.06):
+                o.append(box((0.19, 0.19, 0.13), V((x, y, z)), 'dark_steel', 0.01))            # corner castings
+    for y in (-1, 1):
+        for z in (E0 + 0.08, E1 - 0.08):
+            o.append(box((L - 0.3, 0.06, 0.16), V((0, y * (hy + 0.02), z)), 'paint_white', 0.01))  # top and bottom rails
+        for k in range(19):
+            x = -hx + 0.32 + k * 0.3
+            o.append(box((0.13, 0.04, H - 0.32), V((x, y * (hy + 0.015), E0 + H / 2)), 'paint_light', 0.01))  # corrugation
+    o.append(box((L - 0.2, D - 0.2, 0.04), V((0, 0, E1 + 0.02)), 'paint_white', 0.01))
+    for k in range(9):
+        o.append(box((0.1, D - 0.3, 0.025), V((-hx + 0.5 + k * 0.62, 0, E1 + 0.045)), 'paint_white', 0.005))  # roof bows
+    o.append(box((L + 0.02, D + 0.06, 0.16), V((0, 0, E0 + H * 0.86)), 'accent_power', 0.01))  # amber band
+    # ---- front (-Y): three access doors, control panel window, signs ----
+    fy = -hy - 0.04
+    for i, x in enumerate((-1.55, -0.35, 0.85)):
+        o.append(box((0.92, 0.035, 2.0), V((x, fy - 0.005, E0 + 1.1)), 'paint_white', 0.012))
+        o.append(box((0.006, 0.014, 2.02), V((x + 0.465, fy - 0.02, E0 + 1.1)), 'paint_dark', 0))
+        o.append(box((0.05, 0.03, 0.22), V((x + 0.36, fy - 0.035, E0 + 1.05)), 'dark_steel', 0.008))
+        o.append(box((0.12, 0.035, 0.025), V((x + 0.36, fy - 0.055, E0 + 1.1)), 'steel', 0.006))
+        o.append(cyl(0.012, 0.02, V((x + 0.36, fy - 0.055, E0 + 0.99)), 'steel', 10, (math.radians(90), 0, 0)))
+        for z in (0.3, 1.1, 1.9):
+            o.append(cyl(0.017, 0.11, V((x - 0.44, fy - 0.03, E0 + z)), 'dark_steel', 8))
+        if i != 1:
+            o += louvres(0.62, 0.5, V((x, fy - 0.03, E0 + 0.5)), '-Y', m='paint_grey')
+    cx, cz = -0.35, E0 + 1.4
+    o.append(box((0.58, 0.03, 0.46), V((cx, fy - 0.03, cz)), 'paint_dark', 0.01))
+    o.append(box((0.52, 0.02, 0.4), V((cx, fy - 0.04, cz)), 'glass', 0.005))
+    o.append(box((0.2, 0.01, 0.13), V((cx - 0.08, fy - 0.045, cz + 0.06)), 'screen', 0.003))
+    o.append(box((0.17, 0.006, 0.09), V((cx - 0.08, fy - 0.051, cz + 0.06)), 'glow_cooling', 0))
+    for k, m in enumerate(('glow_ok', 'glow_power', 'glow_alert')):
+        o.append(cyl(0.012, 0.012, V((cx + 0.1 + k * 0.045, fy - 0.05, cz + 0.11)), m, 10, (math.radians(90), 0, 0), 0))
+    for k in range(4):
+        o.append(cyl(0.016, 0.012, V((cx - 0.15 + k * 0.05, fy - 0.05, cz - 0.1)), 'paint_grey', 10, (math.radians(90), 0, 0), 0))
+    o.append(box((0.18, 0.012, 0.18), V((cx + 0.42, fy - 0.035, cz - 0.05)), 'hazard', 0.004))
+    o.append(cyl(0.05, 0.05, V((cx + 0.42, fy - 0.065, cz - 0.05)), 'red_paint', 16, (math.radians(90), 0, 0), 0.01))
+    o.append(cyl(0.03, 0.03, V((cx + 0.42, fy - 0.045, cz - 0.05)), 'dark_steel', 12, (math.radians(90), 0, 0), 0))
+    # signs between the doors: yellow triangle (electricity), blue circle (hearing protection), red circle (no smoking),
+    # yellow "starts automatically" plate and the nameplate
+    sy = fy - 0.025
+    for sx in (-0.95, 0.25):
+        o.append(cyl(0.15, 0.008, V((sx, sy, E0 + 1.95)), 'paint_dark', 3, (math.radians(90), 0, math.radians(90)), 0))
+        o.append(cyl(0.12, 0.006, V((sx, sy - 0.004, E0 + 1.945)), 'hazard', 3, (math.radians(90), 0, math.radians(90)), 0))
+        o.append(box((0.02, 0.004, 0.08), V((sx, sy - 0.008, E0 + 1.95)), 'paint_dark', 0, (0, math.radians(-25), 0)))
+    o.append(cyl(0.085, 0.008, V((-0.95, sy, E0 + 1.6)), 'sign_blue', 24, (math.radians(90), 0, 0), 0))
+    o.append(torus(0.045, 0.009, V((-0.95, sy - 0.006, E0 + 1.61)), 'label', (math.radians(90), 0, 0), 16, 4))
+    o.append(cyl(0.085, 0.008, V((0.25, sy, E0 + 1.6)), 'label', 24, (math.radians(90), 0, 0), 0))
+    o.append(torus(0.075, 0.012, V((0.25, sy - 0.006, E0 + 1.6)), 'red_paint', (math.radians(90), 0, 0), 24, 4))
+    o.append(box((0.11, 0.004, 0.018), V((0.25, sy - 0.008, E0 + 1.6)), 'red_paint', 0, (0, math.radians(45), 0)))
+    o.append(box((0.42, 0.008, 0.14), V((1.75, sy, E0 + 1.7)), 'hazard', 0.003))
+    o.append(box((0.36, 0.004, 0.022), V((1.75, sy - 0.006, E0 + 1.72)), 'paint_dark', 0))
+    o.append(box((0.26, 0.004, 0.016), V((1.75, sy - 0.006, E0 + 1.67)), 'paint_dark', 0))
+    o.append(box((0.3, 0.008, 0.18), V((1.75, sy, E0 + 1.35)), 'steel', 0.003))
+    # ---- -X end: container double doors with lock rods, intake louvres in the doors ----
+    ex = -hx - 0.03
+    for y in (-0.55, 0.55):
+        o.append(box((0.03, 1.05, H - 0.3), V((ex, y, E0 + H / 2)), 'paint_light', 0.01))
+        o += louvres(0.8, 1.0, V((ex - 0.02, y, E0 + 1.5)), '-X')
+        for k in (-0.3, 0.3):
+            o.append(cyl(0.022, H - 0.25, V((ex - 0.05, y + k, E0 + H / 2)), 'galvanised', 10))
+            o.append(box((0.04, 0.05, 0.16), V((ex - 0.06, y + k, E0 + 0.9)), 'dark_steel', 0.006))
+            o.append(box((0.03, 0.14, 0.03), V((ex - 0.09, y + k + 0.05, E0 + 0.9)), 'steel', 0.005))
+    o.append(box((0.03, 0.02, H - 0.3), V((ex - 0.01, 0, E0 + H / 2)), 'paint_dark', 0))
+    # battery charger box with conduit on the back corner
+    o.append(box((0.5, 0.16, 0.4), V((-2.3, hy + 0.12, E0 + 0.5)), 'paint_grey', 0.015))
+    o.append(box((0.06, 0.01, 0.03), V((-2.15, hy + 0.205, E0 + 0.6)), 'glow_ok', 0))
+    # ---- +X end: radiator discharge grille in a frame, the core behind it ----
+    gx = hx + 0.02
+    o.append(box((0.04, 2.0, 2.0), V((gx, 0, E0 + 1.3)), 'dark_steel', 0.01))
+    o.append(box((0.02, 1.9, 1.9), V((gx - 0.01, 0, E0 + 1.3)), 'coil', 0))
+    for k in range(20):
+        o.append(box((0.06, 1.92, 0.04), V((gx + 0.03, 0, E0 + 0.4 + k * 0.095)), 'paint_grey', 0.004, (0, math.radians(-30), 0)))
+    for y in (-1.02, 1.02):
+        o.append(box((0.08, 0.06, 2.08), V((gx + 0.03, y, E0 + 1.3)), 'paint_white', 0.01))
+    # ---- back (+Y): intake louvres, power cable gland box and the main cables down into the ground ----
+    by = hy + 0.04
+    for x in (-1.2, 0.1):
+        o += louvres(1.0, 0.9, V((x, by, E0 + 1.5)), '+Y')
+    cbx = 1.9
+    o.append(box((0.8, 0.22, 0.6), V((cbx, by + 0.11, E0 + 0.5)), 'paint_grey', 0.015))
+    o.append(box((0.7, 0.01, 0.07), V((cbx, by + 0.225, E0 + 0.7)), 'accent_power', 0))
+    o.append(box((0.16, 0.008, 0.14), V((cbx + 0.25, by + 0.228, E0 + 0.5)), 'hazard', 0))
+    for k in range(6):
+        x = cbx - 0.3 + k * 0.12
+        o.append(cyl(0.038, 0.05, V((x, by + 0.13, E0 + 0.18)), 'dark_steel', 10))
+        o.append(tube_path(smooth([V((x, by + 0.13, E0 + 0.16)), V((x, by + 0.2, 0.42)), V((x, by + 0.36, 0.12)), V((x, by + 0.52, -0.06))], 3), 0.036, 'cable_dark', 10))
+    o.append(box((0.9, 0.2, 0.03), V((cbx, by + 0.5, 0.008)), 'concrete', 0.01))          # trench mouth
+    o.append(tube_path([V((cbx - 0.45, by + 0.02, E0 + 0.1)), V((cbx - 0.47, by + 0.14, 0.25)), V((cbx - 0.49, by + 0.25, 0.02))], 0.012, 'copper', 6))
+    # ---- roof: lifting points, hatch, two silencers on saddles, bellows, stacks with heat bands and rain flaps ----
+    o.append(box((0.8, 0.7, 0.06), V((-1.8, 0, E1 + 0.06)), 'paint_light', 0.01))
+    o.append(tube_path([V((-2.2, -0.35, E1 + 0.04)), V((-2.2, -0.35, E1 + 0.9)), V((-1.4, -0.35, E1 + 0.9)), V((-1.4, -0.35, E1 + 0.04))], 0.02, 'hazard', 6))
+    for sy2 in (-0.5, 0.5):
+        for x in (-0.3, 0.8):
+            o.append(box((0.08, 0.4, 0.24), V((x, sy2, E1 + 0.12)), 'dark_steel', 0.01))
+        o.append(cyl(0.26, 1.7, V((0.25, sy2, E1 + 0.46)), 'galvanised', 24, (0, math.radians(90), 0), 0.02))
+        for x in (-0.6, 1.1):
+            o.append(cyl(0.265, 0.04, V((x, sy2, E1 + 0.46)), 'dark_steel', 24, (0, math.radians(90), 0), 0))
+        o.append(tube_path(smooth([V((1.1, sy2, E1 + 0.46)), V((1.45, sy2, E1 + 0.5)), V((1.55, sy2, E1 + 0.8))], 3), 0.13, 'steel', 14))
+        o.append(cyl(0.135, 0.24, V((1.55, sy2, E1 + 0.95)), 'dark_steel', 16))          # bellows
+        for k in range(4):
+            o.append(torus(0.135, 0.014, V((1.55, sy2, E1 + 0.86 + k * 0.06)), 'dark_steel', (0, 0, 0), 16, 4))
+        o.append(cyl(0.13, 1.0, V((1.55, sy2, E1 + 1.55)), 'steel', 16))                 # stack
+        o.append(cyl(0.15, 0.06, V((1.55, sy2, E1 + 1.25)), 'dark_steel', 16))           # heat band
+        o.append(cyl(0.134, 0.22, V((1.55, sy2, E1 + 1.95)), 'soot', 16))               # sooted top
+        o.append(cyl(0.14, 0.02, V((1.55, sy2 - 0.04, E1 + 2.1)), 'dark_steel', 16, (math.radians(-35), 0, 0), 0))  # rain flap, open
+        o.append(tube_path([V((1.55, sy2, E1 + 1.6)), V((2.6, sy2 * 1.6, E1 + 0.05))], 0.012, 'galvanised', 6))  # stay
+    for x in (-hx + 0.09, hx - 0.09):
+        for y in (-hy + 0.09, hy - 0.09):
+            o.append(torus(0.06, 0.015, V((x, y, E1 + 0.12)), 'dark_steel', (math.radians(90), 0, 0), 12, 6))
     save(P('generator'), o)
 
 

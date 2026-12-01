@@ -35,6 +35,8 @@ PALETTE = {
     'fiber': ((1.0, 0.48, 0.18, 1), 0.0, 0.5),
     'cable_dark': ((0.08, 0.08, 0.09, 1), 0.0, 0.7),
     'red_paint': ((0.75, 0.16, 0.13, 1), 0.1, 0.45),
+    'sign_blue': ((0.08, 0.33, 0.72, 1), 0.0, 0.45),
+    'soot': ((0.035, 0.032, 0.03, 1), 0.3, 0.9),
     # cabling: tray plastics, fibre jackets by type (OS2 yellow, OM4 aqua/violet, OM5 lime, OM2 orange), busbar aluminium
     'tray_orange': ((0.86, 0.3, 0.06, 1), 0.0, 0.5),
     'tray_yellow': ((0.9, 0.66, 0.05, 1), 0.0, 0.5),

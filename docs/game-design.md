@@ -77,6 +77,9 @@ Elke locatie toont vooraf de **beschikbare netcapaciteit (MVA)** en welke carrie
 ### Generatoren en brandstof
 
 - Generatoren zijn moderne **containerunits** op een betonnen poer: met radiatorventilator op het dak, uitlaatdemper, bedieningspaneel met scherm en statuslampje, en aanrijdbeveiliging.
+- Een generator van 1 MW is een **20ft-container** (6 × 3 m) op een dubbelwandige bodemtank. Dikke stroomkabels lopen in een kabelgoot naar het datacenter, ondergronds naar binnen en door naar de schakelruimte.
+- Bij een **koude start** komen er grote zwarte rookwolken uit de uitlaatpijpen, die na een paar seconden dunner worden. Generatoren starten kort na elkaar; elke maandag 10:00-11:00 draaien ze een testrun (alleen beeld en geluid).
+- **Stroomuitval** is altijd een rode waarschuwing: een knipperende alarmbalk bovenaan het scherm met alarmgeluid, zolang het net eruit ligt. Een klik vliegt naar de generatoren.
 - **Dieseltanks** plaats je bovengronds of **ondergronds**. Een ondergrondse, dubbelwandige tank met lekdetectie spaart ruimte en is veiliger, maar is duurder en vraagt graafwerk. Bovengronds zie je alleen het vulpunt, de ontluchtingspijp en de mangaten.
 - Met de **ondergrondse weergave** zie je tanks, brandstofleidingen en kabels onder de grond.
 
