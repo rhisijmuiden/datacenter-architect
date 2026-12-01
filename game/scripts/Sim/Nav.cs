@@ -226,6 +226,20 @@ public class Nav
             if (!SegmentClear(b2.x, b2.z, c2.x, c2.z, HalfWidth * 0.8)) continue;
             simple[i] = b2; simple[i + 1] = c2;
         }
+        // a loop (the route runs past a turn and comes back round to it): cut it off where the line crosses itself
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            for (var i = 0; i + 3 < simple.Count && !changed; i++)
+                for (var j = i + 2; j <= i + 5 && j + 1 < simple.Count && !changed; j++)
+                {
+                    if (Cross(simple[i], simple[i + 1], simple[j], simple[j + 1]) is not { } p) continue;
+                    if (!SegmentClear(simple[i].x, simple[i].z, p.x, p.z, HalfWidth * 0.8) || !SegmentClear(p.x, p.z, simple[j + 1].x, simple[j + 1].z, HalfWidth * 0.8)) continue;
+                    simple.RemoveRange(i + 1, j - i);
+                    simple.Insert(i + 1, p);
+                    changed = true;
+                }
+        }
         // zigzags: a corner between two short legs goes when the straight line past it is clear
         for (var changed = true; changed;)
         {
@@ -239,6 +253,18 @@ public class Nav
             }
         }
         return simple;
+    }
+
+    /// <summary>Where segment a-b crosses segment c-d (not at their very ends), or null.</summary>
+    static (double x, double z)? Cross((double x, double z) a, (double x, double z) b, (double x, double z) c, (double x, double z) d)
+    {
+        double rx = b.x - a.x, rz = b.z - a.z, sx = d.x - c.x, sz = d.z - c.z;
+        var den = rx * sz - rz * sx;
+        if (Math.Abs(den) < 1e-9) return null;
+        var t = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den;
+        var u = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den;
+        if (t <= 1e-6 || t >= 1 - 1e-6 || u <= 1e-6 || u >= 1 - 1e-6) return null;
+        return (a.x + rx * t, a.z + rz * t);
     }
 
     static double Dist((double x, double z) a, (double x, double z) b) => Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
