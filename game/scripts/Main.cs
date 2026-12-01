@@ -557,6 +557,7 @@ public partial class Main : Node3D
         _swWorld.Restart();
         _world.WeatherCenter = _walking ? _fp.Feet : _cam.TargetPoint;
         _world.WeatherRadius = _walking ? 24 : _cam.Distance * 0.75f;
+        _world.GameRate = delta > 0 ? hours / Math.Min(delta, 0.1) : 0;
         _world.Sync(delta);
         if (_walking && _walkHint?.GetMeta("badge").AsGodotObject() is Control bh) bh.Visible = _world.CanBadge(_fp.Feet, _fp.Floor);
         _swWorld.Stop();
@@ -2083,6 +2084,11 @@ public partial class Main : Node3D
             if (args.Contains("--close")) _cam.SetView(0.2f, 0.18f, 28, new Vector3(30, 4, 16));
             if (args.Contains("--dc")) _cam.SetView(-0.3f, 0.22f, 32, new Vector3(22, 2, 38));
         }
+        else if (args.Contains("--site-demo"))
+        {
+            StartGame(SiteDemoGame(), false);
+            SiteDemoView(args);
+        }
         else if (args.Contains("--showcase"))
         {
             // playtest batch 1: a big building site with several cranes, an excavator, a parking lot with bays and the three trucks
@@ -2353,6 +2359,7 @@ public partial class Main : Node3D
         }
         var cli0 = Array.IndexOf(args, "--clip");
         if (args.Contains("--cooling-demo") && _state != null) CoolingDemo();
+        if (args.Contains("--dock-demo") && _state != null) DockDemo(args);
         if (args.Contains("--no-ui") && cli0 < 0) _ui.Visible = false;
         var gdi = Array.IndexOf(args, "--genset-demo");
         if (gdi >= 0 && _state != null)

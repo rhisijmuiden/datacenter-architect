@@ -453,6 +453,7 @@ public partial class WorldView : Node3D
         if (_sites != null) _sites.Visible = !under;
         if (_pallets != null) _pallets.Visible = !under;
         if (_bikes != null) _bikes.Visible = !under;
+        if (_dockRoot != null) _dockRoot.Visible = !under;
         if (under)
         {
             Underworld(_layout);
@@ -483,45 +484,6 @@ public partial class WorldView : Node3D
         FenceType.Wall => (new Color("#b8b0a2"), new Color("#c4bcae"), 0.3f),
         _ => (new Color("#3a4046"), new Color(Brand.Amber, 0.35f), 0.02f),
     };
-
-    /// <summary>
-    /// Loading bays: every roll-up door of a loading dock is one bay where a truck backs up. The apron gets yellow bay
-    /// lines and a painted bay number, the wall black rubber bumpers and a steel dock leveller, so several bays read clearly.
-    /// </summary>
-    void DockBays(Node3D root)
-    {
-        if (_sim == null) return;
-        var lines = new List<Transform3D>(); var bumpers = new List<Transform3D>(); var plates = new List<Transform3D>();
-        var n = 0;
-        foreach (var (_, apron, inside) in _sim.Docks().OrderBy(d => d.apron.x).ThenBy(d => d.apron.z))
-        {
-            n++;
-            float ox = apron.x - inside.x, oz = apron.z - inside.z;
-            var door = new Vector3((apron.x + inside.x) / 2f + 0.5f, 0, (apron.z + inside.z) / 2f + 0.5f);
-            var side = new Vector3(-oz, 0, ox);
-            var along = new Vector3(ox, 0, oz);
-            var yaw = Mathf.Atan2(ox, oz);
-            const float len = 13f;
-            foreach (var sgn in new[] { -1f, 1f })
-            {
-                // bay lines start a little out from the wall and run as far as a truck is long
-                var c = door + side * (sgn * 1.5f) + along * (0.4f + len / 2);
-                lines.Add(new Transform3D(new Basis(Vector3.Up, yaw) * Basis.FromScale(new Vector3(0.12f, 1, len)), c + new Vector3(0, 0.025f, 0)));
-                bumpers.Add(new Transform3D(new Basis(Vector3.Up, yaw), door + side * (sgn * 1.05f) + along * 0.22f + new Vector3(0, 0.95f, 0)));
-            }
-            plates.Add(new Transform3D(new Basis(Vector3.Up, yaw), door + along * 0.35f + new Vector3(0, 0.03f, 0)));
-            root.AddChild(new Label3D
-            {
-                Text = n.ToString(), Font = _font, FontSize = 160, PixelSize = 0.01f, Modulate = new Color("#f2c230"), OutlineSize = 0,
-                Position = door + along * 3.2f + new Vector3(0, 0.035f, 0), Rotation = new Vector3(-Mathf.Pi / 2, yaw + Mathf.Pi, 0),
-                DoubleSided = true, Shaded = true,
-            });
-        }
-        if (lines.Count == 0) return;
-        Multi(root, new PlaneMesh { Size = new Vector2(1, 1) }, lines, new Color("#f2c230"), false);
-        Multi(root, new BoxMesh { Size = new Vector3(0.28f, 0.45f, 0.14f) }, bumpers, new Color("#1d2126"));
-        Multi(root, new BoxMesh { Size = new Vector3(2.0f, 0.04f, 0.5f) }, plates, new Color("#8a949c"));
-    }
 
     void Surfaces(Node3D root)
     {
@@ -1124,6 +1086,13 @@ public partial class WorldView : Node3D
     // ---------------- construction sites ----------------
     void RebuildSites()
     {
+        if (_state != null)
+        {
+            SyncSiteBanner();
+            var sig = SiteSig();
+            if (sig == _siteSig && _sites.GetChildCount() > 0) return;
+            _siteSig = sig;
+        }
         foreach (var c in _sites.GetChildren()) c.QueueFree();
         _cranes.Clear();
         if (_state == null) return;
@@ -1205,31 +1174,10 @@ public partial class WorldView : Node3D
         var edges = GameState.Perimeter(b.X, b.Z, b.W, b.D).ToList();
         Walls(root, edges, y, h, col, col, b);
         var top = y + h;
-        var scaf = new List<Transform3D>();
-        for (var x = b.X; x <= b.X + b.W; x += 2)
-            foreach (var z in new[] { b.Z - 0.7f, b.Z + b.D + 0.7f })
-                scaf.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(1, top + 1, 1)), new Vector3(x, (top + 1) / 2, z)));
-        for (var z = b.Z; z <= b.Z + b.D; z += 2)
-            foreach (var x in new[] { b.X - 0.7f, b.X + b.W + 0.7f })
-                scaf.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(1, top + 1, 1)), new Vector3(x, (top + 1) / 2, z)));
-        Multi(root, new BoxMesh { Size = new Vector3(0.06f, 1, 0.06f) }, scaf, new Color("#9aa4ab"), false);
-        // walkway boards round the top of the scaffold
-        foreach (var (c, size) in new[]
-        {
-            (new Vector3(b.X + b.W / 2f, top, b.Z - 0.7f), new Vector3(b.W + 1.4f, 0.05f, 0.6f)),
-            (new Vector3(b.X + b.W / 2f, top, b.Z + b.D + 0.7f), new Vector3(b.W + 1.4f, 0.05f, 0.6f)),
-            (new Vector3(b.X - 0.7f, top, b.Z + b.D / 2f), new Vector3(0.6f, 0.05f, b.D + 1.4f)),
-            (new Vector3(b.X + b.W + 0.7f, top, b.Z + b.D / 2f), new Vector3(0.6f, 0.05f, b.D + 1.4f)),
-        })
-            Box(root, c, size, new Color("#b48a52"));
+        Scaffold(root, b, top + 1);
+        var ci = 0;
         foreach (var (cx, cz, reach) in CranesFor(b, _state.PlotSize))
-        {
-            var crane = Crane(Math.Max(12, (b.Floors + 1) * FloorH + 8), reach);
-            crane.Position = new Vector3(cx, 0, cz);
-            crane.RotationDegrees = new Vector3(0, (cx * 37 + cz * 11) % 360, 0);
-            root.AddChild(crane);
-            _cranes.Add(crane);
-        }
+            PlaceCrane(root, b, cx, cz, reach, Math.Max(12, (b.Floors + 1) * FloorH + 8), ci++);
         root.AddChild(new Label3D
         {
             Text = $"{Loc.T("site_raising")} {Mathf.RoundToInt(p * 100)}%",
@@ -1272,28 +1220,18 @@ public partial class WorldView : Node3D
                 Walls(root, edges, Base(f), Math.Min(fh, FloorH), col, col, b);
             }
             foreach (var d in _state.Doors.Where(d => d.Floor == 0 && d.Edges().Any(e => edges.Contains(e)))) DoorModel(root, d, Slab, Math.Min(h, FloorH));
-            // scaffolding along the front
-            var scaf = new List<Transform3D>();
-            for (var x = b.X; x <= b.X + b.W; x += 2)
-            {
-                scaf.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(1, h + 1, 1)), new Vector3(x, (h + 1) / 2, b.Z + b.D + 0.7f)));
-                scaf.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(1, h + 1, 1)), new Vector3(x, (h + 1) / 2, b.Z - 0.7f)));
-            }
-            Multi(root, new BoxMesh { Size = new Vector3(0.06f, 1, 0.06f) }, scaf, new Color("#9aa4ab"), false);
+            // scaffold round every facade, a lift above the work
+            Scaffold(root, b, Slab + h + 1);
             if (b.Stage == Stage.Roof)
             {
                 var rows = (int)Math.Ceiling(b.D * p);
                 if (rows > 0) Box(root, new Vector3(b.X + b.W / 2f, Slab + total + 0.12f, b.Z + rows / 2f), new Vector3(b.W + 0.3f, 0.24f, rows), new Color("#6f7a83")).MaterialOverride = RoofMat;
             }
         }
+        var ci = 0;
         foreach (var (cx, cz, reach) in CranesFor(b, _state.PlotSize))
-        {
-            var crane = Crane(Math.Max(12, b.Floors * FloorH + 8), reach);
-            crane.Position = new Vector3(cx, 0, cz);
-            crane.RotationDegrees = new Vector3(0, (cx * 37 + cz * 11) % 360, 0);
-            root.AddChild(crane);
-            _cranes.Add(crane);
-        }
+            PlaceCrane(root, b, cx, cz, reach, Math.Max(12, b.Floors * FloorH + 8), ci++);
+        SiteDressing(root, b);
         // progress label over the site
         var label = new Label3D
         {
@@ -1416,6 +1354,7 @@ public partial class WorldView : Node3D
         }
         GenCables();
         CoolPipes();
+        DockStaging();
         _racks.Update(racks);
     }
 
@@ -1703,11 +1642,14 @@ public partial class WorldView : Node3D
     {
         AnimateDoors(delta);
         AnimateSpeedGates(delta);
+        AnimateDocks(delta);
         if (MovingParts)
         foreach (var c in _cranes)
         {
             var jib = c.GetNodeOrNull<Node3D>("Jib");
-            if (jib != null) jib.RotateY((float)delta * 0.15f);
+            if (jib == null || !IsInstanceValid(jib)) continue;
+            jib.RotateY((float)delta * (c.Name == "TowerCrane" ? 0.08f : 0.15f));
+            if (jib.HasMeta("key")) _craneYaw[(long)jib.GetMeta("key")] = jib.Rotation.Y;
         }
         if (MovingParts)
         {
