@@ -82,11 +82,13 @@ A hall has **A/B power** when it keeps all its racks running after its biggest f
 
 ### Generators
 
-Generators (1 MW each, 2,000 litre day tank) start when the city grid fails, **but only behind switchgear with an ATS**. Without switchgear they cannot take over.
+Generators (1 MW each, a 20 ft container of 6 × 3 m on a 2,000 litre base tank) start when the city grid fails, **but only behind switchgear with an ATS**. Without switchgear they cannot take over.
 
 - **Generator redundancy** compares generator capacity with the whole site load (IT × PUE + everything else). Two 1 MW generators show **2N** as long as the site needs at most 1 MW (one generator carries it all, the other is a full spare). Above 1 MW add a third: three generators give 2N up to 1.5 MW and N+1 up to 2 MW. Rule of thumb: generators needed for the load, plus one.
 - **Fuel**: 0.27 litre per kWh. Extra **diesel tanks** (20,000 L above ground) or **underground tanks** (50,000 L, you can drive over them) give more hours. The power screen shows fuel hours; a generator mechanic orders extra diesel during an outage.
-- During a city outage you see the generators run and the site lights stay on. When the diesel runs out, the site goes dark.
+- During a city outage a **red alarm bar** pulses at the top of the screen with an alarm sound: how many generators run, how many hours of diesel are left and when the grid is expected back (or, when the site is dark, why). Click it to fly to the generators.
+- On a cold start the generators blow **thick black smoke** out of their exhaust stacks, one after the other; after a few seconds it thins to a light haze (it stays black longer on cold days). You hear the starter and the diesel engines rumble when you are near. Every **Monday 10:00-11:00** they do a short test run (looks and sound only).
+- Thick power cables run from each generator in a **cable trench** to the nearest datacenter with a switchgear room and enter the building below ground. Lights on the site stay on; when the diesel runs out, the site goes dark.
 
 ### UPS autonomy
 

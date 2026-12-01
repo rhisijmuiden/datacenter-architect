@@ -33,6 +33,21 @@ public partial class Ambience : Node
     double _chirpPh, _crPh, _crGate, _thunkPh, _engPh, _windT;
     int _chirpsLeft;
 
+    /// <summary>Diesel generators running nearby, 0 to 1 (the closer and the more of them, the louder).</summary>
+    public float Genset { get => _genT; set => _genT = Mathf.Clamp(value, 0, 1); }
+    float _genT, _gen, _rpm, _rpmT, _crank, _genNoise, _genNoise2;
+    double _genPh, _starterPh;
+
+    /// <summary>
+    /// A generator starts: the starter motor grinds for about a second, then the engine catches, overshoots
+    /// and settles at 1500 rpm.
+    /// </summary>
+    public void StartGenset()
+    {
+        if (_rpm > 0.5f || _crank > 0) return;
+        _crank = 1.1f;
+    }
+
     /// <summary>A rumble of thunder a moment after a lightning flash; nearer storms sound louder.</summary>
     public void Thunder(float level = 1)
     {
@@ -109,6 +124,43 @@ public partial class Ambience : Node
         return s;
     }
 
+    /// <summary>
+    /// One sample of the diesel engine: a V12 at 1500 rpm fires 150 times a second (sharp pulses), with a deep 25 Hz
+    /// crank throb under it and a breathy exhaust noise that pulses with the firing. While cranking, the starter whines
+    /// and the engine turns slowly in uneven compressions.
+    /// </summary>
+    float GensetSample(float white)
+    {
+        _gen += (_genT - _gen) * 0.00008f;
+        if (_gen < 0.0005f && _crank <= 0) { _rpm = 0; return 0; }
+        if (_crank > 0)
+        {
+            _crank -= 1 / Rate;
+            _rpmT = _crank > 0 ? 0.14f : 1.12f;
+        }
+        else if (_rpmT > 1) _rpmT += (1 - _rpmT) * 0.00004f;
+        else _rpmT = _genT > 0.001f ? 1 : 0;
+        _rpm += (_rpmT - _rpm) * (_rpmT > _rpm ? 0.00012f : 0.00003f);
+        _genPh += 25 * _rpm / Rate;
+        var crank = _genPh % 1;
+        var fire = (_genPh * 6) % 1;
+        var pulse = (float)Math.Pow(0.5 + 0.5 * Math.Cos(fire * Math.Tau), 8);
+        var throb = (float)Math.Sin(crank * Math.Tau) * 0.6f + (float)Math.Sin(crank * 2 * Math.Tau) * 0.4f;
+        _genNoise += (white - _genNoise) * 0.06f;
+        _genNoise2 += (_genNoise - _genNoise2) * 0.2f;
+        var s = (pulse * 0.45f + throb * 0.3f + _genNoise2 * 3.2f * (0.35f + 0.65f * pulse)) * Mathf.Clamp(_rpm, 0, 1.2f);
+        if (_crank > 0)
+        {
+            // starter motor: a high grinding whine, swelling with each compression
+            _starterPh += 820 / Rate;
+            var comp = 0.5f + 0.5f * (float)Math.Sin(_genPh * 6 * Math.Tau);
+            s += ((float)Math.Sin(_starterPh * Math.Tau) * 0.5f + white * 0.3f) * 0.18f * comp;
+        }
+        if (_genPh > 1e6) _genPh %= 1;
+        if (_starterPh > 1e6) _starterPh %= 1;
+        return s * 0.5f * Math.Max(_gen, _crank > 0 ? 0.7f * _genT : 0);
+    }
+
     public override void _Process(double delta)
     {
         if (_pb == null) return;
@@ -151,6 +203,7 @@ public partial class Ambience : Node
                 _thunder *= 0.99993f;
             }
             s += AreaSample(white);
+            s += GensetSample(white);
             _buf[i] = new Vector2(s, s);
         }
         _pb.PushBuffer(_buf);

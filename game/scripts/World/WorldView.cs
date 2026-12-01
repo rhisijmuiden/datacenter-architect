@@ -356,6 +356,7 @@ public partial class WorldView : Node3D
         SyncBikes();
         Animate(delta);
         UpdateSky(delta);
+        UpdateSmoke(delta);
         IndoorLights(delta);
         Overlay.Sync(_state, delta);
     }
@@ -1474,7 +1475,9 @@ public partial class WorldView : Node3D
             else if (o.Def.Chain && o.Status != ObjStatus.Live) AddMarker(o, pos);
             _objects.AddChild(n);
             AddPlume(n, o);
+            AddSmoke(n, o);
         }
+        GenCables();
         _racks.Update(racks);
     }
 
