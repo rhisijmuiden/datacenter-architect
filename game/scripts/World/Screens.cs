@@ -7,17 +7,22 @@ namespace DatacenterArchitect.World;
 /// (no textures, no C# per frame). The Blender models (tools/models/blender/control.py) give every screen a 0..1 UV
 /// square shifted by its screen number along U, so <c>floor(UV.x)</c> is a per-screen seed and <c>fract(UV.x)</c>
 /// the position on it. Kinds: CCTV camera feeds, dashboards with graphs and tiles, a network map with pulsing links,
-/// and an event log with alarms.
+/// an event log with alarms, and for the power rooms: power-meter readouts in seven-segment digits, the UPS mimic
+/// (input, rectifier, battery, inverter, output with flowing energy and load bars) and a battery monitor (cell
+/// voltages, state of charge).
 /// </summary>
 public static class Screens
 {
-    static ShaderMaterial _cctv, _dash, _map, _log;
+    static ShaderMaterial _cctv, _dash, _map, _log, _meter, _ups, _bms;
     static Shader _shader;
 
     public static ShaderMaterial Cctv => _cctv ??= Make(0);
     public static ShaderMaterial Dash => _dash ??= Make(1);
     public static ShaderMaterial Map => _map ??= Make(2);
     public static ShaderMaterial Log => _log ??= Make(3);
+    public static ShaderMaterial Meter => _meter ??= Make(4);
+    public static ShaderMaterial Ups => _ups ??= Make(5);
+    public static ShaderMaterial Bms => _bms ??= Make(6);
 
     /// <summary>Material for a palette name of the Blender kit, or null when the name is not a screen.</summary>
     public static Material For(string name) => name switch
@@ -26,6 +31,9 @@ public static class Screens
         "screen_dash" => Dash,
         "screen_map" => Map,
         "screen_log" => Log,
+        "screen_meter" => Meter,
+        "screen_ups" => Ups,
+        "screen_bms" => Bms,
         _ => null,
     };
 
@@ -173,11 +181,114 @@ vec3 logv(vec2 uv, float id, float t) {
     return c;
 }
 
+// one seven-segment digit d (0-9) in the cell p (0..1 both ways); returns 1 on a lit segment
+float seg7(vec2 p, int d) {
+    // segment bits: a b c d e f g
+    int m = d == 0 ? 0x3F : d == 1 ? 0x06 : d == 2 ? 0x5B : d == 3 ? 0x4F : d == 4 ? 0x66 : d == 5 ? 0x6D : d == 6 ? 0x7D : d == 7 ? 0x07 : d == 8 ? 0x7F : 0x6F;
+    float w = 0.13, on = 0.0;
+    vec2 q = vec2(p.x * 1.4 - 0.2, p.y);
+    if ((m & 1) != 0) on += box(q, vec2(0.15, 0.86), vec2(0.85, 0.86 + w));
+    if ((m & 2) != 0) on += box(q, vec2(0.85 - w, 0.52), vec2(0.85, 0.9));
+    if ((m & 4) != 0) on += box(q, vec2(0.85 - w, 0.1), vec2(0.85, 0.48));
+    if ((m & 8) != 0) on += box(q, vec2(0.15, 0.06), vec2(0.85, 0.06 + w));
+    if ((m & 16) != 0) on += box(q, vec2(0.15, 0.1), vec2(0.15 + w, 0.48));
+    if ((m & 32) != 0) on += box(q, vec2(0.15, 0.52), vec2(0.15 + w, 0.9));
+    if ((m & 64) != 0) on += box(q, vec2(0.15, 0.46), vec2(0.85, 0.46 + w));
+    return min(on, 1.0);
+}
+
+// a number of n digits in the area a..b, value v (shown as an integer)
+float digits(vec2 uv, vec2 a, vec2 b, float v, int n) {
+    if (box(uv, a, b) < 0.5) return 0.0;
+    vec2 p = (uv - a) / (b - a);
+    float fi = floor(p.x * float(n));
+    float place = pow(10.0, float(n) - 1.0 - fi);
+    int d = int(mod(floor(v / place), 10.0));
+    if (fi > 0.0 && v < place) return 0.0;      // no leading zeros
+    return seg7(vec2(fract(p.x * float(n)), p.y), d);
+}
+
+// power meter: three readings (V, A, kW) that wander a little, unit tags and a load bar
+vec3 meter(vec2 uv, float id, float t) {
+    vec3 c = vec3(0.02, 0.035, 0.04);
+    vec3 ink = vec3(0.55, 0.95, 0.85);
+    float slow = floor(t * 1.5);
+    float v1 = 400.0 + floor(h1(slow + id) * 6.0);
+    float v2 = 900.0 + floor(h1(slow * 1.7 + id * 3.0) * 120.0 + 300.0 * h1(id));
+    float v3 = floor(v2 * 0.62 + h1(slow + 9.0) * 5.0);
+    for (int i = 0; i < 3; i++) {
+        float fi = float(i);
+        float y0 = 0.68 - fi * 0.3;
+        float v = i == 0 ? v1 : i == 1 ? v2 : v3;
+        c += ink * digits(uv, vec2(0.08, y0), vec2(0.72, y0 + 0.24), v, 4) * 0.9;
+        c += vec3(1.0, 0.7, 0.24) * box(uv, vec2(0.78, y0 + 0.04), vec2(0.94, y0 + 0.12)) * 0.6;
+    }
+    c += vec3(0.37, 0.83, 0.6) * box(uv, vec2(0.08, 0.03), vec2(0.08 + 0.84 * (0.4 + 0.3 * h1(id + 2.0)), 0.07));
+    return c;
+}
+
+// UPS mimic: input -> rectifier -> DC bus (battery below) -> inverter -> output, energy flowing as moving dashes,
+// a grey bypass line above, and load / battery bars with readings at the bottom
+vec3 upsv(vec2 uv, float id, float t) {
+    vec3 c = mix(vec3(0.03, 0.06, 0.1), vec3(0.06, 0.1, 0.15), uv.y);
+    c = mix(c, vec3(0.1, 0.16, 0.24), step(0.9, uv.y));
+    c = mix(c, vec3(0.8, 0.86, 0.92), box(uv, vec2(0.03, 0.925), vec2(0.3, 0.965)));
+    c = mix(c, vec3(0.37, 0.83, 0.6), box(uv, vec2(0.85, 0.92), vec2(0.97, 0.97)));       // status: normal
+    vec3 flow = vec3(0.37, 0.83, 0.6);
+    float y = 0.6;
+    // main path with moving dashes
+    float path = box(uv, vec2(0.08, y - 0.012), vec2(0.92, y + 0.012));
+    float dash = step(0.5, fract(uv.x * 14.0 - t * 1.2));
+    c = mix(c, flow * mix(0.45, 1.0, dash), path);
+    // bypass above, idle grey
+    c = mix(c, vec3(0.35, 0.4, 0.45), box(uv, vec2(0.08, 0.78), vec2(0.92, 0.795)) + box(uv, vec2(0.08, y), vec2(0.093, 0.795)) + box(uv, vec2(0.907, y), vec2(0.92, 0.795)));
+    // DC link down to the battery (charging: slow dashes downwards)
+    float dc = box(uv, vec2(0.495, 0.33), vec2(0.51, y));
+    c = mix(c, vec3(0.33, 0.82, 0.95) * mix(0.45, 1.0, step(0.5, fract(uv.y * 14.0 + t * 0.6))), dc);
+    // blocks: input, rectifier, inverter, output, battery
+    for (int i = 0; i < 4; i++) {
+        float x = 0.06 + float(i) * 0.26;
+        vec2 a = vec2(x, y - 0.09), b = vec2(x + 0.14, y + 0.09);
+        c = mix(c, vec3(0.12, 0.2, 0.3), box(uv, a, b));
+        c = mix(c, vec3(0.6, 0.75, 0.85), box(uv, a, b) - box(uv, a + 0.012, b - 0.012));
+        c = mix(c, vec3(0.8, 0.88, 0.95), box(uv, a + vec2(0.03, 0.05), b - vec2(0.03, 0.11)));
+    }
+    vec2 ba = vec2(0.44, 0.2), bb = vec2(0.57, 0.33);
+    c = mix(c, vec3(0.12, 0.2, 0.3), box(uv, ba, bb));
+    c = mix(c, vec3(0.37, 0.83, 0.6), box(uv, ba + vec2(0.02, 0.025), vec2(ba.x + 0.02 + 0.09 * (0.85 + 0.1 * h1(id)), bb.y - 0.025)));
+    // load and runtime bars with digits
+    float load = 0.35 + 0.25 * h1(id + floor(t * 0.2));
+    c = mix(c, vec3(0.15, 0.2, 0.26), box(uv, vec2(0.62, 0.22), vec2(0.95, 0.28)));
+    c = mix(c, vec3(1.0, 0.7, 0.24), box(uv, vec2(0.62, 0.22), vec2(0.62 + 0.33 * load, 0.28)));
+    c += vec3(0.85) * digits(uv, vec2(0.62, 0.06), vec2(0.78, 0.18), floor(load * 100.0), 2);
+    c += vec3(0.85) * digits(uv, vec2(0.05, 0.06), vec2(0.3, 0.18), 230.0 + floor(h1(floor(t)) * 3.0), 3);
+    return c;
+}
+
+// battery monitor: a bar per cell (voltage), one cell a little low now and then, state of charge in big digits
+vec3 bmsv(vec2 uv, float id, float t) {
+    vec3 c = vec3(0.02, 0.04, 0.06);
+    c = mix(c, vec3(0.08, 0.12, 0.18), step(0.86, uv.y));
+    for (int i = 0; i < 16; i++) {
+        float fi = float(i);
+        float x = 0.05 + fi * 0.056;
+        float v = 0.62 + 0.08 * h1(fi + id * 3.0) + 0.02 * sin(t * 0.7 + fi);
+        bool low = h1(fi + id + floor(t * 0.1)) > 0.94;
+        v -= low ? 0.15 : 0.0;
+        vec3 bc = low ? vec3(1.0, 0.7, 0.24) : vec3(0.37, 0.83, 0.6);
+        c = mix(c, bc, box(uv, vec2(x, 0.3), vec2(x + 0.04, 0.3 + v * 0.5)));
+    }
+    c += vec3(0.33, 0.82, 0.95) * digits(uv, vec2(0.05, 0.04), vec2(0.35, 0.24), 97.0 + floor(h1(id) * 3.0), 3);
+    c = mix(c, vec3(0.8, 0.86, 0.92), box(uv, vec2(0.04, 0.9), vec2(0.4, 0.95)));
+    return c;
+}
+
 void fragment() {
     float id = floor(UV.x);
     vec2 uv = vec2(fract(UV.x), 1.0 - UV.y);
     float t = TIME + dot(NODE_POSITION_WORLD, vec3(1.3, 0.7, 2.1));
-    vec3 c = kind == 0 ? cctv(uv, id, t) : kind == 1 ? dash(uv, id, t) : kind == 2 ? map(uv, id, t) : logv(uv, id, t);
+    vec3 c = kind == 0 ? cctv(uv, id, t) : kind == 1 ? dash(uv, id, t) : kind == 2 ? map(uv, id, t) : kind == 3 ? logv(uv, id, t)
+        : kind == 4 ? meter(uv, id, t) : kind == 5 ? upsv(uv, id, t) : bmsv(uv, id, t);
     ALBEDO = c * 0.15;
     ROUGHNESS = 0.18;
     METALLIC = 0.0;

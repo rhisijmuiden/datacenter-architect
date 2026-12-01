@@ -88,12 +88,14 @@ The **Data halls** tray starts with your blueprints. With one in hand a see-thro
 | Meeting room | Meetings | Meeting table, chairs | From 6 people in the company |
 | Staff canteen | Staff happiness | Coffee machine, vending machine, microwave, tables | From 10 people; a canteen worker makes it better |
 | Customer lounge | Visiting customers wait and work here | Sofas, terminals, vending machine, coffee | From 25 people; customers like it |
-| Reception | Receives customers and visitors | Glass lodge or desk | Always one; a receptionist works here |
+| Lobby | Receives customers and visitors at a main entrance; they check in before walking to their rack | A main entrance (outer door) on the ground floor; furnishes itself with counter, logo wall, speed gates, guard podium, check-in kiosk and seating | One per entrance; works in the office and the datacenter building. Speed gates add access security, the logo wall and kiosk add reputation |
 | Security room | Guards watch the site | Security video wall, glass lodge | For guards (or a guard booth at the gate) and a higher security level |
 | NOC | Network operations centre: watches power, cooling and network 24/7 | NOC video wall, desks | For NOC operators; more traffic over the IX and peering, cheaper burst |
 | SOC | Security operations centre against cyber attacks | SOC desks | For SOC analysts and the 24/7 SOC |
 | R&D lab | Research | Lab benches, one researcher per bench | For the research tree |
 | Warehouse store | Servers for your own hosting company, spare parts | Pallet racks (24 servers each), workbenches, pallet jacks, shredder | In a warehouse building |
+
+**Office zones lay themselves out.** Drag an office room of any size next to a corridor (or open floor): the walls go up, the room puts its own door on the corridor side (a badge door for the NOC, SOC, security room and lab, double doors for the canteen and lounge) and furnishes itself for its size. A 6 x 6 team office holds one island of four desks, 11 x 11 sixteen; a big canteen gets tables for 36. Big zones (60 m² or 12 m long) also get a fire door. The inspector shows how many desks or seats the zone holds. Switch a team office to the Tech style and it becomes a helpdesk with rows of desks; after resizing a painted zone, or with **Lay out again**, it is furnished anew.
 
 {% include shot.html src="office" caption="Office rooms furnish themselves in a style. The inspector shows what the office still needs, for example a meeting room once you have six people." %}
 
