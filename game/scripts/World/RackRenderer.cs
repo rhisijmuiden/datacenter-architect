@@ -154,13 +154,14 @@ public partial class RackRenderer : Node3D
             caps.Add(new Transform3D(basis, pos + new Vector3(0, 2.115f, 0)));
             // the rack's printed label high on both doors, and the company logo on the front one
             var chars = ServerFill.LabelChars(o.X, o.Z, o.Rot);
-            foreach (var (b, at) in new[] { (basis, new Vector3(-0.3f, 1.985f, 0.5f)), (back, new Vector3(0.3f, 1.985f, -0.483f)) })
+            // both ride on their door, so they swing open with it
+            foreach (var door in new[] { front, rear })
             {
-                Append(labels, new Transform3D(b, pos + basis * at));
+                Append(labels, door * new Transform3D(Basis.Identity, new Vector3(-0.3f, 0.935f, 0.006f)));
                 labels.Add(chars.R); labels.Add(chars.G); labels.Add(chars.B); labels.Add(chars.A);
                 labelCount++;
             }
-            if (LogoKey != 0) logos.Add(new Transform3D(basis, pos + basis * new Vector3(0, 1.9f, 0.505f)));
+            if (LogoKey != 0) logos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
             // servers go in once a fitter has installed the rack; their LEDs light up when it is live
             if (o.Status < ObjStatus.Placed) continue;
             var live = o.Status == ObjStatus.Live;
