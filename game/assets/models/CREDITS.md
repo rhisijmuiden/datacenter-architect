@@ -10,7 +10,7 @@ All third-party models in this folder are public domain (CC0 1.0). Credit is not
 | `suburb/` | City Kit (Suburban) 2.0: houses | [Kenney](https://kenney.nl) | CC0 1.0 | opengameart.org/content/city-kit-suburban |
 | `industry/` | City Kit (Industrial) 2.0: sheds | [Kenney](https://kenney.nl) | CC0 1.0 | opengameart.org/content/city-kit-industrial |
 | `../textures/ground/` | Photo textures: leafy grass, asphalt 02, square concrete pavers, herringbone pavement, red brick pavers, raked dirt, gravel floor, concrete floor 02, red brick, corrugated iron 02, concrete wall 008 | [Poly Haven](https://polyhaven.com) | CC0 1.0 | polyhaven.com (2k JPG, prepared with `tools/textures/prep_ground.py` at 2048 px) |
-| `people/` | Ultimate Modular Men and Ultimate Modular Women: Worker, Suit, Casual, Casual 2, Casual Hoodie, Farmer, Formal (rigged, with Idle, Walk, Run, Interact and Wave animations) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | quaternius.com; copied from the CC0 mirror in github.com/LuanDucate/Ducz.CharacterCreator |
+| `people/` | Ultimate Modular Men and Ultimate Modular Women: Worker, Suit, Casual, Casual 2, Casual Hoodie, Farmer, Formal, Swat and Soldier (security uniforms, no weapons; rigged, with Idle, Walk, Run, Interact and Wave animations), plus the heads only of Adventurer and Beach (men) and Adventurer and SciFi (women) as extra faces and hair styles (`*_Head.glb`) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | quaternius.com; copied from the CC0 mirror in github.com/LuanDucate/Ducz.CharacterCreator |
 
 ## How the files were prepared
 
@@ -23,7 +23,14 @@ node tools/models/prep.mjs Male/Worker.glb /tmp/p.glb
 python3 tools/models/smooth.py /tmp/p.glb game/assets/models/people/Male_Worker.glb
 ```
 
-Colours of clothes, skin and hair are set in the game (`World/People.cs`), not in the files.
+Extra heads keep only the head mesh and the skeleton (`tools/models/prep_head.mjs`):
+
+```
+node tools/models/prep_head.mjs Male/Beach.glb /tmp/h.glb
+python3 tools/models/smooth.py /tmp/h.glb game/assets/models/people/Male_Beach_Head.glb
+```
+
+Colours of clothes, skin and hair are set in the game (`World/People.cs`), not in the files; fabric, hi-vis bands, belts, prints, skin and beards are shaders in `World/PeopleLook.cs`, and caps, lanyards, radios, glasses, headsets and tool pouches are small meshes added there too.
 
 The game's own models are built by Python scripts that run in Blender 4.2+ (or with the `bpy` module from PyPI):
 
