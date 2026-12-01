@@ -601,6 +601,37 @@ public static class Models
         return n;
     }
 
+    /// <summary>
+    /// Flat-top tower crane for big sites (tools/models/blender/construction.py): a cross base with ballast, 3 m lattice
+    /// mast sections up to <paramref name="height"/>, and the slewing "Jib" node with the cab, the jib sections out to
+    /// <paramref name="reach"/>, the counter-jib with its ballast, a trolley and the hook with a load.
+    /// </summary>
+    public static Node3D TowerCrane(float height, float reach)
+    {
+        if (!Assets.Has("made/tower_mast.glb")) return Crane(height, reach);
+        var n = new Node3D { Name = "TowerCrane" };
+        Assets.Place(n, "made/tower_base.glb", Vector3.Zero, 1, 0, Vehicle);
+        var sections = Mathf.Max(2, Mathf.CeilToInt((height - 1.2f) / 3f));
+        var mast = new List<Transform3D>();
+        for (var i = 0; i < sections; i++) mast.Add(new Transform3D(Basis.Identity, new Vector3(0, 1.2f + i * 3f, 0)));
+        Assets.Many(n, Assets.Mesh("made/tower_mast.glb", Vehicle), mast);
+        var top = 1.2f + sections * 3f;
+        var up = new Node3D { Name = "Jib", Position = new Vector3(0, top, 0) }; n.AddChild(up);
+        Assets.Place(up, "made/tower_slew.glb", Vector3.Zero, 1, 0, Vehicle);
+        var jsec = Mathf.Max(4, Mathf.CeilToInt(reach / 2.5f));
+        var jib = new List<Transform3D>();
+        for (var i = 0; i < jsec; i++) jib.Add(new Transform3D(Basis.Identity, new Vector3(0, 1.35f, 1.3f + i * 2.5f)));
+        Assets.Many(up, Assets.Mesh("made/tower_jib.glb", Vehicle), jib);
+        Assets.Place(up, "made/tower_counterjib.glb", new Vector3(0, 1.35f, -1.3f), 1, 0, Vehicle);
+        var jl = jsec * 2.5f;
+        var tz = 1.3f + jl * 0.55f;
+        Assets.Place(up, "made/crane_trolley.glb", new Vector3(0, 1.2f, tz), 1, 0, Vehicle);
+        var drop = Mathf.Max(4f, top - 6f);
+        var cable = Box(up, new Vector3(0, 1.05f - drop / 2, tz), new Vector3(0.03f, drop, 0.03f), new Color("#24282d")); cable.Name = "Cable";
+        Assets.Place(up, "made/crane_hook.glb", new Vector3(0, 1.05f - drop, tz), 1, 0, Vehicle);
+        return n;
+    }
+
     public static Node3D Marker(Color c)
     {
         var n = new Node3D();
