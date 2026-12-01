@@ -22,7 +22,7 @@ Buy land, design the whole site from the parking lot to the data hall, keep powe
 Empty or city plots and the land next door, roads with lanes and curves, parking bays, EV chargers, bike sheds, a fence with sliding gate, barrier and guard booth. Trucks and cars keep their lane, take bends in arcs and back trailers onto the loading dock. Plan mode (<kbd>B</kbd>) and undo/redo for every build action.
 
 ### Buildings and rooms
-Datacenters, offices and warehouses that builders and cranes put up before your eyes. Floors, stairs, lifts, a basement, and an extra floor on a finished building. Rooms by **walls and paint**: put up (glass) walls, paint the floor with a room type, swap doors on the spot. In-game help for every room.
+Datacenters, offices and warehouses that builders and cranes put up before your eyes. Floors, stairs, lifts, a basement, and an extra floor on a finished building. Rooms by **walls and paint**: put up (glass) walls, paint the floor with a room type, swap doors on the spot. Office zones put in their own door and lay themselves out for their size. In-game help for every room.
 
 ### Data halls full of racks
 Smart drag fills a hall with rows and hot/cold aisles in one go. Racks arrive by truck and engineers unroll power and fiber. Every hall gets a code, a name and the customer's logo; the **data hall card** shows power, network and cooling against what the racks need. Save a hall as a **blueprint** and place copies, level all halls up from **building management**, and get a **Fix** button when racks go dark.

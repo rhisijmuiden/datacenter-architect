@@ -1264,11 +1264,13 @@ public partial class Main : Node3D
             case Mode.Unpaint:
                 var uw = _state.UnpaintRoom(r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
                 if (uw != null && uw != "msg_nothing_changed") Fail(uw);
+                else if (uw == null && _state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
                 break;
             case Mode.Room when !_roomWalls:
                 var pw = _state.PaintRoom((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _roomFill);
                 if (pw != null && pw != "msg_nothing_changed") Fail(pw);
-                else FocusRoom(_state.RoomAt(r.Position.X + r.Size.X / 2, r.Position.Y + r.Size.Y / 2, _world.ViewFloor));
+                else if (_state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
+                if (pw == null) FocusRoom(_state.RoomAt(r.Position.X + r.Size.X / 2, r.Position.Y + r.Size.Y / 2, _world.ViewFloor));
                 break;
             case Mode.Surface:
                 var why = _state.PaintSurface(r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, (Surface)_item.Arg, out _);
@@ -1298,7 +1300,11 @@ public partial class Main : Node3D
                 var rt = (RoomType)_item.Arg;
                 var rw = _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
                 if (rw != null) { Fail(rw); break; }
-                FocusRoom(_state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor));
+                var added = _state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
+                // an office zone puts its own door in on the corridor side (Sim/OfficeZones.cs)
+                if (added != null && GameState.IsZone(rt) && _state.PlaceZoneDoors(added).Count == 0 && !_state.DoorsOf(added).Any())
+                    _hud.Notify(Loc.T("msg_zone_no_door"), Brand.Amber);
+                FocusRoom(_state.Rooms.FirstOrDefault(x => x.Id == added?.Id) ?? added);
                 break;
             case Mode.Row:
                 var k = (ObjKind)_item.Arg;
@@ -1710,9 +1716,21 @@ public partial class Main : Node3D
                 var style = _state.StyleOf(r);
                 lines.Add(Loc.T("inspect_style", Loc.T("style_" + style.ToString().ToLowerInvariant()) + (r.Style == InteriorStyle.Auto ? " (" + Loc.T("style_auto") + ")" : "")));
                 var nextStyle = (InteriorStyle)(((int)r.Style + 1) % Enum.GetValues<InteriorStyle>().Length);
-                actions.Add((Loc.T("action_style", Loc.T("style_" + nextStyle.ToString().ToLowerInvariant())), () => { _state.SetStyle(room, nextStyle); Act(null); }, true));
+                actions.Add((Loc.T("action_style", Loc.T("style_" + nextStyle.ToString().ToLowerInvariant())), () =>
+                {
+                    // an office laid out by the designer changes layout with its style (Tech = helpdesk rows)
+                    var relay = room.Type == RoomType.Office && room.AutoArea > 0 && (_state.StyleOf(room) == InteriorStyle.Tech) != (StyleAfter(room, nextStyle) == InteriorStyle.Tech);
+                    var before = UndoHistory.Take(_state);
+                    _state.SetStyle(room, nextStyle);
+                    if (relay) _state.Refurnish(room);
+                    Record(before, "action_style");
+                    Act(null);
+                }, true));
                 if (_state.FurnitureIn(r) == 0)
                     actions.Add((Loc.T("action_furnish"), () => { var before = UndoHistory.Take(_state); var n = _state.AutoFurnish(room); Record(before, "action_furnish"); Act(n > 0 ? null : "msg_nothing_changed"); }, true));
+                else if (GameState.IsZone(r.Type))
+                    actions.Add((Loc.T("action_refurnish"), () => { var before = UndoHistory.Take(_state); var n = _state.Refurnish(room); Record(before, "action_refurnish"); Act(n > 0 ? null : "msg_nothing_changed"); }, true));
+                if (GameState.IsZone(r.Type)) lines.Add(ZoneCapacity(r));
                 OfficeChecklist(lines);
             }
             if (r.Type is RoomType.Lab)
@@ -1761,6 +1779,24 @@ public partial class Main : Node3D
         }
         _inspectCell = null;
         _hud.Inspect(null, null);
+    }
+
+    InteriorStyle StyleAfter(Room r, InteriorStyle s) { var was = r.Style; r.Style = s; var res = _state.StyleOf(r); r.Style = was; return res; }
+
+    /// <summary>What a laid-out zone holds, in the places that count for the game (desks, seats, consoles, benches).</summary>
+    string ZoneCapacity(Room r)
+    {
+        int N(params ObjKind[] k) => _state.In(r, k).Count();
+        return r.Type switch
+        {
+            RoomType.Office or RoomType.Executive => Loc.T("zone_cap_desks", N(ObjKind.Desk)),
+            RoomType.Meeting or RoomType.Canteen => Loc.T("zone_cap_seats", N(ObjKind.Chair)),
+            RoomType.Lounge => Loc.T("zone_cap_seats", N(ObjKind.Sofa) * 2 + N(ObjKind.Chair)),
+            RoomType.Noc or RoomType.Security => Loc.T("zone_cap_consoles", N(ObjKind.Desk)),
+            RoomType.Soc => Loc.T("zone_cap_consoles", N(ObjKind.SocDesk)),
+            RoomType.Lab => Loc.T("zone_cap_benches", N(ObjKind.LabBench)),
+            _ => "",
+        } + " · " + Loc.T("zone_cap_area", r.Area);
     }
 
     /// <summary>The rooms the offices need, ticked off: what to build next is clear at a glance.</summary>
@@ -1884,6 +1920,28 @@ public partial class Main : Node3D
             StartGame(Demo.Office(), false);
             SetView(0, false);
             _speed = 0;
+        }
+        else if (args.Contains("--zones-demo"))
+        {
+            // office zones: every type dragged along a corridor, each with its own door and a layout for its size;
+            // --close looks into the team office, --inspect opens the team office inspector
+            var g = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+            g.Options.Events = false;
+            g.AddBuilding(BuildingKind.Office, 4, 6, 44, 24, 1);
+            g.AddRoom(RoomType.Corridor, 4, 17, 44, 2, 0);
+            var x = 4;
+            foreach (var (t, w) in new[] { (RoomType.Office, 14), (RoomType.Executive, 6), (RoomType.Executive, 9), (RoomType.Meeting, 8), (RoomType.Lounge, 7) })
+            { g.PlaceZoneDoors(g.AddRoom(t, x, 6, w, 11, 0)); x += w; }
+            x = 4;
+            foreach (var (t, w) in new[] { (RoomType.Canteen, 10), (RoomType.Noc, 9), (RoomType.Soc, 9), (RoomType.Security, 7), (RoomType.Lab, 9) })
+            { g.PlaceZoneDoors(g.AddRoom(t, x, 19, w, 11, 0)); x += w; }
+            g.AddDoor(DoorType.Double, 4, 17, 0, 0);
+            StartGame(g, false);
+            SetView(0, false);
+            _speed = 0;
+            _cam.SetView(0.25f, 1.05f, 44, new Vector3(26, 0, 18));
+            if (args.Contains("--close")) _cam.SetView(0.5f, 0.8f, 16, new Vector3(11, 0, 12));
+            if (args.Contains("--inspect")) Inspect(new Vector2I(10, 10));
         }
         else if (args.Contains("--lobby-demo"))
         {

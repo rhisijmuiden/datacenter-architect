@@ -95,6 +95,8 @@ De lade **Datazalen** begint met je blauwdrukken. Met een blauwdruk in de hand t
 | R&D-lab | Research | Labtafels, één onderzoeker per tafel | Voor de researchboom |
 | Magazijn | Servers voor je eigen hostingbedrijf, reserveonderdelen | Palletstellingen (24 servers elk), werkbanken, palletwagens, vernietiger | In een warehouse |
 
+**Kantoorzones richten zichzelf in.** Sleep een kantoorruimte van elke maat naast een gang (of open vloer): de muren gaan omhoog, de ruimte zet zelf een deur aan de gangkant (een badgedeur bij NOC, SOC, beveiligingsruimte en lab, dubbele deuren bij kantine en klantruimte) en richt zich in naar zijn grootte. Een teamkantoor van 6 x 6 krijgt één eiland van vier bureaus, 11 x 11 zestien; een grote kantine tafels voor 36. Grote zones (60 m² of 12 m lang) krijgen er een branddeur bij. Het infopaneel toont hoeveel bureaus of plaatsen de zone heeft. Zet een teamkantoor op de stijl Tech en het wordt een helpdesk met bureaus in rijen; na het vergroten of verkleinen van een geschilderde zone, of met **Opnieuw inrichten**, wordt hij opnieuw ingericht.
+
 {% include shot.html src="office" caption="Kantoorruimtes richten zichzelf in een stijl in. Het infopaneel toont wat het kantoor nog nodig heeft, bijvoorbeeld een vergaderruimte zodra je zes mensen hebt." %}
 
 > **Welke ruimtes heb ik eerst nodig?** Datahal, laadperron, schakelruimte, UPS-ruimte, meet-me room en een gang in het datacenter, plus een directiekamer en een kantoor voor sales. De rest komt als de game erom vraagt: het Overzicht geeft een advies als er een ruimte ontbreekt.

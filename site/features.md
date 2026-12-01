@@ -27,6 +27,7 @@ More: [Site and buildings]({{ '/buildings/' | relative_url }}).
 - **Datacenters, offices and warehouses** in brick, cladding or concrete, built by builders, cranes and trucks you can follow.
 - **Floors, stairs, passenger and freight lifts**, a **basement** for the power plant, and **add a floor** to a finished building.
 - **Rooms by walls and paint**: put up walls and glass walls, then paint the floor with a room type. Data hall, meet-me room, UPS and battery rooms, NOC, SOC, R&D lab, offices, canteen, customer lounge and more.
+- **Office zones** that lay themselves out: drag a room of any size and it puts its own door on the corridor and fills itself with desk islands, meeting tables, canteen tables, video walls or lab benches to fit.
 - **Doors** open as people walk up; badge doors, double badge doors, fire doors, roll-up doors and mantraps.
 - **In-game help** (**?**) for every room: what it does, when you need it and what goes inside.
 

@@ -27,6 +27,7 @@ Meer: [Terrein en gebouwen]({{ '/nl/buildings/' | relative_url }}).
 - **Datacenters, kantoren en warehouses** in baksteen, beplating of beton, gebouwd door bouwvakkers, kranen en vrachtwagens die je kunt volgen.
 - **Verdiepingen, trappen, personen- en goederenliften**, een **kelder** voor de stroomvoorziening, en **een verdieping erbij** op een afgebouwd pand.
 - **Ruimtes met muren en verf**: zet muren en glazen wanden neer en verf de vloer met een ruimtesoort. Datahal, meet-me room, UPS- en accuruimtes, NOC, SOC, R&D-lab, kantoren, kantine, klantruimte en meer.
+- **Kantoorzones** die zichzelf inrichten: sleep een ruimte van elke maat en hij zet zelf een deur aan de gang en vult zich met bureau-eilanden, vergadertafels, kantinetafels, videowalls of labtafels die passen.
 - **Deuren** gaan open als er iemand aankomt; badgedeuren, dubbele badgedeuren, branddeuren, roldeuren en sluisdeuren.
 - **Help in het spel** (**?**) voor elke ruimte: wat hij doet, wanneer je hem nodig hebt en wat erin moet.
 

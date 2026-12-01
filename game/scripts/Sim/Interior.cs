@@ -20,8 +20,7 @@ public partial class GameState
     /// <summary>Furnish office rooms automatically when they are finished (on by default).</summary>
     public bool AutoInterior { get; set; } = true;
 
-    public static bool Furnishable(RoomType t) => t is RoomType.Office or RoomType.Executive or RoomType.Meeting
-        or RoomType.Canteen or RoomType.Lounge or RoomType.Reception;
+    public static bool Furnishable(RoomType t) => t == RoomType.Reception || IsZone(t);
 
     /// <summary>The style a room shows: its own choice, or the automatic one for its type.</summary>
     public InteriorStyle StyleOf(Room r)
@@ -51,7 +50,8 @@ public partial class GameState
     }
 
     static readonly ObjKind[] Furniture = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable, ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa,
-        ObjKind.ReceptionDesk, ObjKind.LogoWall, ObjKind.SpeedGate, ObjKind.CheckInKiosk, ObjKind.GuardPodium };
+        ObjKind.ReceptionDesk, ObjKind.LogoWall, ObjKind.SpeedGate, ObjKind.CheckInKiosk, ObjKind.GuardPodium,
+        ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge, ObjKind.SocDesk, ObjKind.LabBench };
 
     public int FurnitureIn(Room r) => Objects.Count(o => Furniture.Contains(o.Kind) && o.Floor == r.Floor && r.Contains(o.X, o.Z));
 
@@ -70,64 +70,15 @@ public partial class GameState
                     if (r.Contains(c.Item1, c.Item2))
                         foreach (var (dx, dz) in new[] { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1) }) keep.Add((c.Item1 + dx, c.Item2 + dz));
         var placed = 0;
-        bool Put(ObjKind k, int x, int z, int rot)
-        {
-            var o = new PlacedObject { Kind = k, X = x, Z = z, Rot = rot, Floor = r.Floor };
-            if (Cells(o).Any(c => keep.Contains(c) || !r.Contains(c.Item1, c.Item2))) return false;
-            if (AddObject(k, x, z, rot, r.Floor) == null) return false;
-            placed++;
-            return true;
-        }
-        int x0 = r.X, z0 = r.Z, x1 = r.X + r.W - 1, z1 = r.Z + r.D - 1, cx = r.X + r.W / 2, cz = r.Z + r.D / 2;
-        void Corners(ObjKind k) { Put(k, x0, z1, 0); Put(k, x1, z1, 0); Put(k, x1, z0, 0); Put(k, x0, z0, 0); }
         switch (r.Type)
         {
-            case RoomType.Office:
-                // rows of desks with the chair in front, a walkway between the rows and along the walls
-                for (var z = z0 + 1; z + 1 <= z1 - 1; z += 3)
-                    for (var x = x0 + 1; x + 1 <= x1 - 1; x += 3)
-                        if (Put(ObjKind.Desk, x, z, 0)) Put(ObjKind.Chair, x, z + 1, 2);
-                Put(ObjKind.Cabinet, x1, z0, 2);
-                Corners(ObjKind.Plant);
-                break;
-            case RoomType.Executive when ExecRooms.Any(x => x != r) && r.W >= 5 && r.D >= 5:
-                // the CEO already has an office: this becomes a shared directors' room, one desk per board member
-                for (var z = z0 + 1; z + 1 <= z1 - 1; z += 3)
-                    for (var x = x0 + 1; x + 1 <= x1 - 1; x += 3)
-                        if (Put(ObjKind.Desk, x, z, 0)) Put(ObjKind.Chair, x, z + 1, 2);
-                Put(ObjKind.Cabinet, x1, z0, 2);
-                Put(ObjKind.Coffee, x0, z0, 0);
-                Corners(ObjKind.Plant);
-                break;
-            case RoomType.Executive:
-                // the director behind a desk facing the door side, two visitor chairs, a cabinet, plants and a sofa in bigger rooms
-                if (Put(ObjKind.Desk, cx - 1, z0 + 1, 2)) { Put(ObjKind.Chair, cx - 1, z0, 0); Put(ObjKind.Chair, cx - 1, z0 + 2, 2); Put(ObjKind.Chair, cx, z0 + 2, 2); }
-                Put(ObjKind.Cabinet, x0, z0, 0);
-                if (r.W >= 4 && r.D >= 5) Put(ObjKind.Sofa, x1 - 1, z1, 2);
-                Corners(ObjKind.Plant);
-                break;
-            case RoomType.Meeting:
-                if (Put(ObjKind.MeetingTable, cx - 1, cz - 1, 0))
-                    for (var x = cx - 1; x <= cx + 1; x++) { Put(ObjKind.Chair, x, cz - 2, 0); Put(ObjKind.Chair, x, cz + 1, 2); }
-                Put(ObjKind.Cabinet, x0, z0, 0);
-                Corners(ObjKind.Plant);
-                break;
-            case RoomType.Canteen:
-                Put(ObjKind.Coffee, x0 + 1, z0, 0); Put(ObjKind.Vending, x0 + 2, z0, 0); Put(ObjKind.Microwave, x0 + 3, z0, 0);
-                for (var z = z0 + 2; z + 1 <= z1 - 1; z += 4)
-                    for (var x = x0 + 1; x + 2 <= x1 - 1; x += 4)
-                        if (Put(ObjKind.MeetingTable, x, z, 0))
-                            for (var i = 0; i < 3; i++) { Put(ObjKind.Chair, x + i, z - 1, 0); Put(ObjKind.Chair, x + i, z + 2, 2); }
-                Corners(ObjKind.Plant);
-                break;
-            case RoomType.Lounge:
-                Put(ObjKind.Sofa, x0 + 1, z0, 0); Put(ObjKind.Sofa, x1 - 2, z0, 0); Put(ObjKind.Sofa, cx - 1, z1, 2);
-                Put(ObjKind.Coffee, x1, cz, 0);
-                Corners(ObjKind.Plant);
-                break;
             case RoomType.Reception:
                 // the lobby at the main entrance: counter, logo wall, gates, kiosk, waiting corner (Sim/Lobby.cs)
                 placed += FurnishLobby(r, keep);
+                break;
+            default:
+                // every other office room is a zone laid out for its type and size (Sim/OfficeZones.cs)
+                placed += FurnishZone(r, keep);
                 break;
         }
         if (placed > 0) Log("ev_interior_done", Catalog.Rooms[r.Type].NameKey);
