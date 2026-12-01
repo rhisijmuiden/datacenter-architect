@@ -1506,7 +1506,9 @@ public partial class WorldView : Node3D
     {
         if (_sim == null) return;
         _animTick++;
-        _camPos = GetViewport()?.GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
+        var cam = GetViewport()?.GetCamera3D();
+        _camPos = cam?.GlobalPosition ?? Vector3.Zero;
+        CrowdFrame();
         var alive = new HashSet<int>();
         var t = (float)Time.GetTicksMsec() / 1000f;
         foreach (var a in _sim.Agents)
@@ -1522,10 +1524,12 @@ public partial class WorldView : Node3D
             n.Visible = AgentVisible(a);
             var b = _state.BuildingAt((int)Math.Floor(a.X), (int)Math.Floor(a.Z));
             var y = a.Role == Role.Truck ? 0f : b != null && b.Stage != Stage.Foundation ? Base(a.Floor) : 0f;
-            var target = new Vector3((float)a.X, y, (float)a.Z);
-            n.Position = n.Position.DistanceTo(target) > 3 ? target : n.Position.Lerp(target, Mathf.Min(1, (float)delta * 12));
-            var yaw = (float)a.Heading;
-            n.Rotation = new Vector3(0, Mathf.LerpAngle(n.Rotation.Y, yaw, Mathf.Min(1, (float)delta * 10)), 0);
+            if (a.Role == Role.Truck || a.Car)
+            {
+                var target = new Vector3((float)a.X, y, (float)a.Z);
+                n.Position = n.Position.DistanceTo(target) > 3 ? target : n.Position.Lerp(target, Mathf.Min(1, (float)delta * 12));
+                n.Rotation = new Vector3(0, Mathf.LerpAngle(n.Rotation.Y, (float)a.Heading, Mathf.Min(1, (float)delta * 10)), 0);
+            }
             // a commuter driving in or off is drawn as their car
             if (a.Car || _carNodes.ContainsKey(a.Id)) DriveCar(a, n, delta);
             if (a.Car) { n.Visible = false; continue; }
@@ -1558,16 +1562,13 @@ public partial class WorldView : Node3D
                 : reel && !a.Working ? PersonPose.Reel
                 : a.Moving ? PersonPose.Walk : PersonPose.Idle;
             if (reel && a.Working) pose = PersonPose.Work;
-            // only figures on screen are animated; far away ones every other frame
-            if (n.Visible && (pose != PersonPose.Idle || _animTick % 3 == a.Id % 3))
-            {
-                var far = _camPos.DistanceSquaredTo(n.Position) > 90 * 90;
-                if (!far || (_animTick + a.Id) % 2 == 0) fig.Animate(far ? delta * 2 : delta, pose, a.Id);
-            }
+            if (!reel && !a.Ride) pose = StillPose(a, pose);
+            // smooth walking, avoidance, glances and the animation (levelled by distance, only on screen)
+            WalkPerson(a, fig, y, delta, pose, cam);
         }
         foreach (var id in _agentNodes.Keys.Where(id => !alive.Contains(id)).ToList())
         {
-            _agentNodes[id].QueueFree(); _agentNodes.Remove(id); _trails.Remove(id);
+            _agentNodes[id].QueueFree(); _agentNodes.Remove(id); _trails.Remove(id); _gaits.Remove(id);
         }
         foreach (var id in _carNodes.Keys.Where(id => !alive.Contains(id)).ToList()) { _carNodes[id].QueueFree(); _carNodes.Remove(id); }
         SyncParked();
