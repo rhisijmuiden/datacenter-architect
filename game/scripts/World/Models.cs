@@ -266,6 +266,7 @@ public static class Models
         [ObjKind.Bollard] = "bollard", [ObjKind.CameraPole] = "camera_pole",
         [ObjKind.Tree] = "tree_young", [ObjKind.Shrub] = "bush_round",
         [ObjKind.GuardBooth] = "guard_booth", [ObjKind.Intercom] = "intercom", [ObjKind.PedGate] = "ped_gate", [ObjKind.SolarPanel] = "solar_panel",
+        [ObjKind.ReceptionDesk] = "reception_desk", [ObjKind.LogoWall] = "logo_wall", [ObjKind.SpeedGate] = "speed_gate", [ObjKind.CheckInKiosk] = "checkin_kiosk", [ObjKind.GuardPodium] = "guard_podium",
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
     };
 
@@ -281,7 +282,7 @@ public static class Models
         "led_port" => Leds.Port,
         "led_port_amber" => Leds.PortAmber,
         "led_status" => Leds.Status,
-        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" => Screens.For(name),
+        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
         "aisle_glass" => World.WorldView.AisleGlass,
@@ -322,6 +323,16 @@ public static class Models
                 Assets.Place(n, $"made/gate_posts_{cells}.glb", Vector3.Zero, 1, 0, MadeMat);
                 var leaf = new Node3D { Name = "Leaf" }; n.AddChild(leaf);
                 Assets.Place(leaf, $"made/gate_leaf_{cells}.glb", Vector3.Zero, 1, 0, MadeMat);
+                return true;
+            case ObjKind.SpeedGate:
+                // the lane body and two glass flaps hinged at the cabinets (WorldView.AnimateSpeedGates opens them)
+                if (!Assets.Has("made/speed_gate_flap.glb")) return false;
+                Assets.Place(n, "made/speed_gate.glb", Vector3.Zero, 1, 0, MadeMat);
+                foreach (var (name, x, yaw) in new[] { ("FlapL", -0.37f, 0f), ("FlapR", 0.37f, 180f) })
+                {
+                    var flap = new Node3D { Name = name, Position = new Vector3(x, 0, 0), RotationDegrees = new Vector3(0, yaw, 0) }; n.AddChild(flap);
+                    Assets.Place(flap, "made/speed_gate_flap.glb", Vector3.Zero, 1, 0, MadeMat);
+                }
                 return true;
             case ObjKind.WindTurbine:
                 if (!Assets.Has("made/wind_rotor.glb")) return false;

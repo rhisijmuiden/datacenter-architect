@@ -1058,6 +1058,8 @@ public partial class WorldView : Node3D
             }
         // a finished data hall gets a light raised floor of 600 mm tiles
         if (r.Type == RoomType.DataHall && r.Stage == Stage.Done) foreach (var fl in floors) fl.MaterialOverride = HallLook.Floor;
+        // finished power rooms: sealed grey concrete (WorldView.PowerRooms)
+        if (IsPowerRoom(r.Type) && r.Stage == Stage.Done) foreach (var fl in floors) fl.MaterialOverride = PowerFloor;
         if (r.Type == RoomType.DataHall) { HallFloorMark(root, r, y); return; }
         var label = new Label3D
         {
@@ -1305,10 +1307,11 @@ public partial class WorldView : Node3D
     void RebuildObjects()
     {
         foreach (var c in _objects.GetChildren()) c.QueueFree();
-        _fans.Clear(); _gates.Clear(); _markers.Clear();
+        _fans.Clear(); _gates.Clear(); _markers.Clear(); _speedGates.Clear();
         if (_state == null) { _racks.Clear(); return; }
         if (!Underground) GridStationModel();
         HallDecor();
+        PowerRooms();
         OfficeDecor();
         var racks = new List<(PlacedObject, float)>();
         var trophyDesk = _state.Statuettes.Any() ? _state.TrophyDesk?.Id ?? -1 : -1;
@@ -1334,12 +1337,14 @@ public partial class WorldView : Node3D
                 n = Models.Shaft(o.Kind, f == sb.Floors - 1 && sb.Levels > 1);
                 pos.Y = Base(f);
             }
-            else n = Models.Object(o.Kind);
+            else n = PowerKit(o) ?? Models.Object(o.Kind);
             n.Position = pos;
             n.Basis = basis;
             foreach (var f in n.GetChildren().OfType<Node3D>().Where(c => c.Name.ToString().StartsWith("Fan"))) _fans.Add(f);
             if (Catalog.IsVehicleStop(o.Kind)) _gates[o.Id] = (n, o.Kind, o.Def.W);
             if (o.Id == trophyDesk) AddStatuettes(n);
+            if (o.Kind == ObjKind.LogoWall) LogoWallSign(n);
+            if (o.Kind == ObjKind.SpeedGate) AddSpeedGate(n, o, pos);
             if (_state.IsPlanned(o)) { Tint(n, PlanColor); _objects.AddChild(n); continue; }
             if (o.Def.Chain && o.Status <= ObjStatus.Delivered) Tint(n, Brand.Ink);
             else if (o.Def.Chain && o.Status != ObjStatus.Live) AddMarker(o, pos);
@@ -1636,6 +1641,7 @@ public partial class WorldView : Node3D
     void Animate(double delta)
     {
         AnimateDoors(delta);
+        AnimateSpeedGates(delta);
         AnimateDocks(delta);
         if (MovingParts)
         foreach (var c in _cranes)

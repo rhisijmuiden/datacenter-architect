@@ -440,8 +440,10 @@ public partial class Simulation
         var start = park.Count > 0 ? park[_rng.Next(park.Count)] : SpawnCell();
         var a = new Agent { Id = _nextAgent++, Role = Role.Visitor, X = start.x + 0.5, Z = start.z + 0.5, Target = rack.Id, Goal = start, Phase = 1 };
         var home = start;
-        if (!Go(a, rack.Floor, (x, z) => Math.Abs(x - rack.X) + Math.Abs(z - rack.Z) == 1, NavMode.Walk)) return null;
         a.CarryObj = home.x * 1000 + home.z; // where the visitor parked, to walk back to
+        // with a lobby they check in first (Sim/LobbyVisits.cs)
+        if (SendToCheckIn(a, rack)) { Agents.Add(a); return a; }
+        if (!Go(a, rack.Floor, (x, z) => Math.Abs(x - rack.X) + Math.Abs(z - rack.Z) == 1, NavMode.Walk)) return null;
         Agents.Add(a);
         if (S.PolicyEscort && S.Working(StaffRole.Guard).Any()) StartEscort(a, rack);
         return a;
@@ -464,6 +466,9 @@ public partial class Simulation
                 return;
             case 3: // walking out
                 if (Move(a, dt, WalkSpeed * 0.8)) a.Gone = true;
+                return;
+            case 4 or 5: // checking in at the lobby
+                CheckingIn(a, dt);
                 return;
             default: // leave
                 if (a.Out) a.Loaded = true; // movers carry the customer's servers back to the truck

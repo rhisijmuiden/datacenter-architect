@@ -35,7 +35,7 @@ public partial class GameState
         [RoomType.Soc] = new[] { ("obj_soc_desk", new[] { ObjKind.SocDesk }, 1) },
         [RoomType.Lab] = new[] { ("obj_lab_bench", new[] { ObjKind.LabBench }, 1) },
         [RoomType.Security] = new[] { ("obj_security_wall", new[] { ObjKind.SecurityWall }, 1) },
-        [RoomType.Reception] = new[] { ("obj_desk", new[] { ObjKind.Desk }, 1) },
+        [RoomType.Reception] = new[] { ("obj_reception_desk", new[] { ObjKind.ReceptionDesk, ObjKind.Desk }, 1) },
         [RoomType.Office] = new[] { ("obj_desk", new[] { ObjKind.Desk }, 1), ("obj_chair", new[] { ObjKind.Chair }, 1) },
         [RoomType.Executive] = new[] { ("obj_desk", new[] { ObjKind.Desk }, 1), ("obj_chair", new[] { ObjKind.Chair }, 1) },
         [RoomType.Meeting] = new[] { ("obj_meeting_table", new[] { ObjKind.MeetingTable }, 1) },
@@ -56,6 +56,9 @@ public partial class GameState
         else list.Add(new RoomNeed("need_door", DoorsOf(r).Any() ? 1 : 0, 1));
         if (r.Type == RoomType.LoadingDock)
             list.Add(new RoomNeed("door_rollup", DoorsOf(r).Count(d => d.Type == DoorType.RollUp && d.Edges().Any(IsOuterEdge)), 1));
+        // the lobby belongs at the main entrance: a door to the outside on the ground floor
+        if (r.Type == RoomType.Reception)
+            list.Add(new RoomNeed("need_entrance", DoorsOf(r).Count(IsEntrance), 1));
         if (RoomMinimum.TryGetValue(r.Type, out var mins))
             foreach (var (key, kinds, min) in mins)
             {

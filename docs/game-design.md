@@ -242,7 +242,7 @@ Binnen een gebouw **teken je zelf ruimtes**: muren trekken, deuren plaatsen en e
 | **Laadperron** | Leveringen ontvangen | Laaddeuren |
 | **Build room / staging** | Servers voorbereiden voordat ze de zaal in gaan | Werkbanken |
 | **Beveiligingsloge** | Check-in, badges uitgeven | Balie, toegangspoortjes |
-| **Ontvangsthal** | Ontvangst van klanten en bezoekers, wachten op begeleiding | Balie, zitjes, sluis naar het beveiligde deel |
+| **Lobby** (ontvangsthal) | Ontvangst van klanten en bezoekers bij een hoofdingang, wachten op begeleiding | Eén zone die zichzelf inricht: balie (twee bij een grote lobby), logowand, toegangspoortjes voor elke deur naar binnen, beveiligerspost, inchecktablet, zitjes, koffie, planten |
 | **Klantenruimte** | Werkplek voor klanten die op locatie zijn | Bureaus, kluisjes |
 
 **Meet-me room in detail**
@@ -302,7 +302,7 @@ Personeel is een eigen module. Welke functies je kunt werven, hangt af van je di
 
 | Functie | Wat doet hij |
 |---|---|
-| Receptionist | Ontvangt klanten in de ontvangsthal; inchecken gaat sneller |
+| Receptionist | Werkt achter de lobbybalie; bezoekers melden zich daar aan voordat ze naar hun rack gaan |
 | Schoonmaker | Houdt de zalen stofvrij; anders gaan servers en koeling eerder stuk |
 | Remote hands | Herstart servers en wisselt schijven voor klanten; levert extra inkomsten op |
 | NOC-operator | Bewaakt 24/7 stroom, koeling en netwerk en meldt storingen eerder |
@@ -1051,3 +1051,25 @@ Elk ding heeft één vaste plek: **bouwen onderaan, beheren links, kijken rechts
 - **Plaatsen**: Bouwen › Datazalen begint met de knop Blauwdrukken (bibliotheek: plaatsen, hernoemen, verwijderen met een tweede klik) en een kaart per blauwdruk met een plattegrondje, het aantal racks, de maat en de prijs. Met een blauwdruk in de hand toont een doorzichtige kopie waar de hal komt, wat hij kost en wat erin zit; **R** draait een kwart slag, **M** spiegelt. Rood met de reden als hij niet past: buiten een gebouw, over twee gebouwen, op een andere ruimte, op een object of met een muur er dwars doorheen.
 - **Bouwen**: één klik zet alles in één keer op de bouwlijst en betaalt het (één stap voor Ctrl+Z). Je personeel bouwt het zelf: muren gaan omhoog, racks en apparatuur worden besteld en geleverd. Een rechthoekige hal met eigen muren wordt weer zo'n ruimte; een geschilderde hal krijgt losse muren op de rand (behalve waar al een muur of de gevel staat) en wordt geschilderd. Insluiting en busbar zitten er meteen in en kosten wat de upgrades zouden kosten; koude-gang-insluiting zonder onderzoek wordt warme/koude gang. Onderdelen die op de nieuwe plek niet kunnen (een buitendeur op een verdieping) worden overgeslagen en gemeld.
 - **Planmodus (B)**: een blauwdruk in de planmodus kost niets tot je het plan bouwt; zo kun je ook eerst gratis een hal ontwerpen en die als blauwdruk opslaan.
+
+## Lobby (2026-12-01)
+
+Besluit Reinder: de lobby is **één zone** die je schildert of tekent en die zichzelf inricht, in het kantoor én in het datacentergebouw.
+
+- Op de begane grond richt de lobby zich pas in als er een **hoofdingang** is (een buitendeur, geen roldeur). Verdiepingen hebben dat niet nodig.
+- De inrichting kijkt naar de ingang: de **balie** staat met het gezicht naar de deur, de **logowand** met het bedrijfslogo en de naam erachter. Een lobby van 11 m of breder krijgt twee balies. Vrije looplijnen van de ingang naar de andere deuren blijven altijd open.
+- Voor elke deur naar het bedrijf komt een rij **toegangspoortjes** (niet voor de deur naar een lounge of vergaderruimte), met een **beveiligerspost** ernaast. Bij de ingang staat een **inchecktablet**, langs de wanden zitjes met koffie en planten in de hoeken.
+- Bezoekers (klanten, remote hands) melden zich eerst aan bij een vrije balie of het tablet, daarna lopen ze naar hun rack. Een deel heeft een eigen pas en loopt door.
+- Effect: de lobby geeft kwaliteitspunten voor reputatie (receptionist 4, logowand 2, tablet 1, zitjes 1); toegangspoortjes geven 4 punten toegangsbeveiliging.
+- Je kunt items ook los neerzetten (Interieur, Beveiliging) en de lobby opnieuw laten inrichten.
+
+## Kantoorzones (2026-12-01)
+
+Besluit Reinder: elke kantoorruimte werkt als de lobby, **één zone die zichzelf inricht**: teamkantoor (helpdesk = teamkantoor met stijl Tech), directiekamer, vergaderruimte, kantine, klantruimte, NOC, SOC, beveiligingsruimte en R&D-lab. De soortenlijst is compleet.
+
+- **Vrij slepen**: elke maat mag. De zone zet de muren neer en kiest **zelf de deur** aan de gangkant (gang of lobby eerst, anders open vloer of een andere kantoorruimte), een meter uit de hoek. Vergaderruimte, kantine en klantruimte krijgen de deur in het midden; NOC en SOC achteraan. Deursoort per zone: enkel (team, directie, vergaderen), dubbel (kantine, klantruimte), badge (NOC, SOC, beveiliging), dubbele badgedeur (lab).
+- **Branddeur**: een zone van 60 m² of meer, of 12 m of langer, krijgt een tweede deur als branddeur naar een gang, open vloer of (begane grond) buiten.
+- **Indeling naar maat**, gedraaid naar de deur: teamkantoor eilanden van vier bureaus (6 x 6: 4 plekken, 11 x 11: 16); helpdesk bureaus in rijen naar de achterwand; de eerste directiekamer is de kamer van de CEO (bureau, zithoek, tafel als hij groot is), een volgende de gedeelde directiekamer met een bureau per directielid; vergaderruimte tafels die aansluiten tot 3 lang; kantine tafels voor 6 met koffie, automaat en magnetron; klantruimte banken met koffie; NOC videowalls tegen de achterwand en operators in rijen ervoor; SOC bureaus in rijen met een incidenttafel als hij groot is; beveiliging videowall, bureaus, glazen loge vanaf 9 x 7 en kasten; lab labtafels in eilanden.
+- Elke stoel moet bereikbaar zijn vanaf de deur; wat niet past wordt weggelaten. Het infopaneel toont de capaciteit (bureaus, plaatsen, consoles, labtafels) en m².
+- Een geschilderde zone die groter of kleiner wordt, wordt opnieuw ingericht; de knop **Opnieuw inrichten** doet het met de hand (halve prijs terug voor het oude meubilair). Geen deur mogelijk (bijvoorbeeld midden in een datahal): melding, de zone wordt toch ingericht.
+- Nog niet: glazen puien, kleine nieuwe modellen (printer, whiteboard, fauteuils, lockers), slepen aan de randen van een ommuurde ruimte.
