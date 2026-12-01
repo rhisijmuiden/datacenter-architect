@@ -1295,7 +1295,18 @@ public static partial class TestRunner
             if (units.Count < 4 || !units.Any(u => u.Model == World.ServerFill.Model.Switch1U)) ok = false;
         }
         Check(ok, "servers fit in 42U without overlapping, with a switch on top");
-        Check(new[] { 1, 2, 3, 4, 7 }.All(heights.Contains), "servers of 1U, 2U, 3U, 4U and 7U");
+        Check(new[] { 1, 2, 3, 4, 7, 8 }.All(heights.Contains), "servers of 1U, 2U, 3U, 4U, 7U and 8U");
+        Check(World.ServerFill.LabelText(World.ServerFill.LabelChars(7, 2, 0)) == "C-07" && World.ServerFill.LabelText(World.ServerFill.LabelChars(2, 31, 1)) == "C-31",
+            "rack labels name the row and the place in it");
+        var ups = 0; var cordless = true;
+        for (var id = 1; id <= 300; id++)
+            foreach (var u in World.ServerFill.For(id))
+            {
+                if (u.Model == World.ServerFill.Model.Ups2U) { ups++; if (u.U != 0) cordless = false; }
+                if (u.Model is World.ServerFill.Model.Blank or World.ServerFill.Model.CableMgr1U && World.ServerFill.Cords(u, id) != null) cordless = false;
+                if (u.Model is World.ServerFill.Model.Server1U or World.ServerFill.Model.Switch1U && World.ServerFill.Cords(u, id) == null) cordless = false;
+            }
+        Check(ups > 20 && cordless, "rack UPSes sit at the bottom; servers and switches are cabled, blanks are not");
         Check(models.Count == Enum.GetValues<World.ServerFill.Model>().Length, "every server model is used");
         Check(World.ServerFill.For(42).SequenceEqual(World.ServerFill.For(42)), "a rack always holds the same servers");
         Check(!World.ServerFill.For(42).SequenceEqual(World.ServerFill.For(43)), "racks differ from each other");

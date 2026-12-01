@@ -27,8 +27,11 @@ relative numbers and the CPU-side timings mean anything there.
 - **Servers are one quad each.** `World/ServerFill.cs` picks a fixed mix of 1U to 7U units per rack from its id.
   Every unit is a single instanced quad; its bays, vents, ports and LEDs are drawn by one shader, and the LEDs blink
   on the GPU from `TIME` and per-instance data. No script touches an LED per frame.
-- **Level of detail:** server quads have a visibility range (`RackRenderer.ServerRange`); further away only the
-  plain rack fronts are drawn. Chunks are frustum-culled by the engine.
+- **Level of detail:** each chunk draws the detailed cabinet model (frame, rails, cable managers, PDUs, about 4k
+  triangles) up to `RackRenderer.CabinetRange` and a plain box beyond; server fronts up to `ServerRange`, server backs
+  and door handles up to the cabinet range, and the cords behind each server up to `CordRange` (all three per Detail
+  level, `RackRenderer.SetDetail`). The switch is a visibility range, so it costs no script time per frame. Chunks are
+  frustum-culled by the engine.
 - **Lookups are O(1).** `GameState.ObjectAt` uses a cell index that is rebuilt when the state changes, and is
   extended in place when an object is added, so placing a row of racks does not get slower as the hall grows.
 - **Placing a rack does not rebuild the layout.** Only gates, lifts and roof plant change walls, roofs or fences
