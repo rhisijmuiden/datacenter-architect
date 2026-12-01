@@ -18,6 +18,7 @@ global uniform float wx_wet;
 global uniform float wx_rain;
 global uniform float wx_snow;
 global uniform float wx_frost;
+global uniform float wx_night;
 global uniform sampler2D wx_cover : filter_nearest, repeat_disable;
 global uniform vec4 wx_cover_rect;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -49,8 +50,8 @@ void fragment() {
     vec2 q = wp.xz;
     float up = smoothstep(0.4, 0.8, wn.y);
     // puddles gather in the dips: low-frequency noise, the pools grow while it keeps raining
-    float pn = fbm3(q * 0.21) * 0.8 + vn(q * 1.6) * 0.2;
-    float lvl = 0.69 - 0.13 * wx_wet;
+    float pn = fbm3(q * 0.42 + 3.7) * 0.75 + vn(q * 2.3) * 0.25;
+    float lvl = 0.72 - 0.1 * wx_wet;
     float puddle = smoothstep(lvl, lvl + 0.035, pn) * smoothstep(0.25, 0.75, wx_wet) * up;
     // a wet film everywhere, a touch drier on the crowns of the paving
     float damp = wx_wet * (0.75 + 0.25 * vn(q * 0.7));
@@ -62,13 +63,15 @@ void fragment() {
     float frost = wx_frost * (0.45 + 0.55 * vn(q * 3.1)) * up;
     float white = max(snow, frost * 0.55);
     // wet: near-black glossy layer (darkens and reflects); puddle: a mirror
-    float wetA = max(damp * 0.32, puddle * 0.86) * (1.0 - white);
+    float wetA = max(damp * 0.32, puddle * 0.7) * (1.0 - white);
     float a = max(wetA, white);
     if (a < 0.004) discard;
     float sw = white / max(a, 0.001);
     vec3 snowCol = mix(vec3(0.86, 0.9, 0.95), vec3(0.95, 0.97, 1.0), sn);
     vec3 frostCol = vec3(0.82, 0.88, 0.94);
-    ALBEDO = mix(vec3(0.015, 0.017, 0.02), mix(frostCol, snowCol, step(frost * 0.55, snow)), sw);
+    // puddles pick up the grey sky a little (the overlay gets no screen-space reflections of its own)
+    vec3 wetCol = mix(vec3(0.015, 0.017, 0.02), vec3(0.2, 0.23, 0.27) * (1.0 - wx_night), puddle * 0.6);
+    ALBEDO = mix(wetCol, mix(frostCol, snowCol, step(frost * 0.55, snow)), sw);
     ROUGHNESS = mix(mix(0.3, 0.03, puddle), mix(0.55, 0.85, snow), sw);
     SPECULAR = mix(0.6, 0.35, sw);
     // frost glitters a little
