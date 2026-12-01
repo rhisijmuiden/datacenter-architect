@@ -191,7 +191,7 @@ public partial class WorldView
         var onScreen = cam == null || cam.IsPositionInFrustum(shown + Vector3.Up) || cam.IsPositionInFrustum(shown);
         if (!onScreen) return;
         var dist2 = _camPos.DistanceSquaredTo(shown);
-        var every = dist2 < 60 * 60 ? 1 : dist2 < 120 * 120 ? 2 : 4;
+        var every = dist2 < 60 * 60 ? 1 : dist2 < 120 * 120 ? 2 : dist2 < 220 * 220 ? 4 : 8;
         if (pose == PersonPose.Idle && !moving && every < 3) every = Math.Max(every, dist2 < 25 * 25 ? 1 : 3);
         if ((_animTick + a.Id) % every != 0) return;
         var m = new Motion { Pose = pose, Speed = g.Speed, HeadYaw = g.HeadYaw, Badge = g.Badge, Detail = dist2 < 45 * 45 };

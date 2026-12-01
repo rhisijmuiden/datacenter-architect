@@ -2112,13 +2112,41 @@ public partial class Main : Node3D
                 (Role.Builder, 1, default), (Role.Fitter, 2, default), (Role.Engineer, 3, default), (Role.Visitor, 4, default), (Role.Visitor, 5, default),
                 (Role.Visitor, 6, default), (Role.Staff, 7, StaffRole.Guard), (Role.Staff, 8, StaffRole.Cooling), (Role.Staff, 9, StaffRole.Canteen),
             };
+            // --wardrobe N [--back]: a row of nine people per set to judge the clothes per role (people HD pass)
+            var wardrobe = Array.IndexOf(args, "--wardrobe");
+            if (wardrobe >= 0)
+            {
+                var set = wardrobe + 1 < args.Length && int.TryParse(args[wardrobe + 1], out var ws) ? ws : 0;
+                const int ex = Simulation.ExecEmpBase;
+                people = set switch
+                {
+                    1 => new (Role, int, StaffRole)[]
+                    {
+                        (Role.Staff, ex + (int)Exec.Ceo, StaffRole.Helpdesk), (Role.Staff, ex + (int)Exec.Cfo + 3, StaffRole.Helpdesk), (Role.Staff, ex + (int)Exec.Operations, StaffRole.Helpdesk),
+                        (Role.Staff, Simulation.RepEmpBase + 1, StaffRole.Helpdesk), (Role.Staff, Simulation.TeamEmpBase + 12, StaffRole.Helpdesk), (Role.Staff, 31, StaffRole.Noc),
+                        (Role.Staff, 32, StaffRole.Receptionist), (Role.Staff, 33, StaffRole.Guard), (Role.Staff, 34, StaffRole.Guard),
+                    },
+                    2 => new (Role, int, StaffRole)[]
+                    {
+                        (Role.Staff, 41, StaffRole.Cleaner), (Role.Staff, 42, StaffRole.Canteen), (Role.Staff, 43, StaffRole.Gardener), (Role.Visitor, 44, default), (Role.Visitor, 45, default),
+                        (Role.Visitor, 48, default), (Role.Staff, 46, StaffRole.Support), (Role.Staff, 47, StaffRole.SocAnalyst), (Role.Staff, 49, StaffRole.Researcher),
+                    },
+                    _ => new (Role, int, StaffRole)[]
+                    {
+                        (Role.Builder, 21, default), (Role.Fitter, 22, default), (Role.Engineer, 23, default), (Role.Staff, 24, StaffRole.Electrical), (Role.Staff, 25, StaffRole.Cooling),
+                        (Role.Staff, 26, StaffRole.NetworkEng), (Role.Staff, 27, StaffRole.FireSafety), (Role.Staff, 28, StaffRole.Logistics), (Role.Staff, 29, StaffRole.GeneratorTech),
+                    },
+                };
+            }
             for (var i = 0; i < people.Length; i++)
             {
                 var p = Models.Person(people[i].role, people[i].id, people[i].staff);
                 p.Position = new Vector3(54 + i * 1.0f, 0, 20);
+                if (wardrobe >= 0 && args.Contains("--back")) p.RotationDegrees = new Vector3(0, 180, 0);
                 _world.AddChild(p);
                 // a mix of poses: standing, walking, carrying a crate, pushing a trolley, holding a cable reel
-                var pose = i switch { 0 => PersonPose.Carry, 2 => PersonPose.Reel, 4 => PersonPose.Push, 1 or 5 or 7 => PersonPose.Walk, _ => PersonPose.Idle };
+                var pose = wardrobe >= 0 ? (i % 3 == 1 ? PersonPose.Walk : PersonPose.Idle)
+                    : i switch { 0 => PersonPose.Carry, 2 => PersonPose.Reel, 4 => PersonPose.Push, 1 or 5 or 7 => PersonPose.Walk, _ => PersonPose.Idle };
                 if (pose == PersonPose.Carry) p.GetNode<Node3D>("Crate").Visible = true;
                 if (pose == PersonPose.Push) p.GetNode<Node3D>("Cart").Visible = true;
                 if (pose == PersonPose.Reel) p.GetNode<Node3D>("ReelP").Visible = true;
@@ -2126,7 +2154,14 @@ public partial class Main : Node3D
             }
             _cam.SetView(0.75f, 0.85f, 62, new Vector3(36, 0, 32));
             if (args.Contains("--close")) _cam.SetView(1.1f, 0.5f, 22, new Vector3(48.5f, 0, 42));
-            if (args.Contains("--lineup")) _cam.SetView(0.05f, 0.22f, 7.5f, new Vector3(58, 0.9f, 20));
+            if (args.Contains("--lineup") || wardrobe >= 0) _cam.SetView(0.05f, 0.22f, 7.5f, new Vector3(58, 0.9f, 20));
+            // --faces [N]: close on the heads of person N and N+1 (from 0)
+            var faces = Array.IndexOf(args, "--faces");
+            if (faces >= 0)
+            {
+                var from = faces + 1 < args.Length && int.TryParse(args[faces + 1], out var fi) ? fi : 1;
+                _cam.SetView(0.02f, 0.08f, 2.8f, new Vector3(54.5f + from, 1.6f, 20));
+            }
             _speed = 0;
         }
         else if (args.Contains("--in-game") || args.Contains("--interior"))
