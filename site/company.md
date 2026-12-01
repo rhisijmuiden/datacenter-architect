@@ -7,7 +7,7 @@ description: The organisation, customers, contracts, tenders and money in Datace
 
 ## The organisation
 
-Everything starts with a **director's office** with a desk and a chair. Then you can hire a **CEO** under **Company › Organisation** (<kbd>F2</kbd>). Each director and manager unlocks something and needs a furnished office of their own.
+Everything starts with a **director's office** with a desk and a chair. Then you can hire a **CEO** under **Company › Organisation** (<kbd>F2</kbd>). Each director and manager unlocks something. The CEO has the first director's office alone; the rest of the board (CFO, HR, sales and operations) shares a second director's office, one desk each. The other managers work at a desk in an office room. As the company grows, every manager builds up a small **office team** (finance clerks, HR advisors, account managers, a lawyer, buyers, planners...) by themselves: they need free office desks and cost a salary, which the Organisation tab shows per manager.
 
 | Role | Needs first | Unlocks |
 |---|---|---|
@@ -43,11 +43,11 @@ Your **sales director** brings in requests (up to eight at a time, each valid fo
 
 ### Customer types
 
-Startups, small businesses, hosting companies, web hosting, video streaming, social media, crypto mining, cloud services, municipalities, ministries, and through tenders banks, hyperscalers and AI companies. Each type has its own size, products, traffic per rack, number of carriers, and a chance of asking for 32 A, 2N, green power, security or certificates. Bigger and more demanding customers come with a higher **reputation**.
+Startups, small businesses, hosting companies, web hosting, video streaming, social media, crypto mining, cloud services, municipalities, ministries, sustainable clouds (only once you hold the green label), and through tenders banks, hyperscalers and AI companies. Each type has its own size, products, traffic per rack, number of carriers, and a chance of asking for 32 A, 2N, green power, security or certificates. Bigger and more demanding customers come with a higher **reputation**.
 
 ### What you sell: hall zones
 
-Per data hall you choose what you sell (in the hall inspector or Company › Sales):
+Per data hall you choose what you sell, under **Company › Contracts** (the hall inspector shows it):
 
 | Zone | Product | Price per month |
 |---|---|---|
@@ -59,6 +59,8 @@ Per data hall you choose what you sell (in the hall inspector or Company › Sal
 
 2N racks earn 10% more, and each customer type has its own price factor. You can also choose **which customer types a hall takes**, for example one hall only for banks and government and another for AI companies. Changing it never evicts anyone.
 
+**Choose the hall yourself.** When you sign a request you can let sales pick the hall, or pick one or more halls yourself. Full racks and private halls may span several halls; a cage stays in one. From **Contracts** you can also place an existing contract in a hall.
+
 ### Typical requirements
 
 | Requirement | How to meet it |
@@ -69,7 +71,7 @@ Per data hall you choose what you sell (in the hall inspector or Company › Sal
 | 2N UPS | UPS capacity at least twice the IT load |
 | Generators N+1 | One generator more than needed (a warning, not a blocker) |
 | Bandwidth and carriers | Unsold transit capacity and enough carriers |
-| Green energy | A green energy contract |
+| Green energy | The green datacenter label (some ministries want Green Gold) |
 | Security | Security manager and a minimum security level |
 | Certificates | ISO 27001, Tier III, PCI DSS, government seal or green label |
 

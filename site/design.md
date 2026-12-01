@@ -59,7 +59,7 @@ The **weakest link decides**. A hall full of racks with too little power, coolin
 |---|---|---|
 | <span style="color:var(--power)">■</span> Amber | Power | Power overlay, power cables, generator stripes, the power bar |
 | <span style="color:var(--cooling)">■</span> Cyan | Cooling | Cooling overlay, CRAH units, the cooling bar, visitor badges |
-| <span style="color:var(--fiber)">■</span> Orange | Fiber and network | Network overlay, fiber pits, fiber trays, the network bar |
+| <span style="color:var(--fiber)">■</span> Orange | Fiber and network | Network overlay, cable entries and ducts, fiber trays, the network bar |
 | <span style="color:var(--ok)">■</span> Green | Healthy | OK states, the balance |
 | <span style="color:var(--critical)">■</span> Red | Problem | Overload, faults, things that cannot be placed |
 

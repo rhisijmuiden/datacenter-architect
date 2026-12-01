@@ -40,13 +40,21 @@ Een live rack moet op elk moment nog drie controles halen:
 
 1. **Stroom** – de hele stroomketen moet het kunnen dragen (zie [Stroom]({{ '/nl/power/' | relative_url }})). Elk rack telt als **6 kW**.
 2. **Koeling** – de hal mag niet oververhit raken. Vanaf **32 °C** gaan racks uit tot de hal weer gekoeld kan worden (zie [Koeling]({{ '/nl/cooling/' | relative_url }})).
-3. **Netwerk** – het rack heeft een poort nodig op een spine-switch in zijn hal, die spine een poort op een core-router, en de core een carrier, de IX of een peer via een ODF in de meet-me room (zie [Netwerk]({{ '/nl/network/' | relative_url }})).
+3. **Netwerk** – het rack heeft een poort nodig op een edge-switch in zijn hal, die switch een uplink op een distributieswitch of core-router, en de core een carrier, de IX of een peer via een ODF in de meet-me room (zie [Netwerk]({{ '/nl/network/' | relative_url }})).
 
 Is er te weinig stroom of koeling, dan gaan **de nieuwste racks het eerst uit**. Ze gaan vanzelf weer aan als het probleem is opgelost. Racks die niet draaien of offline zijn leveren geen huur op, en klanten op die racks krijgen een SLA-boete en worden minder tevreden.
 
 ## Checklist bij problemen
 
-Klik op het rack of de hal: het infopaneel vertelt bij welke stap het vastzit. Werk daarna deze lijst af.
+Het spel vertelt het zelf als racks uitvallen. Er komt één keer per hal en oorzaak een **melding** ("DH-01: 12 racks staan uit: alle PDU-aansluitingen in deze hal zijn bezet"), en het **Overzicht** (<kbd>F1</kbd>) toont elke hal met racks die uit staan, de oorzaak en een knop **Oplossen**. Die vliegt de camera naar de hal, opent hem en legt het juiste gereedschap in je hand, bijvoorbeeld een PDU. Het infopaneel van de hal en van het rack tonen dezelfde oorzaken.
+
+{% include shot.html src="outage" caption="Racks uit: de knop Oplossen vloog de camera naar de hal, opende de halkaart en pakte het PDU-gereedschap. De melding noemt de oorzaak." %}
+
+Voor veel hallen tegelijk toont **Infrastructuur › Gebouwbeheer** elke datahal in één tabel: racks, stroom, koeling, netwerk, redundantie en PUE. Vink hallen en de gewenste upgrades aan, en **Gelijktrekken** plant en betaalt alles in één keer en zet apparaten langs de muren.
+
+{% include shot.html src="bms" caption="Gebouwbeheer: elke datahal in één tabel met redundantie en PUE; vink hallen en stappen aan en trek ze in één keer gelijk." %}
+
+Kom je er nog niet uit? Klik op het rack of de hal: het infopaneel vertelt bij welke stap het vastzit. Werk daarna deze lijst af.
 
 | Wat je ziet | Waarschijnlijke oorzaak | Oplossing |
 |---|---|---|
@@ -58,12 +66,12 @@ Klik op het rack of de hal: het infopaneel vertelt bij welke stap het vastzit. W
 | Veel racks donker op het hele terrein | Een schakel van de keten zit vol | Infrastructuur › Stroom toont de **zwakste schakel**: net, transformatoren, schakelkasten of UPS |
 | Racks gaan uit bij een stroomstoring in de stad | Geen noodstroom | Generatoren hebben een **schakelkast** (de ATS) nodig, genoeg vermogen en diesel |
 | Racks donker, hal rood in de koelweergave | Te warm | Meer **CRAH-units** in de hal, meer **koelmachines/koeltorens** buiten, of containment |
-| Rack draait maar is "offline" | Geen netwerkpad | Spine-switch in de hal, core-router + ODF in de MMR, een carriercontract met een geleverde poort |
+| Rack draait maar is "offline" | Geen netwerkpad | Edge-switch in de hal, core-router + distributieswitch + ODF in de MMR, een carriercontract met een geleverde poort |
 | Rack is online maar niemand huurt het | Verkeerde zone of geen aanvragen | Controleer de zone en klanttypes van de hal; neem een salesdirecteur en verkopers aan |
 
 {% include shot.html src="power-overlay" caption="Stroomweergave (P): amber lijnen en bolletjes lopen van het net door de keten naar de rijen racks. Rood betekent overbelast of uitgevallen." %}
 
-> **Vuistregel per 20 racks** (120 kW): één PDU dekt 25 racks, één CRAH-unit koelt 20 racks (meer met upgrades en containment), één UPS draagt zo'n 80 racks, één spine-switch heeft 48 poorten. Verdubbel wat redundant moet zijn.
+> **Vuistregel per 20 racks** (120 kW): één PDU dekt 25 racks, één CRAH-unit koelt 20 racks (meer met upgrades en containment), één UPS draagt zo'n 80 racks, één Edge 48-switch bedient 48 racks. Verdubbel wat redundant moet zijn.
 {: .tip}
 
 ## Racks verkopen

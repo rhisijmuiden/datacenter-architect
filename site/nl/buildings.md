@@ -21,7 +21,7 @@ De bouwbalk onderin bevat alles wat je in de wereld plaatst:
 | Datazalen | Racks (los, rij of blok), crashkarren, cameradomes |
 | Stroom | Transformatoren, schakelkasten, UPS, accu's, PDU's, generatoren, dieseltanks (boven- of ondergronds), zon, wind, batterijcontainers |
 | Koeling | CRAH-units, koelmachines, koeltorens, dry coolers |
-| Netwerk | Glasvezelput, ODF, core-router, spine-switch |
+| Netwerk | Kabelinvoer, hoofdduct, ODF, core-router, distributie- en edge-switches |
 | Buiten | Bomen, struiken, lantaarnpalen, bankjes, picknicktafels, terrassets, fietsenrekken en -schuren, laadpalen |
 
 > **Ongedaan maken is je vriend.** Elke bouwactie draai je terug met <kbd>Ctrl</kbd>+<kbd>Z</kbd> en doe je opnieuw met <kbd>Ctrl</kbd>+<kbd>Y</kbd> (of de knoppen boven de bulldozer). Het geld komt ook terug.
@@ -33,8 +33,11 @@ De bouwbalk onderin bevat alles wat je in de wereld plaatst:
 - **Parkeerplaatsen** krijgen echte vakken van 2,5 × 5 m. Vanaf 10 m diep krijg je twee rijen tegenover elkaar met een rijbaan ertussen. De helft van je personeel wil een parkeerplek. **Laadpalen** maken van een vak een groen laadvak.
 - **Voetpaden en fietspaden** laten mensen lopen en fietsen. Een deel van het personeel komt op de fiets en zet die in een **fietsenrek** of **fietsenschuur**.
 - **De toegang**: een hek rondom met een **schuifpoort** waar de oprit het hek kruist. Een vrachtwagen of klant meldt zich bij de **intercom**, de beveiliger in de **portiersloge** opent de poort, de klant parkeert en meldt zich bij de beveiliging. Een **slagboom** op de oprit werkt net zo.
+- **Voertuigen rijden als echte voertuigen.** Vrachtwagens en auto's houden hun rijbaan, nemen bochten in vloeiende bogen, remmen af voor een bocht en rijden nooit over gras of door een hek. Een vrachtwagen met oplegger rijdt het laadperron voorbij en steekt de oplegger dan achteruit naar de roldeur. Auto's bij een dienstwissel sluiten achter elkaar aan, wachten op een gat en rijden in een boog achteruit hun vak uit.
 
 {% include shot.html src="commute" caption="Parkeerplaats met laadpalen, een fietsenschuur en fietsers die binnenkomen. Woon-werkverkeer is puur achtergrondleven." %}
+
+{% include shot.html src="trucks-dock" caption="Een vrachtwagen met oplegger steekt achteruit het laadperron op, terwijl de auto's van het personeel in hun vak staan." %}
 
 ## Gebouwen
 
@@ -80,5 +83,13 @@ Datacenters en kantoren kunnen een **kelder** krijgen: vink de kelder aan als je
 ## Kantoren richten zichzelf in
 
 Is een kantoorruimte klaar, dan richt de interieurontwerper hem in een stijl in (standaard, tech of formeel): bureaus met schermen, planten, kunst of dashboards, een kleed. Het infopaneel van de ruimte toont een checklist van wat er nog mist. Je kunt altijd zelf meubels toevoegen of verplaatsen.
+
+De bouwbalk helpt ook: nadat je een ruimte schildert, tekent of aanklikt, krijgen de kaarten van wat er nog ontbreekt een amberkleurig kader met een teller ("Nodig 0/1"), en de categorietabs waar ze in zitten tonen een getal. De kaders verdwijnen zodra de ruimte alles heeft.
+
+Op werkdagen komt het kantoor tot leven: mensen komen tussen ongeveer 7 en 9 uur binnen, werken aan hun bureau, halen koffie, lunchen rond twaalf uur in de kantine, vergaderen in kleine groepjes in de vergaderruimtes en gaan tussen ongeveer 16:00 en 17:45 naar huis. Supporttechnici en de helpdesk hebben ook een bureau; support loopt rondes door de datahallen en gaat vanaf het bureau meteen naar een storing.
+
+**Wie zit waar.** De eerste ingerichte directiekamer is de **eigen kamer van de CEO**. Een latere, grotere wordt de gedeelde **directiekamer** met een bureau voor elk ander directielid. Andere managers, salesmensen en de **kantoorteams** werken aan bureaus in de kantoren. Kantoorteams groeien vanzelf mee met het bedrijf: directieassistenten, financieel medewerkers, HR-adviseurs, juristen, accountmanagers, inkopers, planners, marketeers en meer. Hun salarissen staan in de boeken, en het infopaneel van het kantoor zegt wanneer ze meer bureaus nodig hebben.
+
+{% include shot.html src="office-life" caption="Een drukke kantoordag: de CEO in de eigen kamer, de directiekamer, kantoortuinen vol teams en mensen op weg naar de kantine." %}
 
 {% include shot.html src="office" caption="Een ingericht kantoorpand: directiekamer, kantoren, vergaderruimte, kantine, klantruimte en receptie." %}

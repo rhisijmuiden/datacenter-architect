@@ -7,7 +7,7 @@ description: De organisatie, klanten, contracten, aanbestedingen en geld in Data
 
 ## De organisatie
 
-Alles begint met een **directiekamer** met een bureau en een stoel. Dan kun je onder **Bedrijf › Organisatie** (<kbd>F2</kbd>) een **CEO** aannemen. Elke directeur en manager ontgrendelt iets en heeft een eigen ingerichte kamer nodig.
+Alles begint met een **directiekamer** met een bureau en een stoel. Dan kun je onder **Bedrijf › Organisatie** (<kbd>F2</kbd>) een **CEO** aannemen. Elke directeur en manager ontgrendelt iets. De CEO heeft de eerste directiekamer alleen; de rest van de directie (CFO, HR, sales en operations) deelt een tweede directiekamer, met elk een bureau. De andere managers werken aan een bureau in een kantoorruimte. Als het bedrijf groeit, bouwt elke manager zelf een klein **kantoorteam** op (financieel medewerkers, HR-adviseurs, accountmanagers, een jurist, inkopers, planners...): die hebben vrije kantoorbureaus nodig en kosten salaris, wat het tabblad Organisatie per manager toont.
 
 | Functie | Eerst nodig | Ontgrendelt |
 |---|---|---|
@@ -43,11 +43,11 @@ Je **salesdirecteur** brengt aanvragen binnen (maximaal acht tegelijk, elk 12 to
 
 ### Klanttypes
 
-Startups, MKB, hostingbedrijven, websitehosting, videostreaming, social media, cryptomining, clouddiensten, gemeentes, ministeries, en via aanbestedingen banken, hyperscalers en AI-bedrijven. Elk type heeft een eigen omvang, producten, verkeer per rack, aantal carriers, en een kans om 32 A, 2N, groene stroom, beveiliging of certificaten te vragen. Grotere en veeleisendere klanten komen bij een hogere **reputatie**.
+Startups, MKB, hostingbedrijven, websitehosting, videostreaming, social media, cryptomining, clouddiensten, gemeentes, ministeries, duurzame clouds (pas als je het groene keurmerk hebt), en via aanbestedingen banken, hyperscalers en AI-bedrijven. Elk type heeft een eigen omvang, producten, verkeer per rack, aantal carriers, en een kans om 32 A, 2N, groene stroom, beveiliging of certificaten te vragen. Grotere en veeleisendere klanten komen bij een hogere **reputatie**.
 
 ### Wat je verkoopt: zones per hal
 
-Per datahal kies je wat je verkoopt (in het infopaneel van de hal of Bedrijf › Sales):
+Per datahal kies je wat je verkoopt, onder **Bedrijf › Contracten** (het infopaneel van de hal toont het):
 
 | Zone | Product | Prijs per maand |
 |---|---|---|
@@ -59,6 +59,8 @@ Per datahal kies je wat je verkoopt (in het infopaneel van de hal of Bedrijf ›
 
 2N-racks leveren 10% meer op, en elk klanttype heeft een eigen prijsfactor. Je kiest ook **welke klanttypes een hal neemt**, bijvoorbeeld één hal alleen voor banken en overheid en een andere voor AI-bedrijven. Aanpassen zet nooit iemand op straat.
 
+**Kies zelf de hal.** Bij het tekenen van een aanvraag laat je sales de hal kiezen, of kies je zelf één of meer hallen. Volle racks en eigen hallen mogen over meerdere hallen lopen; een kooi blijft in één hal. Vanuit **Contracten** plaats je ook een bestaand contract in een hal.
+
 ### Veelvoorkomende eisen
 
 | Eis | Zo voldoe je eraan |
@@ -69,7 +71,7 @@ Per datahal kies je wat je verkoopt (in het infopaneel van de hal of Bedrijf ›
 | 2N UPS | UPS-capaciteit minstens twee keer de IT-last |
 | Generatoren N+1 | Eén generator meer dan nodig (een waarschuwing, geen blokkade) |
 | Bandbreedte en carriers | Onverkochte transitcapaciteit en genoeg carriers |
-| Groene energie | Een groen energiecontract |
+| Groene energie | Het keurmerk groen datacenter (sommige ministeries willen Groen Goud) |
 | Beveiliging | Security manager en een minimaal beveiligingsniveau |
 | Certificaten | ISO 27001, Tier III, PCI DSS, overheidskeurmerk of groen label |
 
