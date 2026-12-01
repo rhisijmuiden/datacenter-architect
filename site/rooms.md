@@ -88,7 +88,7 @@ The **Data halls** tray starts with your blueprints. With one in hand a see-thro
 | Meeting room | Meetings | Meeting table, chairs | From 6 people in the company |
 | Staff canteen | Staff happiness | Coffee machine, vending machine, microwave, tables | From 10 people; a canteen worker makes it better |
 | Customer lounge | Visiting customers wait and work here | Sofas, terminals, vending machine, coffee | From 25 people; customers like it |
-| Reception | Receives customers and visitors | Glass lodge or desk | Always one; a receptionist works here |
+| Lobby | Receives customers and visitors at a main entrance; they check in before walking to their rack | A main entrance (outer door) on the ground floor; furnishes itself with counter, logo wall, speed gates, guard podium, check-in kiosk and seating | One per entrance; works in the office and the datacenter building. Speed gates add access security, the logo wall and kiosk add reputation |
 | Security room | Guards watch the site | Security video wall, glass lodge | For guards (or a guard booth at the gate) and a higher security level |
 | NOC | Network operations centre: watches power, cooling and network 24/7 | NOC video wall, desks | For NOC operators; more traffic over the IX and peering, cheaper burst |
 | SOC | Security operations centre against cyber attacks | SOC desks | For SOC analysts and the 24/7 SOC |

@@ -39,6 +39,7 @@ public static class RoomHints
         {
             case "need_closed": return new[] { new BuildItem(Mode.Wall, 0), new BuildItem(Mode.Wall, 1) };
             case "door_rollup": return new[] { new BuildItem(Mode.Door, (int)DoorType.RollUp) };
+            case "need_entrance": return new[] { new BuildItem(Mode.Door, (int)DoorType.Double), new BuildItem(Mode.Door, (int)DoorType.Single) };
             case "need_door":
                 if (r.Type == RoomType.LoadingDock) return new[] { new BuildItem(Mode.Door, (int)DoorType.RollUp) };
                 return SecureRoom(r.Type)

@@ -70,9 +70,9 @@ help_canteen_tip	A coffee machine, vending machine or microwave, and tables.	Een
 help_lounge_what	Visiting customers wait and work here.	Bezoekende klanten wachten en werken hier.
 help_lounge_when	From about 25 people; customers like it (reputation).	Vanaf ongeveer 25 mensen; klanten waarderen het (reputatie).
 help_lounge_tip	Sofas, terminals and coffee.	Banken, terminals en koffie.
-help_reception_what	Receives customers and visitors and lets them in.	Ontvangt klanten en bezoekers en laat ze binnen.
-help_reception_when	Always one, near the entrance; a receptionist works here.	Altijd één, bij de ingang; een receptionist werkt hier.
-help_reception_tip	A desk or a glass lodge. Not possible in a basement.	Een bureau of glazen loge. Kan niet in een kelder.
+help_reception_what	The lobby at the main entrance: a counter where visitors check in and get a badge, your logo wall, a waiting corner and speed gates into the building.	De lobby bij de hoofdingang: een balie waar bezoekers zich melden en een badge krijgen, je logowand, een wachthoek en speed gates naar binnen.
+help_reception_when	One at the main entrance, in the office or in the datacenter building. Visitors check in here before they go to their rack; receptionists and a guard work here.	Eén bij de hoofdingang, in het kantoor of in het datacentergebouw. Bezoekers melden zich hier voordat ze naar hun rack gaan; receptionisten en een beveiliger werken hier.
+help_reception_tip	Paint it against a door to the outside: it furnishes itself, the counter faces the entrance and the gates stand in front of the doors further in. Not possible in a basement.	Schilder hem tegen een deur naar buiten: hij richt zichzelf in, de balie kijkt naar de ingang en de gates staan voor de deuren naar binnen. Kan niet in een kelder.
 help_security_what	Guards watch the site and the cameras from here.	Bewakers houden vanuit hier het terrein en de camera's in de gaten.
 help_security_when	For guards and a higher security level (or use a guard booth at the gate).	Voor bewakers en een hoger beveiligingsniveau (of gebruik een wachthuisje bij de poort).
 help_security_tip	A security video wall.	Een beveiligingsvideowand.
