@@ -153,7 +153,7 @@ public partial class WorldView
             var (at, _, hall) = near[i];
             l.Position = at + Vector3.Down * 0.12f;
             // halls: cool 5000 K LED strips; offices and corridors: warmer panels
-            l.LightColor = hall ? new Color("#eef4ff") : new Color("#fff3e2");
+            l.LightColor = hall ? new Color("#eef4ff") : new Color("#ffe8cf");
             l.LightEnergy = hall ? 1.35f : 1.2f;
             l.ShadowEnabled = i < shadows;
             l.Visible = true;
@@ -175,6 +175,7 @@ public partial class WorldView
         _volumetric = s.VolumetricFog;
         _eyeAdapt = s.EyeAdaptation;
         HdQuality(_detail, s.Lighting, s.ShadowQuality);
+        WindowLook.SetQuality(_detail);
         RenderingServer.DirectionalShadowAtlasSetSize(_shadowQ switch { 0 => 2048, 1 => 4096, _ => 8192 }, true);
         RenderingServer.DirectionalSoftShadowFilterSetQuality(_shadowQ switch
         {
@@ -191,6 +192,8 @@ public partial class WorldView
         RenderingServer.EnvironmentSetSsaoQuality(q, _detail < 2, 0.5f, 2, 50, 300);
         RenderingServer.EnvironmentSetSsilQuality((RenderingServer.EnvironmentSsilQuality)(int)q, _detail < 2, 0.5f, 4, 50, 300);
         RackRenderer.ServerRange = _detail switch { 0 => 70f, 1 => 95f, _ => 150f };
+        SetPlantDetail(_detail);
+        GrassFieldLevel(_detail);
         CablingQuality();
         if (IsInsideTree())
         {
