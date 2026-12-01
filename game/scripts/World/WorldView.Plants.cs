@@ -74,7 +74,59 @@ public partial class WorldView
             g.col.Add(Shade(rng));
         }
         foreach (var (key, g) in groups)
-            Assets.Many(root, Assets.Mesh(kinds[key.k].File, kinds[key.k].Mats), g.xf, g.col);
+            Lodded(root, kinds[key.k].File, kinds[key.k].Mats, g.xf, g.col);
+    }
+
+    // ---------------- HD plants near the camera ----------------
+    /// <summary>Pairs of (HD leaf-card model, plain model) MultiMeshes: the HD one draws up to <see cref="HdPlantRange"/>
+    /// metres from the camera, the plain one beyond it, with a dithered cross-fade between them.</summary>
+    static readonly List<(MultiMeshInstance3D hd, MultiMeshInstance3D far)> PlantLods = new();
+    /// <summary>How far the HD trees and shrubs reach, per detail level (Options › Graphics › Detail).</summary>
+    static readonly float[] HdPlantReach = { 0, 85, 160 };
+    static float HdPlantRange = 85;
+
+    /// <summary>Draws a model at many spots; when an HD version ("_hd") exists it is used near the camera.</summary>
+    static void Lodded(Node3D root, string file, Func<string, Material, Material> mats, List<Transform3D> xf, List<Color> col)
+    {
+        if (!Assets.Has(file.Replace(".glb", "_hd.glb"))) { Assets.Many(root, Assets.Mesh(file, mats), xf, col); return; }
+        // split into 48 m tiles: the visibility range of a MultiMesh is measured to its whole box
+        var tiles = new Dictionary<(int, int), (List<Transform3D> xf, List<Color> col)>();
+        for (var i = 0; i < xf.Count; i++)
+        {
+            var key = ((int)Mathf.Floor(xf[i].Origin.X / 48), (int)Mathf.Floor(xf[i].Origin.Z / 48));
+            if (!tiles.TryGetValue(key, out var t)) tiles[key] = t = (new(), new());
+            t.xf.Add(xf[i]); t.col.Add(col[i]);
+        }
+        foreach (var t in tiles.Values) LoddedTile(root, file, mats, t.xf, t.col);
+    }
+
+    static void LoddedTile(Node3D root, string file, Func<string, Material, Material> mats, List<Transform3D> xf, List<Color> col)
+    {
+        var far = Assets.Many(root, Assets.Mesh(file, mats), xf, col);
+        var hdFile = file.Replace(".glb", "_hd.glb");
+        if (far == null || !Assets.Has(hdFile)) return;
+        var hd = Assets.Many(root, Assets.Mesh(hdFile, mats), xf, col);
+        if (hd == null) return;
+        PlantLods.Add((hd, far));
+        PlantRange(hd, far, HdPlantRange);
+    }
+
+    static void PlantRange(MultiMeshInstance3D hd, MultiMeshInstance3D far, float r)
+    {
+        // a MultiMesh's visibility range is measured to its whole box, so the tiles are kept small (Forest: 48 m)
+        hd.Visible = r > 0;
+        hd.VisibilityRangeEnd = r; hd.VisibilityRangeEndMargin = 12;
+        hd.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self;
+        far.VisibilityRangeBegin = r; far.VisibilityRangeBeginMargin = 12;
+        far.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self;
+    }
+
+    /// <summary>Sets how far the HD plants reach (0 = never, plain models only).</summary>
+    static void SetPlantDetail(int detail)
+    {
+        HdPlantRange = HdPlantReach[Math.Clamp(detail, 0, HdPlantReach.Length - 1)];
+        PlantLods.RemoveAll(p => !GodotObject.IsInstanceValid(p.hd) || !GodotObject.IsInstanceValid(p.far));
+        foreach (var (hd, far) in PlantLods) PlantRange(hd, far, HdPlantRange);
     }
 
     /// <summary>
@@ -95,7 +147,7 @@ public partial class WorldView
             if (rng.NextDouble() < 0.12) { var w = xf; w.Origin = new Vector3(x, 0, z + 3); weeping.Add(w); wc.Add(Shade(rng)); }
             else { pollard.Add(xf); pc.Add(Shade(rng)); }
         }
-        Assets.Many(root, Assets.Mesh("made/tree_pollard.glb", Foliage.ByName), pollard, pc);
+        Lodded(root, "made/tree_pollard.glb", Foliage.ByName, pollard, pc);
         Assets.Many(root, Assets.Mesh("made/tree_willow.glb", Foliage.ByName), weeping, wc);
     }
 
@@ -156,11 +208,6 @@ public partial class WorldView
             Assets.Centered(root, far[i % far.Length], new Vector3(-150 + i * 26 + (float)rng.NextDouble() * 10, 0, s + 135 + (float)rng.NextDouble() * 25), 11, rng.Next(4) * 90);
     }
 
-    /// <summary>Cars that park at the charging points.</summary>
-    static readonly string[] EvCars = { "sedan-sports", "hatchback-sports", "suv-luxury", "sedan" };
-
-    static readonly string[] Cars = { "sedan", "sedan-sports", "suv", "suv-luxury", "hatchback-sports", "van", "sedan", "suv" };
-
     /// <summary>
     /// The paint of the EV bays next to charging points (green with an "EV" mark). The cars themselves come and go with
     /// the staff on site (<see cref="SyncCars"/>), so a new car park starts empty.
@@ -184,10 +231,6 @@ public partial class WorldView
         }
         if (evPaint.Count > 0) Multi(root, new PlaneMesh { Size = new Vector2(1, 1) }, evPaint, new Color("#2f9e5b"), false);
     }
-
-    /// <summary>Car model for a commuter: electric drivers have a sporty or luxury car, the same one every day.</summary>
-    public static string CarModel(int empId, bool electric) =>
-        electric ? EvCars[(uint)(empId * 2654435761u) % (uint)EvCars.Length] : Cars[(uint)(empId * 2246822519u) % (uint)Cars.Length];
 
     /// <summary>Grass tufts and flowers on the plot's open grass, rebuilt with the layout so paving and buildings clear them.</summary>
     void PlotMeadow(Node3D root)
