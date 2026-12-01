@@ -648,6 +648,10 @@ public partial class Main : Node3D
         _sound.Outdoor = (inside ? 0.08f : 1f) * near;
         _sound.Office = office ? near : 0;
         _sound.Site = site * (inside ? 0.3f : 1f) * near;
+        // power rooms: mains hum (loudest by the transformers), fans and inverter whine in UPS rooms
+        var power = room != null && World.WorldView.IsPowerRoom(room.Type);
+        _sound.Electrical = power ? (room.Type == RoomType.Transformer ? 1f : 0.6f) * near : 0;
+        _sound.Inverter = room?.Type == RoomType.UpsRoom ? near : 0;
         // running diesel generators: a deep rumble that carries far outdoors; a fresh start cranks first
         var gen = 0f; var gens = 0; var fresh = false;
         foreach (var (p, secs) in _world.RunningGensets())
@@ -1846,6 +1850,7 @@ public partial class Main : Node3D
             foreach (var x in new[] { 5, 8 }) g.AddObject(ObjKind.Transformer, x, 6, 0, B);
             foreach (var x in new[] { 13, 15 }) g.AddObject(ObjKind.Switchgear, x, 5, 0, B);
             foreach (var x in new[] { 19, 22, 25 }) g.AddObject(ObjKind.Ups, x, 5, 0, B);
+            foreach (var z in new[] { 7, 8 }) g.AddObject(ObjKind.Battery, 27, z, 1, B);   // lithium-ion cabinets beside the UPSs
             for (var x = 5; x <= 10; x += 2) for (var z = 14; z <= 18; z += 2) g.AddObject(ObjKind.Battery, x, z, 0, B);
             g.AddObject(ObjKind.Stairs, 22, 12, 1, 0);
             g.AddObject(ObjKind.Lift, 25, 17, 0, 0);
