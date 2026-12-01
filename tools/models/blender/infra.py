@@ -8,8 +8,15 @@ lamp become the game's glowing brand colours.
 """
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(__file__))
+import kit
 from kit import *
 from mathutils import Vector as V
+
+# fence infill sheets: the game swaps these for wire-pattern shaders (World/FenceLook.cs)
+kit.PALETTE.update({
+    'chainlink': ((0.66, 0.68, 0.68, 1), 0.7, 0.5),
+    'weldmesh': ((0.24, 0.36, 0.3, 1), 0.1, 0.5),
+})
 
 OUT = sys.argv[-1] if len(sys.argv) > 1 and not sys.argv[-1].endswith('.py') else 'game/assets/models/made'
 os.makedirs(OUT, exist_ok=True)
@@ -534,12 +541,32 @@ def battery_container():
 
 
 def lamp_post():
+    """Street light, 5 m: concrete footing with a base plate and anchor nuts, a tapered octagonal steel pole with a flush
+    access door and a seam, a curved outreach arm and a flat LED luminaire (die-cast body, cooling fins, LED array
+    under a clear lens, photocell on top). Head centre at (0, -0.65, 4.98): the game hangs its light cone there."""
     reset(); o = []
-    o.append(cyl(0.16, 0.35, V((0, 0, 0.175)), 'concrete', 16))
-    o.append(cyl(0.075, 4.6, V((0, 0, 2.6)), 'dark_steel', 12, r2=0.045))
-    o.append(tube_path([V((0, 0, 4.7)), V((0, -0.15, 4.92)), V((0, -0.45, 5.0))], 0.035, 'dark_steel', 8))
-    o.append(box((0.24, 0.62, 0.07), V((0, -0.65, 4.98)), 'dark_steel', 0.03))
-    o.append(box((0.19, 0.5, 0.02), V((0, -0.65, 4.94)), 'lamp', 0.008))
+    o.append(cyl(0.2, 0.12, V((0, 0, 0.06)), 'concrete', 20, bevel=0.02))
+    o.append(box((0.3, 0.3, 0.025), V((0, 0, 0.13)), 'dark_steel', 0.006))                  # base plate
+    for x, y in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+        o.append(cyl(0.016, 0.04, V((x * 0.11, y * 0.11, 0.16)), 'galvanised', 6, bevel=0.003))   # anchor nuts
+    o.append(cyl(0.1, 0.5, V((0, 0, 0.39)), 'dark_steel', 8, r2=0.085, bevel=0.004))          # base sleeve
+    o.append(cyl(0.085, 4.3, V((0, 0, 2.79)), 'dark_steel', 8, r2=0.05, bevel=0.004))         # tapered shaft
+    o.append(box((0.08, 0.012, 0.3), V((0, -0.083, 0.9)), 'dark_steel', 0.004))                # access door
+    o.append(cyl(0.006, 0.01, V((0, -0.09, 1.0)), 'steel', 6, (math.radians(90), 0, 0), 0))  # door lock
+    o.append(cyl(0.072, 0.03, V((0, 0, 2.2)), 'dark_steel', 8, bevel=0.004))                  # shaft joint
+    o.append(box((0.1, 0.012, 0.14), V((0, -0.075, 2.5)), 'label', 0.002))                    # pole number tag
+    o.append(tube_path(smooth([V((0, 0, 4.85)), V((0, -0.06, 5.0)), V((0, -0.22, 5.06)), V((0, -0.42, 5.06))], 4), 0.032, 'dark_steel', 10))
+    o.append(cyl(0.055, 0.06, V((0, 0, 4.94)), 'dark_steel', 10, bevel=0.01))                  # pole cap
+    # luminaire: a flat tapered body, fins on top, the LED board under a clear lens
+    o.append(box((0.3, 0.66, 0.075), V((0, -0.72, 5.03)), 'paint_grey', 0.03, segs=3))
+    o.append(box((0.24, 0.12, 0.06), V((0, -0.42, 5.06)), 'paint_grey', 0.02))                # spigot clamp
+    for k in range(7):
+        o.append(box((0.008, 0.46, 0.025), V((-0.105 + k * 0.035, -0.74, 5.08)), 'paint_grey', 0))
+    o.append(box((0.22, 0.52, 0.012), V((0, -0.74, 4.985)), 'glass', 0.004))
+    for i in range(3):
+        for j in range(8):
+            o.append(box((0.05, 0.045, 0.008), V((-0.065 + i * 0.065, -0.92 + j * 0.055, 4.988)), 'lamp', 0))
+    o.append(cyl(0.025, 0.03, V((0, -0.5, 5.085)), 'paint_light', 10, bevel=0.006))             # photocell
     save(P('lamp_post'), o)
 
 
@@ -618,60 +645,70 @@ def camera_pole():
 # ---- fences: one 1 m panel (along X, centred) and one post per type, at real height ----
 
 def fence_mesh():
+    """Chain-link security fence, 1.8 m: the mesh itself is one sheet whose diamond wire pattern the game draws
+    (material chainlink), on a top rail, a tension wire with ties, a concrete kerb and three barbed wires on cranked arms."""
     reset(); o = []
     H = 1.8
-    o.append(box((1.0, 0.03, 0.04), V((0, 0, H - 0.02)), 'galvanised', 0.008))
-    o.append(box((1.0, 0.03, 0.04), V((0, 0, 0.08)), 'galvanised', 0.008))
-    for i in range(12):
-        o.append(box((0.006, 0.006, H - 0.1), V((-0.5 + (i + 0.5) / 12, 0, H / 2)), 'galvanised', 0))
-    for k in range(9):
-        o.append(box((1.0, 0.006, 0.006), V((0, 0.004, 0.15 + k * 0.2)), 'galvanised', 0))
-    for i in range(24):                                                                    # diagonal chain-link wires
-        x0 = -0.5 + i / 24
-        o.append(box((0.004, 0.004, 0.3), V((x0, 0.008, 0.25)), 'galvanised', 0, (0, math.radians(35), 0)))
-    o.append(box((1.0, 0.12, 0.06), V((0, 0, 0.03)), 'concrete', 0.01))                    # kerb under the mesh
+    o.append(box((1.0, 0.003, H - 0.14), V((0, 0, 0.12 + (H - 0.14) / 2)), 'chainlink', 0))
+    o.append(cyl(0.021, 1.0, V((0, 0.03, H - 0.02)), 'galvanised', 10, (0, math.radians(90), 0), 0.003))   # top rail
+    o.append(cyl(0.003, 1.0, V((0, 0.006, 0.16)), 'galvanised', 6, (0, math.radians(90), 0), 0))        # tension wire
+    o.append(cyl(0.003, 1.0, V((0, 0.006, 0.95)), 'galvanised', 6, (0, math.radians(90), 0), 0))
+    for x in (-0.3, 0.0, 0.3):                                                                       # wire ties
+        for z in (0.16, 0.95, H - 0.02):
+            o.append(cyl(0.006, 0.008, V((x, 0.008, z)), 'galvanised', 6, (math.radians(90), 0, 0), 0))
+    o.append(box((1.0, 0.12, 0.08), V((0, 0, 0.04)), 'concrete', 0.012))                     # kerb under the mesh
     for k in range(3):                                                                     # barbed wire on the arms
-        o.append(box((1.0, 0.004, 0.004), V((0, 0.06 + k * 0.07, H + 0.08 + k * 0.08)), 'steel', 0))
+        y, z = 0.06 + k * 0.07, H + 0.08 + k * 0.08
+        o.append(cyl(0.0025, 1.0, V((0, y, z)), 'galvanised', 5, (0, math.radians(90), 0), 0))
         for j in range(8):
-            o.append(box((0.004, 0.03, 0.004), V((-0.47 + j * 0.125, 0.06 + k * 0.07, H + 0.08 + k * 0.08)), 'steel', 0, (0, 0, math.radians(45))))
+            for a in (45, -45):
+                o.append(box((0.003, 0.035, 0.003), V((-0.47 + j * 0.125, y, z)), 'galvanised', 0, (math.radians(a), 0, math.radians(30))))
     save(P('fence_mesh_panel'), o)
-    reset(); o = [cyl(0.03, H + 0.05, V((0, 0, (H + 0.05) / 2)), 'galvanised', 10), cyl(0.034, 0.03, V((0, 0, H + 0.06)), 'dark_steel', 10)]
-    o.append(cyl(0.09, 0.08, V((0, 0, 0.04)), 'concrete', 12))                               # footing
-    o.append(box((0.03, 0.3, 0.03), V((0, 0.12, H + 0.14)), 'galvanised', 0.005, (math.radians(-40), 0, 0)))  # barb arm
-    for z in (0.3, H - 0.1):
-        o.append(cyl(0.038, 0.04, V((0, 0, z)), 'dark_steel', 10))                            # clamps
+    reset(); o = [cyl(0.03, H + 0.05, V((0, 0, (H + 0.05) / 2)), 'galvanised', 10, bevel=0)]
+    o.append(cyl(0.036, 0.05, V((0, 0, H + 0.06)), 'dark_steel', 12, bevel=0.01))                 # dome cap
+    o.append(cyl(0.11, 0.1, V((0, 0, 0.05)), 'concrete', 14, bevel=0.015))                       # footing
+    o.append(box((0.04, 0.34, 0.035), V((0, 0.13, H + 0.15)), 'galvanised', 0.006, (math.radians(-40), 0, 0)))  # barb arm
+    for z in (0.16, 0.95, H - 0.1):
+        o.append(cyl(0.04, 0.035, V((0, 0, z)), 'galvanised', 10, bevel=0))                        # band clamps
+        o.append(box((0.016, 0.05, 0.03), V((0, -0.04, z)), 'galvanised', 0))
     save(P('fence_mesh_post'), o)
 
 
 def fence_welded():
+    """358 anti-climb weld mesh, 2.4 m: a weld-mesh sheet (material weldmesh, 76 x 12.7 mm cells drawn by the game) with
+    three V-folds for stiffness, on square posts with clamp bars and a concrete plinth."""
     reset(); o = []
     H = 2.4
-    for i in range(5):
-        o.append(box((0.008, 0.008, H - 0.04), V((-0.5 + (i + 0.5) / 5, 0, H / 2)), 'paint_green', 0))
-    for k in range(int(H / 0.2)):
-        z = 0.1 + k * 0.2
-        for y in (-0.01, 0.01):
-            o.append(box((1.0, 0.007, 0.007), V((0, y, z)), 'paint_green', 0))
+    o.append(box((1.0, 0.004, H - 0.1), V((0, 0, 0.1 + (H - 0.1) / 2)), 'weldmesh', 0))
     for z in (0.5, 1.3, 2.0):                                                               # V-folds
-        o.append(box((1.0, 0.04, 0.012), V((0, 0.01, z)), 'paint_green', 0.003, (math.radians(30), 0, 0)))
-    o.append(box((1.0, 0.14, 0.08), V((0, 0, 0.04)), 'concrete', 0.01))
+        for a, dy in ((32, 0.012), (-32, 0.012)):
+            o.append(box((1.0, 0.003, 0.06), V((0, dy, z + (0.024 if a > 0 else -0.024))), 'weldmesh', 0, (math.radians(a), 0, 0)))
+    o.append(box((1.0, 0.008, 0.008), V((0, 0, H - 0.005)), 'paint_green', 0))               # top wire edge
+    o.append(box((1.0, 0.14, 0.1), V((0, 0, 0.05)), 'concrete', 0.012))
     save(P('fence_welded_panel'), o)
-    reset(); o = [box((0.06, 0.06, H + 0.05), V((0, 0, (H + 0.05) / 2)), 'paint_green', 0.01), box((0.07, 0.07, 0.02), V((0, 0, H + 0.06)), 'paint_dark', 0.005)]
-    for z in (0.35, 1.2, 2.05):                                                             # clamp brackets with bolts
-        o.append(box((0.09, 0.04, 0.05), V((0, -0.035, z)), 'paint_green', 0.006))
-        o.append(cyl(0.008, 0.02, V((0, -0.06, z)), 'steel', 6, (math.radians(90), 0, 0), 0))
-    o.append(box((0.16, 0.16, 0.1), V((0, 0, 0.05)), 'concrete', 0.015))
+    reset(); o = [box((0.06, 0.06, H + 0.05), V((0, 0, (H + 0.05) / 2)), 'paint_green', 0.008),
+                  box((0.072, 0.072, 0.025), V((0, 0, H + 0.06)), 'paint_dark', 0.006)]
+    o.append(box((0.07, 0.012, H - 0.2), V((0, -0.04, H / 2 + 0.05)), 'paint_green', 0.003))   # clamp bar over the joint
+    for z in [0.25 + k * 0.3 for k in range(8)]:
+        o.append(cyl(0.007, 0.02, V((0, -0.05, z)), 'steel', 6, (math.radians(90), 0, 0), 0))   # security bolts
+    o.append(box((0.18, 0.18, 0.12), V((0, 0, 0.06)), 'concrete', 0.015))
     save(P('fence_welded_post'), o)
 
 
 def pales(o, H, m):
     for i in range(7):
         x = -0.5 + (i + 0.5) / 7
-        o.append(box((0.065, 0.025, H - 0.12), V((x, 0.02, (H - 0.12) / 2)), m, 0.006))
+        # W-section pale: a flat face with two folded flanges
+        o.append(box((0.04, 0.006, H - 0.12), V((x, 0.03, (H - 0.12) / 2)), m, 0))
+        for dx in (-1, 1):
+            o.append(box((0.006, 0.026, H - 0.12), V((x + dx * 0.024, 0.02, (H - 0.12) / 2)), m, 0))
+            o.append(box((0.012, 0.006, H - 0.12), V((x + dx * 0.03, 0.008, (H - 0.12) / 2)), m, 0))
         for dx in (-0.022, 0, 0.022):                                                      # triple-pointed top
             o.append(cyl(0.012, 0.12 if dx == 0 else 0.09, V((x + dx, 0.02, H - 0.12 + (0.06 if dx == 0 else 0.045))), m, 4, r2=0.0, bevel=0))
+    o.append(box((1.0, 0.1, 0.08), V((0, 0, 0.04)), 'concrete', 0.012))                     # kerb
     for z in (0.35, H - 0.45):
-        o.append(box((1.0, 0.04, 0.05), V((0, -0.015, z)), m, 0.006))
+        o.append(box((1.0, 0.004, 0.05), V((0, -0.002, z)), m, 0.002))                       # angle-iron rails
+        o.append(box((1.0, 0.045, 0.004), V((0, -0.022, z + 0.023)), m, 0.002))
         for i in range(7):                                                                 # a bolt per pale on each rail
             o.append(cyl(0.007, 0.012, V((-0.5 + (i + 0.5) / 7, 0.038, z)), 'steel', 6, (math.radians(90), 0, 0), 0))
 
@@ -681,6 +718,12 @@ def fence_palisade():
     pales(o, 2.8, 'paint_dark')
     save(P('fence_palisade_panel'), o)
     reset(); o = [box((0.1, 0.06, 2.8), V((0, -0.03, 1.4)), 'paint_dark', 0.01)]
+    o.append(box((0.04, 0.008, 2.8), V((0, -0.065, 1.4)), 'paint_dark', 0.002))                # I-section flange
+    for z in (0.35, 2.35):
+        o.append(box((0.12, 0.05, 0.08), V((0, -0.01, z)), 'paint_dark', 0.006))              # fishplates
+        for dx in (-0.035, 0.035):
+            o.append(cyl(0.008, 0.02, V((dx, -0.04, z)), 'steel', 6, (math.radians(90), 0, 0), 0))
+    o.append(box((0.2, 0.16, 0.1), V((0, -0.03, 0.05)), 'concrete', 0.015))
     save(P('fence_palisade_post'), o)
 
 

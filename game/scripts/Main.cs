@@ -2252,6 +2252,18 @@ public partial class Main : Node3D
                 if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
             _state.Touch();
         }
+        // --fence-demo: close-up of the main gate (sliding gate, access pillar, personnel gate) with chain-link and
+        // weld-mesh runs and street lamps, for the night-and-weather and fence HD screenshots
+        if (args.Contains("--fence-demo") && _state != null)
+        {
+            _state.AddObject(ObjKind.PedGate, 22, 60, 0, 0);
+            _state.PlaceFence(14, 50, 7, 6, FenceType.Mesh, out _);
+            _state.PlaceFence(4, 44, 8, 7, FenceType.Welded, out _);
+            foreach (var x in new[] { 20, 33 }) _state.AddObject(ObjKind.LampPost, x, 58, 0, 0);
+            _state.Touch();
+            _cam.SetView(0.55f, 0.32f, 17, new Vector3(25, 1, 59));
+            if (args.Contains("--close")) _cam.SetView(0.35f, 0.18f, 8, new Vector3(27, 1.2f, 60.5f));
+        }
         var cli0 = Array.IndexOf(args, "--clip");
         if (args.Contains("--cooling-demo") && _state != null) CoolingDemo();
         if (args.Contains("--no-ui") && cli0 < 0) _ui.Visible = false;

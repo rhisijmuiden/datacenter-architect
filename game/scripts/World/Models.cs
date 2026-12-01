@@ -285,6 +285,7 @@ public static class Models
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
         "aisle_glass" => World.WorldView.AisleGlass,
+        "chainlink" or "weldmesh" => FenceLook.For(name, m),
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };
 
@@ -297,9 +298,8 @@ public static class Models
         if (!Assets.Mount(n, "made/" + file + ".glb", MadeMat)) return false;
         if (k == ObjKind.LampPost)
         {
-            var lamp = new OmniLight3D { Position = new Vector3(0, 4.7f, 0.65f), OmniRange = 11, LightColor = new Color("#ffd9a0"), LightEnergy = 0, ShadowEnabled = false, Visible = false };
-            lamp.AddToGroup(NightLightGroup);
-            n.AddChild(lamp);
+            // a light cone straight down from the head: a warm pool on the paving (World/WorldView.Night.cs)
+            n.AddChild(World.WorldView.LampCone(new Vector3(0, 4.65f, 0.65f), 14, 60));
         }
         return true;
     }
@@ -327,6 +327,7 @@ public static class Models
                 if (!Assets.Has("made/wind_rotor.glb")) return false;
                 Assets.Place(n, "made/wind_tower.glb", Vector3.Zero, 1, 0, MadeMat);
                 var hub = new Node3D { Name = "FanRotor", Position = new Vector3(0, 16.1f, 1.35f), RotationDegrees = new Vector3(90, 0, 0) }; n.AddChild(hub);
+                WeatherCoat.AviationLight(n, new Vector3(0, 16.85f, -0.5f));
                 Assets.Place(hub, "made/wind_rotor.glb", Vector3.Zero, 1, 0, MadeMat);
                 return true;
         }
@@ -593,6 +594,9 @@ public static class Models
         Tie(apex, new Vector3(0, top + 0.55f, jl * 0.45f), 0.05f);
         Tie(apex, new Vector3(0, top + 0.55f, jl * 0.85f), 0.05f);
         Tie(apex, new Vector3(0, 0.9f, -1.6f), 0.04f);
+        // red obstacle lights on the apex and the jib tip
+        WeatherCoat.AviationLight(up, apex + new Vector3(0, 0.2f, 0));
+        WeatherCoat.AviationLight(up, new Vector3(0, top + 0.35f, jl - 0.3f));
         var tz = jl * 0.6f;
         Assets.Place(up, "made/crane_trolley.glb", new Vector3(0, top - 0.15f, tz), 1, 0, Vehicle);
         var drop = Mathf.Max(3f, top - 4f);
