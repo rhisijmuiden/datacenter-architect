@@ -192,7 +192,8 @@ public partial class Thumbnails : Node
         ObjKind.Crah or ObjKind.Chiller or ObjKind.CoolingTower or ObjKind.DryCooler => Brand.Cooling,
         ObjKind.FiberPit or ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch or ObjKind.Spine or ObjKind.EdgeSwitch24 or ObjKind.EdgeSwitch48 or ObjKind.NocWall or ObjKind.Rack => Brand.Fiber,
         ObjKind.CameraPole or ObjKind.CameraDome or ObjKind.SecurityWall or ObjKind.GlassLodge or ObjKind.GuardBooth or ObjKind.Intercom
-            or ObjKind.Barrier or ObjKind.SlidingGate or ObjKind.SlidingGateLarge or ObjKind.PedGate or ObjKind.Bollard => Brand.Critical,
+            or ObjKind.Barrier or ObjKind.SlidingGate or ObjKind.SlidingGateLarge or ObjKind.PedGate or ObjKind.Bollard or ObjKind.SpeedGate or ObjKind.GuardPodium => Brand.Critical,
+        ObjKind.ReceptionDesk or ObjKind.LogoWall or ObjKind.CheckInKiosk => Brand.Power,
         ObjKind.Tree or ObjKind.Shrub or ObjKind.Plant or ObjKind.Bench or ObjKind.BikeRack or ObjKind.BikeShed or ObjKind.LampPost => Brand.Ok,
         _ => new Color("#8fa1b0"),
     };
@@ -350,7 +351,7 @@ public partial class Thumbnails : Node
             RoomType.Meeting => new[] { (ObjKind.MeetingTable, 0f, 0f, 0), (ObjKind.Chair, -0.8f, -0.9f, 0), (ObjKind.Chair, 0.8f, 0.9f, 2) },
             RoomType.Canteen => new[] { (ObjKind.Coffee, -1.3f, -0.8f, 0), (ObjKind.Vending, -0.3f, -0.8f, 0), (ObjKind.Chair, 0.8f, 0.4f, 2) },
             RoomType.Lounge => new[] { (ObjKind.Sofa, 0f, -0.6f, 0), (ObjKind.Plant, -1.4f, -0.8f, 0), (ObjKind.Plant, 1.4f, -0.8f, 0) },
-            RoomType.Reception => new[] { (ObjKind.Desk, 0f, -0.4f, 2), (ObjKind.Plant, 1.4f, -0.8f, 0), (ObjKind.Sofa, -1.0f, 0.6f, 2) },
+            RoomType.Reception => new[] { (ObjKind.LogoWall, 0f, -1.0f, 0), (ObjKind.ReceptionDesk, 0f, 0.1f, 2), (ObjKind.SpeedGate, 1.7f, 0.5f, 1), (ObjKind.Plant, -1.6f, -0.9f, 0) },
             RoomType.MeetMe => new[] { (ObjKind.Odf, -0.4f, -0.6f, 0), (ObjKind.Rack, 0.6f, -0.6f, 0) },
             RoomType.Noc => new[] { (ObjKind.NocWall, 0f, -0.9f, 0), (ObjKind.Desk, 0f, 0.4f, 2) },
             RoomType.Soc => new[] { (ObjKind.SocDesk, 0f, -0.3f, 0) },

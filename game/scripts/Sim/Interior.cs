@@ -44,10 +44,14 @@ public partial class GameState
     /// <summary>Called when the builders finish a room.</summary>
     public void RoomFinished(Room r)
     {
-        if (AutoInterior && Furnishable(r.Type) && !IsPlanned(r)) AutoFurnish(r);
+        if (!AutoInterior || !Furnishable(r.Type) || IsPlanned(r)) return;
+        // the lobby is laid out from its entrance: wait until the door to the outside is in (the door triggers it)
+        if (r.Type == RoomType.Reception && !DoorsOf(r).Any(IsEntrance) && r.Floor == 0) return;
+        AutoFurnish(r);
     }
 
-    static readonly ObjKind[] Furniture = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable, ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa };
+    static readonly ObjKind[] Furniture = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable, ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa,
+        ObjKind.ReceptionDesk, ObjKind.LogoWall, ObjKind.SpeedGate, ObjKind.CheckInKiosk, ObjKind.GuardPodium };
 
     public int FurnitureIn(Room r) => Objects.Count(o => Furniture.Contains(o.Kind) && o.Floor == r.Floor && r.Contains(o.X, o.Z));
 
@@ -122,10 +126,8 @@ public partial class GameState
                 Corners(ObjKind.Plant);
                 break;
             case RoomType.Reception:
-                if (Put(ObjKind.Desk, cx - 1, z0 + 1, 2)) Put(ObjKind.Chair, cx - 1, z0, 0);
-                Put(ObjKind.Sofa, x0, z1, 2);
-                Put(ObjKind.Coffee, x1, z1, 2);
-                Corners(ObjKind.Plant);
+                // the lobby at the main entrance: counter, logo wall, gates, kiosk, waiting corner (Sim/Lobby.cs)
+                placed += FurnishLobby(r, keep);
                 break;
         }
         if (placed > 0) Log("ev_interior_done", Catalog.Rooms[r.Type].NameKey);

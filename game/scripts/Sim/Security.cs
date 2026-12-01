@@ -85,7 +85,8 @@ public partial class GameState
         list.Add(new SecLine("sec_cameras", Math.Min(20, cams), 20));
         // access: badge doors on every hall and MMR, biometric readers, a mantrap at the entrance
         var badged = secure.Count == 0 ? 0 : secure.Count(r => { var ds = DoorsOf(r).ToList(); return ds.Count > 0 && ds.All(d => Secure(d.Type)); }) / (double)secure.Count;
-        var access = (int)Math.Round(badged * 10) + (Done("sec_biometrics") && badged > 0 ? 3 : 0) + (Doors.Any(d => d.Type == DoorType.Mantrap) ? 7 : 0);
+        var access = (int)Math.Round(badged * 10) + (Done("sec_biometrics") && badged > 0 ? 3 : 0) + (Doors.Any(d => d.Type == DoorType.Mantrap) ? 7 : 0)
+                     + (HasSpeedGates ? 4 : 0);
         list.Add(new SecLine("sec_access", Math.Min(20, access), 20));
         // the security room: video wall and a glass lodge where the guard sits
         var room = (Objects.Any(o => o.Kind == ObjKind.SecurityWall) ? 6 : 0) + (Objects.Any(o => o.Kind == ObjKind.GlassLodge) ? 4 : 0);
