@@ -7,27 +7,57 @@ using static DatacenterArchitect.World.Models;
 
 namespace DatacenterArchitect.World;
 
-/// <summary>What a figure is doing; picks the animation and how the arms are held.</summary>
-public enum PersonPose { Idle, Walk, Work, Carry, Push, Reel, Ride }
+/// <summary>What a figure is doing; picks the animation and how the arms and legs are held.</summary>
+public enum PersonPose { Idle, Walk, Work, Carry, Push, Reel, Ride, Sit, Type, Talk, Sip }
+
+/// <summary>Everything the figure needs for one animation step besides the pose.</summary>
+public struct Motion
+{
+    public PersonPose Pose;
+    /// <summary>Ground speed in metres per second (smoothed), for the stride.</summary>
+    public float Speed;
+    /// <summary>Head turned this far from straight ahead (radians, + is to the figure's left).</summary>
+    public float HeadYaw;
+    /// <summary>0..1: the right hand is held up to a badge reader.</summary>
+    public float Badge;
+    /// <summary>Near the camera: head, hands and gestures are posed too (skipped for far figures).</summary>
+    public bool Detail;
+}
 
 /// <summary>
 /// A person made from a rigged, animated CC0 model (Quaternius "Ultimate Modular Men/Women", see
 /// assets/models/CREDITS.md). Heads can come from another outfit of the same build, and clothes, skin and hair
-/// are recoloured per person, so a crowd never looks cloned. The animation player is advanced by hand so the arms
-/// can be posed on top of the walk cycle (carrying a crate, pushing a trolley, holding a cable reel).
+/// are recoloured per person, so a crowd never looks cloned. The animation player is advanced by hand so the limbs
+/// can be posed on top of the clips: carrying a crate, pushing a trolley, holding a cable reel, sitting on a chair and
+/// typing, talking with the hands, sipping a coffee, badging in, looking around. The stride follows the ground speed
+/// (walk, brisk walk, jog) so feet do not slide, and clips cross-fade.
 /// </summary>
 public partial class PersonFigure : Node3D
 {
     public AnimationPlayer Anim;
     public Skeleton3D Skel;
+    public Node3D Model;
     /// <summary>The toolbox in the right hand (fixed to the wrist bone), or null.</summary>
     public Node3D Tool;
-    int _uaL = -1, _uaR = -1, _laL = -1, _laR = -1, _ulL = -1, _ulR = -1, _llL = -1, _llR = -1, _hips = -1;
+    int _uaL = -1, _uaR = -1, _laL = -1, _laR = -1, _ulL = -1, _ulR = -1, _llL = -1, _llR = -1, _head = -1, _neck = -1, _chest = -1;
     string _current = "";
-    float _phase;
+    float _phase, _sit, _talk, _idleSwap;
+    /// <summary>How far the hips drop to sit on a chair (model space, metres).</summary>
+    float _drop = 0.45f;
+    /// <summary>Ground speed of the clips at normal playback (metres per second), measured from the feet in <see cref="Bind"/>.</summary>
+    float _walkSpeed = 1.3f, _runSpeed = 3.6f;
+    int _seed;
 
-    internal void Bind(Node3D model)
+    /// <summary>Seat height of the chairs people sit on (metres).</summary>
+    public const float SeatHeight = 0.47f;
+    /// <summary>Above this ground speed the figure jogs instead of walking.</summary>
+    public const float JogFrom = 2.7f;
+
+    internal void Bind(Node3D model, int seed)
     {
+        Model = model;
+        _seed = seed;
+        _idleSwap = 4 + seed % 7;
         Skel = model.FindChild("Skeleton3D", true, false) as Skeleton3D;
         Anim = model.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
         if (Anim != null) Anim.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
@@ -36,29 +66,75 @@ public partial class PersonFigure : Node3D
         _laL = Skel.FindBone("LowerArm.L"); _laR = Skel.FindBone("LowerArm.R");
         _ulL = Skel.FindBone("UpperLeg.L"); _ulR = Skel.FindBone("UpperLeg.R");
         _llL = Skel.FindBone("LowerLeg.L"); _llR = Skel.FindBone("LowerLeg.R");
+        _head = Skel.FindBone("Head"); _neck = Skel.FindBone("Neck"); _chest = Skel.FindBone("Chest");
+        // the skeleton's place in the model (the armature is scaled and turned by the importer)
+        var toModel = Skel.Transform;
+        for (Node n = Skel.GetParent(); n != null && n != model; n = n.GetParent()) if (n is Node3D p) toModel = p.Transform * toModel;
+        toModel = model.Transform * toModel;
+        if (_ulL >= 0)
+        {
+            var hip = (toModel * Skel.GetBoneGlobalRest(_ulL)).Origin.Y;
+            _drop = Mathf.Clamp(hip - SeatHeight - 0.04f, 0.2f, 0.7f);
+            // ground speed of a clip = stride (about 1.6 leg lengths walking, 2.6 jogging) per cycle
+            float Len(string clip) => Anim != null && Anim.HasAnimation(clip) ? (float)Anim.GetAnimation(clip).Length : 0;
+            if (Len("Walk") > 0.3f) _walkSpeed = 1.6f * hip / Len("Walk");
+            if (Len("Run") > 0.3f) _runSpeed = 2.6f * hip / Len("Run");
+        }
     }
 
-    /// <summary>Advance the animation and hold the arms for the pose. <paramref name="seed"/> offsets the cycle per person.</summary>
-    public void Animate(double dt, PersonPose pose, int seed)
+    float _pending;
+
+    /// <summary>Advance the animation by <paramref name="dt"/> (seconds) and pose the limbs for the motion.</summary>
+    public void Animate(double dt, in Motion m)
     {
         if (Anim == null) return;
-        var name = pose switch
+        var fdt = (float)dt;
+        var pose = m.Pose;
+        var moving = m.Speed > 0.25f && pose is PersonPose.Walk or PersonPose.Carry or PersonPose.Push or PersonPose.Reel;
+        var seated = pose is PersonPose.Sit or PersonPose.Type;
+        string name; float rate = 1, blend = 0.3f;
+        if (moving)
         {
-            PersonPose.Idle => "Idle_Neutral",
-            PersonPose.Work => "Interact",
-            PersonPose.Ride => "Idle_Neutral",
-            _ => "Walk",
-        };
+            // jog when the crews are in a hurry (fast game speeds); a loaded or pushing walker never runs
+            var jog = m.Speed > JogFrom && pose == PersonPose.Walk;
+            name = jog ? "Run" : "Walk";
+            rate = Mathf.Clamp(m.Speed / (jog ? _runSpeed : _walkSpeed), 0.55f, jog ? 2.4f : 2.1f);
+            if (pose is PersonPose.Carry or PersonPose.Push) rate *= 0.9f;
+            blend = 0.35f;
+        }
+        else if (pose == PersonPose.Work) name = "Interact";
+        else if (seated || pose is PersonPose.Ride or PersonPose.Sip) name = "Idle_Neutral";
+        else
+        {
+            // standing people shift their weight now and then between the two idle clips
+            _idleSwap -= fdt;
+            var lively = _current == "Idle";
+            if (_idleSwap <= 0) { lively = !lively; _idleSwap = 5 + (_seed * 7 + (int)_phase) % 9; }
+            name = lively || _current is not ("Idle" or "Idle_Neutral") && _seed % 2 == 0 ? "Idle" : "Idle_Neutral";
+            blend = 0.6f;
+        }
         if (name != _current)
         {
             var first = _current == "";
-            Anim.Play(name, first ? 0 : 0.25);
-            if (first) Anim.Seek((seed * 0.37) % Math.Max(0.1, Anim.CurrentAnimationLength), true);
+            Anim.Play(name, first ? 0 : blend);
+            if (first) Anim.Seek((_seed * 0.37) % Math.Max(0.1, Anim.CurrentAnimationLength), true);
             _current = name;
         }
-        Anim.Advance(dt);
+        Anim.Advance(dt * rate);
         if (Skel == null || _uaL < 0) return;
-        _phase += (float)dt;
+        _phase += fdt;
+        // sitting down and getting up take a moment
+        _sit = Mathf.MoveToward(_sit, seated ? 1 : 0, fdt * 2.2f);
+        var sit = _sit * _sit * (3 - 2 * _sit);
+        if (Model != null) Model.Position = new Vector3(0, -_drop * sit, -0.06f * sit);
+        if (sit > 0.001f && _ulL >= 0 && _llL >= 0)
+        {
+            // thighs forward on the seat, shins down to the floor, knees a little apart
+            Aim(_ulL, new Vector3(0.12f, -0.08f, 1f), sit); Aim(_ulR, new Vector3(-0.12f, -0.08f, 1f), sit);
+            Aim(_llL, new Vector3(0.02f, -1f, 0.12f), sit); Aim(_llR, new Vector3(-0.02f, -1f, 0.12f), sit);
+        }
+        _talk = Mathf.MoveToward(_talk, pose == PersonPose.Talk ? 1 : 0, fdt * 1.5f);
+        var t = _phase + _seed * 1.7f;
         switch (pose)
         {
             case PersonPose.Carry:
@@ -87,18 +163,75 @@ public partial class PersonFigure : Node3D
                 Aim(_uaL, new Vector3(0.12f, -0.9f, 0.35f)); Aim(_uaR, new Vector3(-0.12f, -0.9f, 0.35f));
                 Aim(_laL, new Vector3(-0.08f, -0.45f, 0.9f)); Aim(_laR, new Vector3(0.08f, -0.45f, 0.9f));
                 break;
+            case PersonPose.Type:
+                // hands on the keyboard, fingers busy; now and then a hand goes to the mouse or the chin
+                {
+                    var tapL = m.Detail ? 0.035f * Mathf.Sin(t * 13f) : 0; var tapR = m.Detail ? 0.035f * Mathf.Sin(t * 11f + 1.3f) : 0;
+                    var mouse = Mathf.Sin(t * 0.37f) > 0.55f;
+                    Aim(_uaL, new Vector3(0.16f, -0.8f, 0.42f), sit); Aim(_uaR, new Vector3(mouse ? -0.3f : -0.16f, -0.8f, 0.42f), sit);
+                    Aim(_laL, new Vector3(-0.22f, 0.04f + tapL, 1f), sit); Aim(_laR, new Vector3(mouse ? 0.05f : 0.22f, mouse ? 0.0f : 0.04f + tapR, 1f), sit);
+                }
+                break;
+            case PersonPose.Sit:
+                // at a table: forearms resting on it, one hand moving now and then as they talk or eat
+                {
+                    var lift = m.Detail ? Mathf.Max(0, Mathf.Sin(t * 0.9f)) * 0.35f : 0;
+                    Aim(_uaL, new Vector3(0.14f, -0.85f, 0.4f), sit); Aim(_uaR, new Vector3(-0.14f, -0.85f, 0.4f), sit);
+                    Aim(_laL, new Vector3(-0.15f, 0.05f, 1f), sit); Aim(_laR, new Vector3(0.1f, 0.05f + lift, 1f), sit);
+                }
+                break;
+            case PersonPose.Sip:
+                // a cup of coffee held at chest height, lifted to the mouth every few seconds
+                {
+                    var sip = Mathf.Clamp(Mathf.Sin(t * 0.8f) * 3 - 2, 0, 1);
+                    Aim(_uaR, new Vector3(-0.15f, -0.85f + 0.3f * sip, 0.35f));
+                    Aim(_laR, new Vector3(0.35f, 0.35f + 0.6f * sip, 0.75f));
+                }
+                break;
         }
+        // talking: the hands move with the words, slowly and differently for everyone
+        if (_talk > 0.01f && m.Detail)
+        {
+            var g = _talk * Mathf.Max(0, Mathf.Sin(t * 0.7f));
+            var h = _talk * Mathf.Max(0, Mathf.Sin(t * 0.53f + 2));
+            Aim(_laR, new Vector3(0.25f, 0.15f + 0.25f * Mathf.Sin(t * 2.3f), 1f), g * 0.85f);
+            Aim(_laL, new Vector3(-0.25f, 0.1f + 0.2f * Mathf.Sin(t * 1.9f), 1f), h * 0.7f);
+        }
+        // badge in at a secure door: right hand up to the reader beside the door
+        if (m.Badge > 0.01f)
+        {
+            Aim(_uaR, new Vector3(-0.45f, -0.35f, 0.85f), m.Badge);
+            Aim(_laR, new Vector3(-0.15f, 0.25f, 1f), m.Badge);
+        }
+        if (!m.Detail) return;
+        // the head turns to look at someone or around; talkers nod a little
+        var nod = _talk * 0.08f * Mathf.Sin(t * 2.6f) + (pose == PersonPose.Type ? 0.12f : 0);
+        Turn(_neck >= 0 ? _neck : _head, m.HeadYaw * 0.45f, nod * 0.5f);
+        Turn(_head, m.HeadYaw * 0.55f, nod * 0.5f);
     }
 
-    /// <summary>Turn a bone so it points (its +Y axis) along <paramref name="dir"/> in model space; dir.x is mirrored for the right side.</summary>
-    void Aim(int bone, Vector3 dir)
+    /// <summary>Turn a bone about the model's vertical axis (yaw) and its side axis (pitch, + looks down).</summary>
+    void Turn(int bone, float yaw, float pitch)
     {
+        if (bone < 0 || Mathf.Abs(yaw) + Mathf.Abs(pitch) < 1e-3f) return;
+        var g = Skel.GetBoneGlobalPose(bone);
+        g.Basis = new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, pitch) * g.Basis;
+        Skel.SetBoneGlobalPose(bone, g);
+    }
+
+    /// <summary>
+    /// Turn a bone so it points (its +Y axis) along <paramref name="dir"/> in model space, all the way or by
+    /// <paramref name="weight"/> of the way from where the clip holds it. The right side passes mirrored x values itself.
+    /// </summary>
+    void Aim(int bone, Vector3 dir, float weight = 1)
+    {
+        if (bone < 0 || weight <= 0.001f) return;
         var g = Skel.GetBoneGlobalPose(bone);
         var from = g.Basis.Y.Normalized();
         var to = dir.Normalized();
         var axis = from.Cross(to);
         if (axis.LengthSquared() < 1e-6f) return;
-        var q = new Quaternion(axis.Normalized(), from.AngleTo(to));
+        var q = new Quaternion(axis.Normalized(), from.AngleTo(to) * Mathf.Min(1, weight));
         g.Basis = new Basis(q) * g.Basis;
         Skel.SetBoneGlobalPose(bone, g);
     }
@@ -263,7 +396,7 @@ public static class People
                 if (m != null && colors.TryGetValue(m.ResourceName, out var col)) mi.SetSurfaceOverrideMaterial(i, Tinted(m, col));
             }
         }
-        root.Bind(model);
+        root.Bind(model, Math.Abs(id));
         Props(root, role, id, staff);
         return root;
     }

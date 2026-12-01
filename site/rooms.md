@@ -7,11 +7,17 @@ description: Every room in Datacenter Architect, what it does, what goes inside 
 
 ## How rooms work
 
-1. Open **Rooms** in the build bar, pick a type and drag it inside a finished building, on the floor you are viewing. Builders put up the inner walls.
-2. Put a **door** in a wall (Buildings › Doors). People and racks only get in through a door; racks and big equipment need a **double door** or a **roll-up door**.
-3. Furnish the room (Interior, Power, Cooling, Network). Equipment that belongs in a specific room can only be placed there: a UPS only goes in a UPS room, a core router only in the meet-me room.
-4. Click the room to open the **inspector**: it shows what the room does, what it holds and what it still lacks.
-5. Not sure what a room is for? The **?** button at the bottom of the left rail opens the in-game **help**: every room with what it does, when you need it and what has to go inside, plus pages on redundancy, power, cooling and network. The tooltip of each room in the build bar and the **More in the help** button in the inspector lead there too.
+You make a room the way you would in a real building: **walls first, then the floor paint that gives the space its job.**
+
+1. **Walls.** Pick **Inner wall** or **Glass wall** under **Rooms** and drag along the grid lines inside a finished building. Builders put them up. Close a space with walls and a door.
+2. **Paint.** Pick a room type and paint the floor tiles. One click paints the whole enclosed space; paint over another room to change its type. Prefer the old way? Tick **room with walls** and drag a whole rectangular room with its walls in one go.
+3. **Doors.** Put a **door** in a wall (Buildings › Doors). People and racks only get in through a door. Every door except the mantrap is wide enough for racks; a **roll-up door** is for the loading dock and the warehouse. Click a door to swap it on the spot, for example for a badge door.
+4. **Furnish** the room (Interior, Power, Cooling, Network). Equipment that belongs in a specific room can only stand there: a UPS only in a UPS room, a core router only in the meet-me room.
+5. Click the room for the **inspector**: what it does, what it holds and a **checklist** of what it still needs.
+6. The **bulldozer** asks what to remove: everything, the room type only, walls, doors or the interior. **Remove room type** wipes the paint but leaves walls, doors and equipment standing.
+7. Not sure what a room is for? The **?** button at the bottom of the left rail opens the in-game **help**: every room with what it does, when you need it and what has to go inside, plus pages on redundancy, power, cooling and network. The tooltip of each room in the build bar and the **More in the help** button in the inspector lead there too.
+
+{% include shot.html src="rooms-paint" caption="Rooms by walls and paint: a datacenter split by a solid wall and a glass wall into a data hall, a UPS room and a meet-me room. A battery room is being painted into a corner of the UPS room." %}
 
 Rooms connect through **corridors**. Keep a corridor running from the loading dock to every hall and technical room, so fitters can wheel equipment in.
 
@@ -19,16 +25,32 @@ Rooms connect through **corridors**. Keep a corridor running from the loading do
 
 ### Data hall
 **What it does:** holds the racks you rent out. This is where the money is made.<br>
-**Put inside:** racks in rows, **CRAH units** for cooling, **PDUs** (or a busbar upgrade) for power, a **spine switch** for the network. Optional: crash carts, camera domes.<br>
+**Put inside:** racks in rows, **CRAH units** for cooling, **PDUs** (or a busbar upgrade) for power, **edge switches** for the network. Optional: crash carts, camera domes.<br>
 **Needs:** a double door, a free aisle in front of and behind every rack, power from the chain, enough cooling, and a network path.<br>
-**Options in the inspector:** zone (full racks, colocation per U, cages, private hall or own cloud), which customer types the hall takes, containment upgrade (hot/cold aisles, cold corridor), busbar.
+**In the inspector:** the **data hall card** (see below), containment upgrade (hot/cold aisles, cold corridor), busbar and **Save as blueprint**. The zone (full racks, colocation per U, cages, private hall or own cloud) and the customer types a hall takes are set under **Company › Contracts**.
 
 {% include shot.html src="hall" caption="A data hall with rows of racks under orange fiber trays, CRAH units along the wall and the loading dock next door. The inspector on the right shows a rack that is live, running, online and for sale." %}
 
+#### Hall names, codes and the hall card
+
+Every data hall gets a fixed code (**DH-01**, **DH-02**, ...) on the floor and on a sign by the door, and you can give it a name and a colour band. A hall rented whole to one customer shows their logo on the wall.
+
+Click a hall for the **data hall card**. **Capacity** puts the need of all racks in the hall against what the hall gets: power per A and B side, network ports and cooling, each with its redundancy level. **Upgrades** lists what would help most, sorted by priority, with a button that starts the upgrade or puts the right tool in your hand.
+
+{% include shot.html src="hall-card" caption="The data hall card: power per side, network ports and cooling against the racks' needs, with the redundancy of each system." %}
+
+#### Blueprints: design a hall once, copy it
+
+Happy with a hall? Click it and choose **Save as blueprint**. A blueprint keeps the floor, the walls (glass too), the doors, every rack with its direction, PDUs with their A/B side, switches, CRAH units, containment and the busbar. Blueprints live in your profile, so they work in every game.
+
+The **Data halls** tray starts with your blueprints. With one in hand a see-through copy shows where the hall goes, what it costs and what is inside; <kbd>R</kbd> turns it, <kbd>M</kbd> mirrors it. One click puts the whole hall on the build list (one step for <kbd>Ctrl</kbd>+<kbd>Z</kbd>), and your staff build it.
+
+{% include shot.html src="blueprint-placed" caption="A blueprint being placed: a see-through copy of a finished hall, with its racks, price and size, turned to fit the new building." %}
+
 ### Meet-me room (MMR)
 **What it does:** the network heart of the building. Carriers, the internet exchange and peers connect here; customers order cross-connects to them.<br>
-**Put inside:** **ODFs** (patch frames, 48 ports each) and **core routers** (32 ports, 400 Gbit/s).<br>
-**Needs:** a fiber pit outside. Tip: a badge door, because certificates and security-minded customers look at it.
+**Put inside:** **ODFs** (patch frames, 48 ports each), **core routers** (32 ports, 400 Gbit/s) and a **distribution switch**.<br>
+**Needs:** a cable entry outside with a main duct to this building. Tip: a badge door, because certificates and security-minded customers look at it.
 
 ### Transformer room
 **What it does:** steps down medium voltage from the grid. Needed once you upgrade the grid connection beyond the compact 2 MVA station.<br>
@@ -86,7 +108,8 @@ Rooms connect through **corridors**. Keep a corridor running from the loading do
 | Double | 2 | Halls; racks fit through |
 | Fire | 1 | Between hall and UPS or battery room |
 | Badge | 1 | Halls, MMR, customer areas; counts for the security level |
+| Badge double | 2 | Secure halls that racks still have to fit through |
 | Roll-up | 3 | Loading dock and warehouse; racks and trucks |
 | Mantrap | 1 | Entrance to the secure area, after research |
 
-Doors are closed and open by themselves when someone walks up to them.
+Doors are closed and open by themselves when someone walks up to them. When you walk around in first person, a badge door stays shut until you hold up your pass with <kbd>E</kbd>: the reader beeps and its light turns from red to green.

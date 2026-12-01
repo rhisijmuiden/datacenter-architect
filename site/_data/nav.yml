@@ -4,6 +4,7 @@ groups:
     nl: Start
     items:
       - { page: index, en: Home, nl: Home, icon: home }
+      - { page: features, en: Everything in the game, nl: Alles in de game, icon: star }
       - { page: getting-started, en: Your first datacenter, nl: Je eerste datacenter, icon: flag }
       - { page: design, en: How the game thinks, nl: Hoe de game denkt, icon: compass }
   - en: Build

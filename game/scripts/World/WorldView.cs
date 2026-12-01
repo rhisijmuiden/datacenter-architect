@@ -433,9 +433,11 @@ public partial class WorldView : Node3D
     /// </summary>
     void RoomLights(Node3D root, Room r, float y)
     {
+        // only under a ceiling: in the cut-away overview the fittings would float as dark plates above the low walls
+        if (!_fullWalls) return;
         var xf = new List<Transform3D>();
         var hall = r.Type == RoomType.DataHall;
-        var hang = _fullWalls ? (hall ? 3.05f : FloorH - 0.135f) : 2.9f;
+        var hang = hall ? 3.05f : FloorH - 0.135f;
         if (hall)
         {
             for (var z = r.Z + 1; z < r.Z + r.D - 1; z += 3)
@@ -497,6 +499,9 @@ public partial class WorldView : Node3D
     void RebuildLayout()
     {
         foreach (var c in _layout.GetChildren()) c.QueueFree();
+        // a badge stays valid when the view rebuilds (walking into a building switches to full walls)
+        _grantedDoors.Clear();
+        foreach (var dl in _doorLeaves) if (dl.Door != null && dl.Granted > 0) _grantedDoors[dl.Door.Id] = dl.Granted;
         _doorLeaves.Clear();
         _fixtures.Clear();
         PlaceGrid();
@@ -896,7 +901,7 @@ public partial class WorldView : Node3D
             var perimeter = GameState.Perimeter(b.X, b.Z, b.W, b.D).ToHashSet();
             foreach (var d in doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))))
                 DoorModel(root, d, Base(f), h, _doorLeaves, d.Edges().Any(perimeter.Contains) ? 0.25f : 0.14f,
-                    cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null, cut && _fullWalls);
+                    cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null, cut && _fullWalls, _grantedDoors);
             if (cut && _fullWalls) ExitSigns(root, doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))), Base(f), h);
             if (!cut) FacadeDetail(root, b, f);
             if (cut)
@@ -1005,6 +1010,7 @@ public partial class WorldView : Node3D
         public bool LedOk;
     }
     readonly List<DoorLeaf> _doorLeaves = new();
+    readonly Dictionary<int, float> _grantedDoors = new();
 
     /// <summary>Draw a door, closed. With <paramref name="leaves"/> its moving parts are registered so it opens for people passing.</summary>
     public static void DoorModel(Node3D root, Door d, float y, float wallH) => DoorModel(root, d, y, wallH, null);
@@ -1016,7 +1022,7 @@ public partial class WorldView : Node3D
     /// secure doors get a badge reader on both sides of the wall. <paramref name="depth"/> is the wall thickness the frame wraps,
     /// <paramref name="wallMat"/> paints the wall piece above a door the same as the wall, <paramref name="walk"/> drops the amber
     /// plan-view marker for a steel threshold in first person.</summary>
-    static void DoorModel(Node3D root, Door d, float y, float wallH, List<DoorLeaf> leaves, float depth = 0.25f, Material wallMat = null, bool walk = false)
+    static void DoorModel(Node3D root, Door d, float y, float wallH, List<DoorLeaf> leaves, float depth = 0.25f, Material wallMat = null, bool walk = false, Dictionary<int, float> granted = null)
     {
         var reg = leaves == null ? null : new DoorLeaf { Floor = d.Floor, Roll = d.Type == DoorType.RollUp, Secure = Catalog.Doors[d.Type].Secure };
         var def = Catalog.Doors[d.Type];
@@ -1026,6 +1032,7 @@ public partial class WorldView : Node3D
         root.AddChild(n);
         var h = Math.Min(2.3f, wallH);
         if (reg != null) { reg.At = center; reg.Height = h; reg.Dir = d.Dir; reg.Door = d; leaves.Add(reg); }
+        if (reg != null && granted != null && granted.TryGetValue(d.Id, out var g)) reg.Granted = g;
         var leaf = d.Type switch
         {
             DoorType.Fire => new Color("#b8372b"),
@@ -1091,8 +1098,12 @@ public partial class WorldView : Node3D
                 Box(hinge, new Vector3(mid, 0.13f, fz), new Vector3(leafW - 0.06f, 0.2f, 0.004f), Brushed, 0.4f, 0.45f);
                 // vision panel: dark glass in a steel bead, offset to the handle side
                 var vx = s * leafW * 0.62f;
-                Box(hinge, new Vector3(vx, 1.45f, fz), new Vector3(0.2f, 0.7f, 0.006f), frame, 0.4f, 0.6f);
-                Box(hinge, new Vector3(vx, 1.45f, fz + face * 0.002f), new Vector3(0.15f, 0.65f, 0.006f), GlassDark, 0.05f, 0.15f);
+                // (only on a full-height door: in the cut-away overview it would poke out above the low wall)
+                if (leafH > 1.9f)
+                {
+                    Box(hinge, new Vector3(vx, 1.45f, fz), new Vector3(0.2f, 0.7f, 0.006f), frame, 0.4f, 0.6f);
+                    Box(hinge, new Vector3(vx, 1.45f, fz + face * 0.002f), new Vector3(0.15f, 0.65f, 0.006f), GlassDark, 0.05f, 0.15f);
+                }
                 // lever handle on a round rose
                 var lx = s * (leafW - 0.08f);
                 var rose = Cyl(hinge, new Vector3(lx, 1.02f, fz + face * 0.008f), 0.028f, 0.014f, Brushed);
@@ -1103,7 +1114,7 @@ public partial class WorldView : Node3D
             }
             // hinges and an overhead closer
             foreach (var hy in new[] { 0.25f, 1.1f, leafH - 0.2f }) Box(hinge, new Vector3(s * 0.006f, hy, 0.026f), new Vector3(0.018f, 0.1f, 0.012f), frame, 0.4f, 0.7f);
-            Box(hinge, new Vector3(s * 0.22f, leafH - 0.08f, -0.05f), new Vector3(0.3f, 0.06f, 0.055f), new Color("#8d949a"), 0.4f, 0.7f);
+            if (leafH > 1.9f) Box(hinge, new Vector3(s * 0.22f, leafH - 0.08f, -0.05f), new Vector3(0.3f, 0.06f, 0.055f), new Color("#8d949a"), 0.4f, 0.7f);
         }
         if (d.Type is DoorType.Badge or DoorType.BadgeDouble or DoorType.Mantrap)
             foreach (var face in new[] { -1f, 1f })
@@ -1506,7 +1517,9 @@ public partial class WorldView : Node3D
     {
         if (_sim == null) return;
         _animTick++;
-        _camPos = GetViewport()?.GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
+        var cam = GetViewport()?.GetCamera3D();
+        _camPos = cam?.GlobalPosition ?? Vector3.Zero;
+        CrowdFrame();
         var alive = new HashSet<int>();
         var t = (float)Time.GetTicksMsec() / 1000f;
         foreach (var a in _sim.Agents)
@@ -1522,10 +1535,12 @@ public partial class WorldView : Node3D
             n.Visible = AgentVisible(a);
             var b = _state.BuildingAt((int)Math.Floor(a.X), (int)Math.Floor(a.Z));
             var y = a.Role == Role.Truck ? 0f : b != null && b.Stage != Stage.Foundation ? Base(a.Floor) : 0f;
-            var target = new Vector3((float)a.X, y, (float)a.Z);
-            n.Position = n.Position.DistanceTo(target) > 3 ? target : n.Position.Lerp(target, Mathf.Min(1, (float)delta * 12));
-            var yaw = (float)a.Heading;
-            n.Rotation = new Vector3(0, Mathf.LerpAngle(n.Rotation.Y, yaw, Mathf.Min(1, (float)delta * 10)), 0);
+            if (a.Role == Role.Truck || a.Car)
+            {
+                var target = new Vector3((float)a.X, y, (float)a.Z);
+                n.Position = n.Position.DistanceTo(target) > 3 ? target : n.Position.Lerp(target, Mathf.Min(1, (float)delta * 12));
+                n.Rotation = new Vector3(0, Mathf.LerpAngle(n.Rotation.Y, (float)a.Heading, Mathf.Min(1, (float)delta * 10)), 0);
+            }
             // a commuter driving in or off is drawn as their car
             if (a.Car || _carNodes.ContainsKey(a.Id)) DriveCar(a, n, delta);
             if (a.Car) { n.Visible = false; continue; }
@@ -1558,16 +1573,13 @@ public partial class WorldView : Node3D
                 : reel && !a.Working ? PersonPose.Reel
                 : a.Moving ? PersonPose.Walk : PersonPose.Idle;
             if (reel && a.Working) pose = PersonPose.Work;
-            // only figures on screen are animated; far away ones every other frame
-            if (n.Visible && (pose != PersonPose.Idle || _animTick % 3 == a.Id % 3))
-            {
-                var far = _camPos.DistanceSquaredTo(n.Position) > 90 * 90;
-                if (!far || (_animTick + a.Id) % 2 == 0) fig.Animate(far ? delta * 2 : delta, pose, a.Id);
-            }
+            if (!reel && !a.Ride) pose = StillPose(a, pose);
+            // smooth walking, avoidance, glances and the animation (levelled by distance, only on screen)
+            WalkPerson(a, fig, y, delta, pose, cam);
         }
         foreach (var id in _agentNodes.Keys.Where(id => !alive.Contains(id)).ToList())
         {
-            _agentNodes[id].QueueFree(); _agentNodes.Remove(id); _trails.Remove(id);
+            _agentNodes[id].QueueFree(); _agentNodes.Remove(id); _trails.Remove(id); _gaits.Remove(id);
         }
         foreach (var id in _carNodes.Keys.Where(id => !alive.Contains(id)).ToList()) { _carNodes[id].QueueFree(); _carNodes.Remove(id); }
         SyncParked();
