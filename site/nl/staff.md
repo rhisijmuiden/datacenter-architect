@@ -42,7 +42,7 @@ Personeel let op salaris, een **kantine** (beter met een kantinemedewerker), een
 
 ## Slijtage, storingen en reparaties
 
-- Racks, CRAH-units, koelmachines, koeltorens, generatoren, UPS'en, accu's, PDU's, transformatoren, schakelkasten, routers, spines, ODF's en glasvezelputten **slijten** elke dag een beetje. Nieuwe apparatuur gaat niet stuk; vanaf ongeveer 5% slijtage stijgt de kans snel.
+- Racks, CRAH-units, koelmachines, koeltorens, generatoren, UPS'en, accu's, PDU's, transformatoren, schakelkasten, routers, switches, ODF's en kabelinvoeren **slijten** elke dag een beetje. Nieuwe apparatuur gaat niet stuk; vanaf ongeveer 5% slijtage stijgt de kans snel.
 - Technici houden alles op orde. Zonder **schoonmakers** (één per twee zalen) slijt apparatuur in de zalen 40% sneller.
 - Een **kapot** onderdeel werkt meteen niet meer, en de stroomketen, koeling of het netwerk merkt het. Zonder NOC-operator in dienst merkt iemand het na twee uur. Een vrije technicus in dienst loopt erheen en repareert het; je ziet het werk gebeuren.
 - Niemand voor de klus? Na 12 uur komt een **externe monteur** (met oranje helm, tegen betaling). Je kunt er ook meteen een bellen.
@@ -59,7 +59,7 @@ Met **willekeurige gebeurtenissen** aan (instelling bij een nieuw spel):
 |---|---|---|
 | Stroomstoring in de stad | 2 tot 8 uur zonder net | Generatoren achter een schakelkast, diesel, een monteur generatoren |
 | Hittegolf | 20% minder warmteafvoer, koeling slijt sneller | Reservecapaciteit koeling |
-| Kabelbreuk | Een graafmachine trekt een glasvezelroute kapot | Twee glasvezelputten op verschillende straatputten |
+| Kabelbreuk | Een graafmachine trekt een glasvezelroute kapot | Twee kabelinvoeren waarvan de ducts niets delen |
 | Brandalarm | Zonder brandveiligheidsmedewerker gaat het gas af: hal 4 uur plat, € 35.000 | Een brandveiligheidsmedewerker |
 | Faillissement klant | Een klant verdwijnt | Spreiding over veel klanten |
 | Persbezoek | Reputatie +2 of −1 | Een net, goed draaiend terrein |

@@ -59,7 +59,7 @@ De **zwakste schakel beslist**. Een hal vol racks met te weinig stroom, koeling 
 |---|---|---|
 | <span style="color:var(--power)">■</span> Amber | Stroom | Stroomweergave, stroomkabels, strepen op generatoren, de stroombalk |
 | <span style="color:var(--cooling)">■</span> Cyaan | Koeling | Koelweergave, CRAH-units, de koelbalk, bezoekersbadges |
-| <span style="color:var(--fiber)">■</span> Oranje | Glasvezel en netwerk | Netwerkweergave, glasvezelputten, fibergoten, de netwerkbalk |
+| <span style="color:var(--fiber)">■</span> Oranje | Glasvezel en netwerk | Netwerkweergave, kabelinvoeren en ducts, fibergoten, de netwerkbalk |
 | <span style="color:var(--ok)">■</span> Groen | Gezond | OK-status, het saldo |
 | <span style="color:var(--critical)">■</span> Rood | Probleem | Overbelasting, storingen, dingen die niet geplaatst kunnen worden |
 
