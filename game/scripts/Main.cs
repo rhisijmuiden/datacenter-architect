@@ -1720,6 +1720,12 @@ public partial class Main : Node3D
                 lines.Add(Loc.T("inspect_lab", _state.LabBenches, _state.CountOf(StaffRole.Researcher)));
                 actions.Add((Loc.T("rp_tab_research"), () => OpenReputation(ReputationPanel.TabResearch), true));
             }
+            if (r.Type == RoomType.Reception && _sim != null)
+            {
+                var spots = _sim.CheckInSpots(r);
+                lines.Add(Loc.T("inspect_lobby", spots.Count(p => p.desk), _state.In(r, ObjKind.CheckInKiosk).Count(), _state.In(r, ObjKind.SpeedGate).Count(),
+                    _sim.Agents.Count(a => a.Role == Role.Visitor && a.Phase is 4 or 5)));
+            }
             if (r.Type is RoomType.Security or RoomType.Reception)
                 actions.Add((Loc.T("rp_tab_security"), () => OpenReputation(ReputationPanel.TabSecurity), true));
             if (r.Type is RoomType.MeetMe or RoomType.Noc)
@@ -1878,6 +1884,36 @@ public partial class Main : Node3D
             StartGame(Demo.Office(), false);
             SetView(0, false);
             _speed = 0;
+        }
+        else if (args.Contains("--lobby-demo"))
+        {
+            // the lobby at the main entrance: counter facing the doors, logo wall, kiosk, waiting corner, speed gates and a guard
+            // podium in front of the door to the corridor; receptionists at their posts, visitors checking in, one passing a gate
+            var g = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+            g.AddBuilding(BuildingKind.Office, 4, 4, 22, 14, 1);
+            g.AddRoom(RoomType.Office, 4, 4, 11, 4, 0); g.AddRoom(RoomType.Meeting, 15, 4, 11, 4, 0);
+            g.AddRoom(RoomType.Corridor, 4, 8, 22, 2, 0);
+            g.AddRoom(RoomType.Lounge, 18, 10, 8, 8, 0);
+            g.AddDoor(DoorType.Single, 8, 8, 1, 0); g.AddDoor(DoorType.Single, 19, 8, 1, 0); g.AddDoor(DoorType.Single, 21, 10, 1, 0);
+            g.AddRoom(RoomType.Reception, 4, 10, 14, 8, 0);
+            g.AddDoor(DoorType.BadgeDouble, 12, 10, 1, 0);
+            g.AddDoor(DoorType.Double, 8, 18, 1, 0);
+            g.PaintSurface(8, 18, 2, 6, Surface.Footpath, out _);
+            StartGame(g, false);
+            SetView(0, false);
+            _speed = 0;
+            var id = 991000;
+            foreach (var (pt, i) in _sim.Posts(StaffRole.Receptionist).Select((p, i) => (p, i)))
+                _sim.Agents.Add(new Agent { Id = id++, Role = Role.Staff, Staff = StaffRole.Receptionist, EmpId = 9100 + i, X = pt.x + 0.5, Z = pt.z + 0.5, Floor = pt.f, Heading = pt.heading, Phase = 2, AtPost = true });
+            foreach (var pt in _sim.Posts(StaffRole.Guard).Take(1))
+                _sim.Agents.Add(new Agent { Id = id++, Role = Role.Staff, Staff = StaffRole.Guard, EmpId = 9200, X = pt.x + 0.5, Z = pt.z + 0.5, Floor = pt.f, Heading = pt.heading, Phase = 2, AtPost = true });
+            var lobby = g.Lobbies.First();
+            foreach (var sp in _sim.CheckInSpots(lobby).Where(s => s.desk).Take(2))
+                _sim.Agents.Add(new Agent { Id = id++, Role = Role.Visitor, X = sp.x + 0.5, Z = sp.z + 0.5, Heading = sp.heading, Phase = 5, Timer = 1 });
+            if (g.In(lobby, ObjKind.SpeedGate).FirstOrDefault() is { } gate)
+                _sim.Agents.Add(new Agent { Id = id++, Role = Role.Staff, Staff = StaffRole.Support, EmpId = 9300, X = gate.X + 0.5, Z = gate.Z + 0.6, Heading = Math.PI });
+            _cam.SetView(0.35f, 1.0f, 24, new Vector3(13, 0, 12));
+            if (args.Contains("--close")) _cam.SetView(0.55f, 0.72f, 12, new Vector3(11, 0, 13.5f));
         }
         else if (args.Contains("--office-demo"))
         {

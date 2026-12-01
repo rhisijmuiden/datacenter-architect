@@ -30,6 +30,12 @@ public partial class Simulation
             var (w, d) = GameState.Footprint(o);
             list.Add((c.x, c.z, o.Floor, Math.Atan2(o.X + w / 2.0 - (c.x + 0.5), o.Z + d / 2.0 - (c.z + 0.5))));
         }
+        void AddAt(PlacedObject o, (int x, int z) c)
+        {
+            if (!Nav.Walkable(c.x, c.z, o.Floor) || !taken.Add((c.x, c.z, o.Floor))) return;
+            var (w, d) = GameState.Footprint(o);
+            list.Add((c.x, c.z, o.Floor, Math.Atan2(o.X + w / 2.0 - (c.x + 0.5), o.Z + d / 2.0 - (c.z + 0.5))));
+        }
         IEnumerable<PlacedObject> In(RoomType t, params ObjKind[] kinds) =>
             S.Objects.Where(o => kinds.Contains(o.Kind) && o.Status == ObjStatus.Live && S.RoomAt(o.X, o.Z, o.Floor) is { } room && room.Type == t && RoomReady(room)).OrderBy(o => o.Id);
         switch (r)
@@ -37,9 +43,11 @@ public partial class Simulation
             case StaffRole.Guard:
                 foreach (var o in In(RoomType.Security, ObjKind.Desk)) Add(o, true);
                 foreach (var o in In(RoomType.Security, ObjKind.SecurityWall)) Add(o, false);
+                // the podium by the speed gates in the lobby: the guard stands behind it, facing the gates
+                foreach (var o in In(RoomType.Reception, ObjKind.GuardPodium)) AddAt(o, (o.X + GameState.FrontDir(o.Rot).dx, o.Z + GameState.FrontDir(o.Rot).dz));
                 foreach (var o in S.Objects.Where(o => o.Kind == ObjKind.GuardBooth && o.Status == ObjStatus.Live).OrderBy(o => o.Id)) Add(o, false);
                 break;
-            case StaffRole.Receptionist: foreach (var o in In(RoomType.Reception, ObjKind.Desk)) Add(o, true); break;
+            case StaffRole.Receptionist: foreach (var o in In(RoomType.Reception, ObjKind.ReceptionDesk, ObjKind.Desk)) Add(o, true); break;
             case StaffRole.Noc: foreach (var o in In(RoomType.Noc, ObjKind.Desk)) Add(o, true); break;
             case StaffRole.SocAnalyst: foreach (var o in In(RoomType.Soc, ObjKind.SocDesk, ObjKind.Desk)) Add(o, true); break;
             case StaffRole.Researcher: foreach (var o in In(RoomType.Lab, ObjKind.LabBench)) Add(o, false); break;

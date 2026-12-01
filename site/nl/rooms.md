@@ -88,7 +88,7 @@ De lade **Datazalen** begint met je blauwdrukken. Met een blauwdruk in de hand t
 | Vergaderruimte | Overleg | Vergadertafel, stoelen | Vanaf 6 mensen in het bedrijf |
 | Personeelskantine | Tevredenheid van personeel | Koffieautomaat, frisdrankautomaat, magnetron, tafels | Vanaf 10 mensen; een kantinemedewerker maakt hem beter |
 | Klantruimte | Klanten op bezoek wachten en werken hier | Banken, terminals, frisdrankautomaat, koffie | Vanaf 25 mensen; klanten waarderen het |
-| Receptie | Ontvangt klanten en bezoekers | Glazen loge of balie | Altijd één; hier werkt de receptionist |
+| Lobby | Ontvangt klanten en bezoekers bij een hoofdingang; zij melden zich aan voordat ze naar hun rack lopen | Een hoofdingang (buitendeur) op de begane grond; richt zichzelf in met balie, logowand, toegangspoortjes, beveiligerspost, inchecktablet en zitjes | Eén per ingang; kan in het kantoor en in het datacentergebouw. Poortjes geven toegangsbeveiliging, logowand en tablet geven reputatie |
 | Beveiligingsruimte | Beveiligers bewaken het terrein | Videowall beveiliging, glazen loge | Voor beveiligers (of een portiersloge bij de poort) en een hoger beveiligingsniveau |
 | NOC | Network operations centre: bewaakt stroom, koeling en netwerk 24/7 | NOC-videowall, bureaus | Voor NOC-operators; meer verkeer via de IX en peering, goedkopere burst |
 | SOC | Security operations centre tegen cyberaanvallen | SOC-bureaus | Voor SOC-analisten en de 24/7 SOC |
