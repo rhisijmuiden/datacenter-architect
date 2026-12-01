@@ -223,7 +223,7 @@ public partial class OptionsDialog : Modal
     {
         Section("opt_section_quality");
         var presets = new HBoxContainer(); presets.AddThemeConstantOverride("separation", 8);
-        foreach (var (key, level) in new[] { ("opt_preset_low", 0), ("opt_preset_medium", 1), ("opt_preset_high", 2) })
+        foreach (var (key, level) in new[] { ("opt_preset_low", 0), ("opt_preset_medium", 1), ("opt_preset_high", 2), ("opt_preset_ultra", 3) })
         {
             var lv = level;
             var b = Ui.Secondary(key, () => { ApplyPreset(S, lv); SaveOther(); Rebuild(); });
@@ -239,7 +239,16 @@ public partial class OptionsDialog : Modal
         Row("opt_fog", Toggle(S.Fog, on => { S.Fog = on; SaveOther(); }), "opt_fog_help");
         int[] aa = { 0, 2, 4, 8 };
         Row("opt_msaa", Choice(new[] { Loc.T("opt_off"), "2×", "4×", "8×" }, Math.Max(0, Array.IndexOf(aa, S.Msaa)), i => { S.Msaa = aa[i]; SaveOther(); }), "opt_msaa_help");
+        Row("opt_smoothing", Choice(new[] { Loc.T("opt_off"), "FXAA", "TAA", "FSR 2" }, S.Smoothing, i => { S.Smoothing = i; SaveOther(); }), "opt_smoothing_help");
+        Row("opt_upscale", Choice(new[] { Loc.T("opt_upscale_native"), Loc.T("opt_upscale_quality"), Loc.T("opt_upscale_balanced"), Loc.T("opt_upscale_performance") }, S.Upscale,
+            i => { S.Upscale = i; SaveOther(); }), "opt_upscale_help");
+        Row("opt_sharpness", Slider(0, 100, 5, S.Sharpness, Pct, null, v => { S.Sharpness = (int)v; SaveOther(); }), "opt_sharpness_help");
         Row("opt_lighting", Choice(new[] { Loc.T("opt_light_standard"), Loc.T("opt_light_high"), Loc.T("opt_light_ultra") }, S.Lighting, i => { S.Lighting = i; SaveOther(); }), "opt_lighting_help");
+        Row("opt_shadow_quality", Choice(new[] { Loc.T("opt_q_low"), Loc.T("opt_q_medium"), Loc.T("opt_q_high"), Loc.T("opt_light_ultra") }, S.ShadowQuality, i => { S.ShadowQuality = i; SaveOther(); }), "opt_shadow_quality_help");
+        Row("opt_reflections", Toggle(S.Reflections, on => { S.Reflections = on; SaveOther(); }), "opt_reflections_help");
+        Row("opt_volumetric", Toggle(S.VolumetricFog, on => { S.VolumetricFog = on; SaveOther(); }), "opt_volumetric_help");
+        Row("opt_detail", Choice(new[] { Loc.T("opt_q_low"), Loc.T("opt_q_normal"), Loc.T("opt_light_ultra") }, S.Detail, i => { S.Detail = i; SaveOther(); }), "opt_detail_help");
+        Row("opt_eye", Toggle(S.EyeAdaptation, on => { S.EyeAdaptation = on; SaveOther(); }), "opt_eye_help");
         Row("opt_grass", Toggle(S.Grass, on => { S.Grass = on; SaveOther(); }), "opt_grass_help");
 
         Section("opt_section_effects");
@@ -253,15 +262,24 @@ public partial class OptionsDialog : Modal
         Row("opt_seasons", Toggle(S.Seasons, on => { S.Seasons = on; SaveOther(); }), "opt_seasons_help");
     }
 
-    /// <summary>0 = performance, 1 = balanced, 2 = quality.</summary>
+    /// <summary>0 = performance, 1 = balanced, 2 = quality, 3 = ultra (for strong graphics cards).</summary>
     public static void ApplyPreset(AppSettings s, int level)
     {
         s.Shadows = level >= 1;
         s.AmbientOcclusion = level >= 2;
         s.Fog = level >= 1;
         s.Msaa = level switch { 0 => 0, 1 => 2, _ => 4 };
-        s.Lighting = level;
+        s.Lighting = Math.Min(level, 2);
         s.Grass = level >= 1;
+        s.ShadowQuality = level;
+        s.Reflections = level >= 1;
+        s.VolumetricFog = level >= 3;
+        s.Detail = level switch { 0 => 0, 3 => 2, _ => 1 };
+        // edge smoothing: FXAA where there is no MSAA, FSR 2 at full size on Ultra (also cleans up thin cables and fences)
+        s.Smoothing = level switch { 0 => 1, 3 => 3, _ => 0 };
+        if (level == 3) s.Msaa = 0;
+        s.Upscale = 0;
+        s.EyeAdaptation = level >= 1;
     }
 
     void AudioTab()

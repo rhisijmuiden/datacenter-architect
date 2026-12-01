@@ -263,6 +263,7 @@ public static partial class TestRunner
             MasterVolume = 55, AmbienceVolume = 10, InterfaceVolume = 0, AmbienceSound = false, ClickSounds = false, NotificationSounds = false, MuteInBackground = false,
             Language = "nl", AutosaveMinutes = 15,
             DayNight = false, Weather = false, Seasons = false, MouseSensitivity = 150, InvertMouse = true,
+            Smoothing = 2, Upscale = 1, Sharpness = 80, EyeAdaptation = false,
         };
         a.Save(path);
         var b = AppSettings.Load(path);
@@ -272,6 +273,7 @@ public static partial class TestRunner
         Check(b.MasterVolume == 55 && b.AmbienceVolume == 10 && b.InterfaceVolume == 0 && !b.AmbienceSound && !b.ClickSounds && !b.NotificationSounds && !b.MuteInBackground, "audio round-trip");
         Check(b.Language == "nl" && b.AutosaveMinutes == 15, "general settings round-trip");
         Check(!b.DayNight && !b.Weather && !b.Seasons && b.MouseSensitivity == 150 && b.InvertMouse, "day/night, weather and walking settings round-trip");
+        Check(b.Smoothing == 2 && b.Upscale == 1 && b.Sharpness == 80 && !b.EyeAdaptation, "smoothing, upscaling and eye adaptation round-trip");
 
         // broken values fall back to something safe
         var cfg = new ConfigFile();
@@ -318,6 +320,18 @@ public static partial class TestRunner
         Check(!p.Shadows && !p.AmbientOcclusion && p.Msaa == 0, "performance preset");
         UI.OptionsDialog.ApplyPreset(p, 2);
         Check(p.Shadows && p.AmbientOcclusion && p.Fog && p.Msaa == 4, "quality preset");
+        UI.OptionsDialog.ApplyPreset(p, 3);
+        var ru = DisplaySettings.RenderFor(p, 1f);
+        Check(p.Smoothing == 3 && ru.Mode == Viewport.Scaling3DModeEnum.Fsr2 && Mathf.IsEqualApprox(ru.Scale, 1f) && ru.Msaa == Viewport.Msaa.Disabled && !ru.Taa && !ru.Fxaa, "ultra preset: FSR 2 at native size, no MSAA");
+        UI.OptionsDialog.ApplyPreset(p, 0);
+        var rl = DisplaySettings.RenderFor(p, 1f);
+        Check(rl.Fxaa && rl.Mode == Viewport.Scaling3DModeEnum.Bilinear && rl.Msaa == Viewport.Msaa.Disabled, "performance preset: FXAA only");
+        var up = new AppSettings { Upscale = 3, Msaa = 4 };
+        var ro = DisplaySettings.RenderFor(up, 0.5f);
+        Check(ro.Mode == Viewport.Scaling3DModeEnum.Fsr2 && Mathf.IsEqualApprox(ro.Scale, 0.25f) && ro.Msaa == Viewport.Msaa.Disabled, "FSR 2 performance on top of a lower resolution");
+        var lowres = DisplaySettings.RenderFor(new AppSettings(), 0.5f);
+        Check(lowres.Mode == Viewport.Scaling3DModeEnum.Fsr && Mathf.IsEqualApprox(lowres.Scale, 0.5f) && lowres.Msaa == Viewport.Msaa.Msaa2X, "lower resolution in fullscreen keeps FSR 1 and MSAA");
+        Check(DisplaySettings.RenderFor(new AppSettings { Sharpness = 100 }, 1).FsrSharpness < 0.01f && DisplaySettings.RenderFor(new AppSettings { Sharpness = 0 }, 1).FsrSharpness > 1.9f, "sharpness maps to FSR stops");
 
         // the generated interface sounds are real audio
         var tone = World.UiSounds.Tone(new[] { 880f, 1320f }, 0.3f, 0.2f);

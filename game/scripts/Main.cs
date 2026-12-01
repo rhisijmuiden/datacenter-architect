@@ -68,6 +68,8 @@ public partial class Main : Node3D
         _cam = new CameraRig(); AddChild(_cam);
         _fp = new FirstPerson { Name = "Walker" }; AddChild(_fp);
         _fp.Exit = StopWalk; _fp.Moved = WalkView;
+        _fp.Shut = (cx, cz, tx, tz, f) => _world.DoorShut(cx, cz, tx, tz, f);
+        _fp.BadgeIn = () => _world.Badge(_fp.Feet, _fp.Floor);
         _sound = new Ambience(); AddChild(_sound);
         _music = new Music(); AddChild(_music);
         AddChild(new LogoArt());
@@ -542,6 +544,7 @@ public partial class Main : Node3D
         _world.WeatherCenter = _walking ? _fp.Feet : _cam.TargetPoint;
         _world.WeatherRadius = _walking ? 24 : _cam.Distance * 0.75f;
         _world.Sync(delta);
+        if (_walking && _walkHint?.GetMeta("badge").AsGodotObject() is Control bh) bh.Visible = _world.CanBadge(_fp.Feet, _fp.Floor);
         _swWorld.Stop();
         _benchSample?.Add(delta, Bench.Ms(_swSim), Bench.Ms(_swWorld));
         UpdateSound(delta);
@@ -649,6 +652,7 @@ public partial class Main : Node3D
         _fp.Bounds = _cam.Bounds;
         var floor = _world.Roofs ? 0 : _world.ViewFloor;
         _fp.Begin(_state, _sim.Nav, _cam.TargetPoint, floor, _cam.Yaw);
+        _world.Walker = _fp;
         _cam.InputEnabled = false;
         _hud.Visible = false;
         _walkHint = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -663,6 +667,15 @@ public partial class Main : Node3D
         dot.OffsetLeft = dot.OffsetTop = -2; dot.OffsetRight = dot.OffsetBottom = 2;
         _walkHint.SetMeta("dot", dot);
         _ui.AddChild(dot);
+        // "E  badge in" under the crosshair when standing at a closed door with a badge reader
+        var badge = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Name = "BadgeHint" };
+        badge.AnchorLeft = badge.AnchorRight = badge.AnchorTop = badge.AnchorBottom = 0.5f;
+        badge.OffsetTop = badge.OffsetBottom = 48;
+        badge.GrowHorizontal = Control.GrowDirection.Both;
+        var bt = Ui.Text(Loc.T("walk_badge"), 16, Brand.Ok); bt.AutoTranslateMode = Control.AutoTranslateModeEnum.Disabled; bt.AutowrapMode = TextServer.AutowrapMode.Off;
+        badge.AddChild(Ui.Pad(bt, 12, 5, 12, 5));
+        _walkHint.SetMeta("badge", badge);
+        _ui.AddChild(badge);
         WalkView();
     }
 
@@ -672,6 +685,7 @@ public partial class Main : Node3D
         if (!_walking) return;
         var inside = _fp.Inside != null || _fp.Floor != 0;
         _world.Indoor = inside;
+        _world.Walking = true;
         _world.FullWalls = inside;
         if (inside)
         {
@@ -728,7 +742,9 @@ public partial class Main : Node3D
         if (!_walking) return;
         _walking = false;
         _fp.End();
+        _world.Walker = null;
         _world.Indoor = false;
+        _world.Walking = false;
         _world.FullWalls = false;
         var p = _fp.Feet;
         _cam.SetView(_fp.Yaw, 0.85f, 24, new Vector3(p.X, 0, p.Z));
@@ -740,6 +756,7 @@ public partial class Main : Node3D
         if (_walkHint != null)
         {
             if (_walkHint.GetMeta("dot").AsGodotObject() is Node d) d.QueueFree();
+            if (_walkHint.GetMeta("badge").AsGodotObject() is Node bh) bh.QueueFree();
             _walkHint.QueueFree(); _walkHint = null;
         }
     }
@@ -1763,7 +1780,7 @@ public partial class Main : Node3D
         if (oi >= 0) System.IO.File.WriteAllText(args[oi + 1], json);
         GetTree().Quit();
     }
-    /// <summary>--screenshot path [--in-game] [--interior] [--new-game] [--info] [--options TAB] [--company TAB] [--category cat_x] [--nl] [--hours N] [--driveway] [--curves] [--curvetool] [--gate] [--barrier] [--duct-demo [--ghost|--inspect]] [--cam yaw,pitch,dist,x,z]</summary>
+    /// <summary>--screenshot path [--in-game] [--interior] [--new-game] [--info] [--options TAB] [--company TAB] [--category cat_x] [--nl] [--hours N] [--driveway] [--curves] [--curvetool] [--gate] [--barrier] [--duct-demo [--ghost|--inspect]] [--vapor-demo] [--preset 0-3] [--cam yaw,pitch,dist,x,z]</summary>
     async System.Threading.Tasks.Task Screenshot(string path, string[] args)
     {
         if (args.Contains("--nl")) Loc.SetLanguage("nl");
@@ -1848,6 +1865,12 @@ public partial class Main : Node3D
                 _sim.Agents.Add(new Agent { Id = 990001, Role = Role.Engineer, X = 13.5, Z = 9.2, Heading = 0 });
                 _sim.Agents.Add(new Agent { Id = 990002, Role = Role.Staff, X = 20.5, Z = 8.6, Heading = Math.PI });
                 _cam.SetView(0.45f, 0.62f, 13, new Vector3(16, 0, 9));
+            }
+            if (args.Contains("--badge-door"))
+            {
+                // first person: the office door gets a badge reader; with --badged the walker has just held up their pass
+                g.SwapDoor(g.Doors.First(d => d.X == 13 && d.Z == 9), DoorType.Badge);
+                _world.Invalidate();
             }
             if (args.Contains("--door-inspect"))
             {
@@ -2157,6 +2180,20 @@ public partial class Main : Node3D
         _world.SnapFrames = 100000;
         if (args.Contains("--migration")) MigrationDemo(args.Contains("--movers"));
         if (args.Contains("--cables")) CableDemo(args.Contains("--at-work"));
+        var pri = Array.IndexOf(args, "--preset");
+        if (pri >= 0 && pri + 1 < args.Length)
+        {
+            // graphics preset for this run only (0 performance .. 3 ultra); not saved
+            OptionsDialog.ApplyPreset(AppSettings.Instance, int.Parse(args[pri + 1]));
+            _world.ApplyEffects(AppSettings.Instance);
+        }
+        if (args.Contains("--vapor-demo") && _state != null)
+        {
+            // two cooling towers next to the chillers on the datacenter roof, running, so the vapour plumes show
+            foreach (var x in new[] { 24, 28 })
+                if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
+            _state.Touch();
+        }
         var wki = Array.IndexOf(args, "--walk");
         if (wki >= 0 && wki + 1 < args.Length)
         {
@@ -2165,6 +2202,7 @@ public partial class Main : Node3D
             _cam.SetView(v[3], 0.8f, 20, new Vector3(v[0], 0, v[1]));
             StartWalk();
             _fp.Yaw = v[3]; _fp.Pitch = v.Length > 4 ? v[4] : -0.1f;
+            if (args.Contains("--badged")) { _world.Sync(0); _world.Badge(_fp.Feet, _fp.Floor); }
         }
         if (args.Contains("--staff-demo"))
         {

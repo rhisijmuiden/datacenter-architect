@@ -23,7 +23,7 @@ De knoppen met de **zon** en de **wolk** rechtsboven zetten dag/nacht en weer op
 
 ## Zelf rondlopen
 
-Druk op <kbd>F</kbd> (of de wandelaarknop rechtsboven) om zelf door je datacenter te lopen. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> lopen, <kbd>Shift</kbd> rent, de muis kijkt rond, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> nemen de trap of een lift en <kbd>Esc</kbd> of <kbd>F</kbd> brengt je terug. Je loopt door deuren maar niet door muren, hekken of racks, en de servers klinken harder naarmate je dichterbij komt. Gewoon voor de lol.
+Druk op <kbd>F</kbd> (of de wandelaarknop rechtsboven) om zelf door je datacenter te lopen. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> lopen, <kbd>Shift</kbd> rent, de muis kijkt rond, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> nemen de trap of een lift en <kbd>Esc</kbd> of <kbd>F</kbd> brengt je terug. Deuren gaan open als je erop afloopt. Deuren met een badgelezer (datahallen, MMR, sluisdeuren) blijven dicht tot je op <kbd>E</kbd> drukt om je pasje bij de lezer te houden: hij piept, het lampje wordt groen en de deur gaat open. Je pasje werkt altijd. Door muren, hekken of racks loop je niet, en de servers klinken harder naarmate je dichterbij komt. Kom je uit het daglicht, dan moeten je ogen even wennen aan de hal (Opties › Graphics › Oogaanpassing).
 
 ## Fotomodus en timelapse
 
