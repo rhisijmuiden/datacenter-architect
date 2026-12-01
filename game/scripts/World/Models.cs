@@ -144,9 +144,7 @@ public static class Models
         switch (k)
         {
             case ObjKind.Rack:
-                Box(n, new Vector3(0, 1.05f, 0), new Vector3(0.985f, 2.1f, 0.95f), Brand.Rack, 0.5f, 0.4f);
-                Box(n, new Vector3(0, 1.05f, 0.476f), new Vector3(0.9f, 1.95f, 0.01f), new Color("#363c44"), 0.4f, 0.3f);
-                n.AddChild(ServerFill.Instance(3, true));
+                n.AddChild(RackRenderer.Single(3));
                 break;
             case ObjKind.FiberPit:
                 // hand hole with a concrete rim, an orange cover and a marker post
