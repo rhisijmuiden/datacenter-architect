@@ -21,6 +21,7 @@ public static class Weathering
         ["paint_green"] = 0.2f, ["steel"] = 0.2f, ["galvanised"] = 0.27f, ["dark_steel"] = 0.14f,
         ["rubber"] = 0.1f, ["coil"] = 0.2f, ["concrete"] = 0.2f, ["wood"] = 0.24f, ["hazard"] = 0.2f,
         ["accent_power"] = 0.14f, ["accent_cooling"] = 0.14f, ["red_paint"] = 0.17f, ["body"] = 0.14f,
+        ["frp"] = 0.26f, ["insulation"] = 0.16f, ["alu"] = 0.1f, ["pipe_blue"] = 0.14f, ["pipe_red"] = 0.14f,
     };
 
     public static bool Enabled = true;

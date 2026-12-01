@@ -285,6 +285,7 @@ public static class Models
         "led_status" => Leds.Status,
         "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
+        "aisle_glass" => World.WorldView.AisleGlass,
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };
 

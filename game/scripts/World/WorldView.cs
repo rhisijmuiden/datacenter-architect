@@ -1478,6 +1478,7 @@ public partial class WorldView : Node3D
             AddSmoke(n, o);
         }
         GenCables();
+        CoolPipes();
         _racks.Update(racks);
     }
 
@@ -1824,8 +1825,7 @@ public partial class WorldView : Node3D
                 && o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch), Base(r.Floor));
         }
         if (tiles.Count > 0) MultiMat(_objects, new QuadMesh { Size = new Vector2(0.6f, 0.6f), Orientation = PlaneMesh.OrientationEnum.Y }, tiles, HallLook.Grate);
-        Multi(_objects, new BoxMesh { Size = new Vector3(1f, 0.03f, 1f) }, glass, new Color(Brand.Cooling, 0.28f), false);
-        Multi(_objects, new BoxMesh { Size = new Vector3(0.96f, 2.1f, 0.04f) }, frames, new Color(Brand.Cooling, 0.3f), false);
+        AislePanels(glass, frames);
         DrawCabling(runs);
     }
 

@@ -2230,6 +2230,9 @@ public partial class Main : Node3D
                 if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
             _state.Touch();
         }
+        var cli0 = Array.IndexOf(args, "--clip");
+        if (args.Contains("--cooling-demo") && _state != null) CoolingDemo();
+        if (args.Contains("--no-ui") && cli0 < 0) _ui.Visible = false;
         var gdi = Array.IndexOf(args, "--genset-demo");
         if (gdi >= 0 && _state != null)
         {
