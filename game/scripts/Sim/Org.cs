@@ -257,8 +257,17 @@ public partial class GameState
         Objects.Any(o => o.Kind == ObjKind.Desk && o.Floor == r.Floor && r.Contains(o.X, o.Z)) &&
         Objects.Any(o => o.Kind == ObjKind.Chair && o.Floor == r.Floor && r.Contains(o.X, o.Z));
 
-    /// <summary>Executive rooms with at least a desk and a chair: one per director.</summary>
-    public int Offices => Rooms.Count(r => r.Type == RoomType.Executive && Furnished(r));
+    /// <summary>
+    /// Places for the board in furnished executive rooms (a desk and a chair). The first executive room is the CEO's own
+    /// office; in every other executive room each desk seats one board member, so the CFO, HR, sales and operations can
+    /// share one directors' room (Reinder, office model).
+    /// </summary>
+    public int Offices => ExecRooms.Select((r, i) => i == 0 ? 1 : DesksIn(r)).Sum();
+
+    /// <summary>Furnished executive rooms, the CEO's office first.</summary>
+    [JsonIgnore] public List<Room> ExecRooms => Rooms.Where(r => r.Type == RoomType.Executive && Furnished(r)).OrderBy(r => r.Id).ToList();
+
+    int DesksIn(Room r) => Objects.Count(o => o.Kind == ObjKind.Desk && o.Floor == r.Floor && r.Contains(o.X, o.Z));
     /// <summary>Board members (each in an own director's office) and the managers who work at a desk in an office room.</summary>
     [JsonIgnore] public int BoardCount => Execs.Count(x => Org.IsBoard(x.Role));
     [JsonIgnore] public int ManagerCount => Execs.Count - BoardCount;
@@ -272,7 +281,7 @@ public partial class GameState
         foreach (var req in Org.Execs[e].Requires)
             if (!Has(req)) return "msg_needs_exec";
         if (Org.IsBoard(e) && Offices <= BoardCount) return e == Exec.Ceo ? "msg_needs_ceo_office" : "msg_needs_office";
-        if (!Org.IsBoard(e) && ManagerCount + SalesReps >= Workplaces) return "msg_needs_manager_desk";
+        if (!Org.IsBoard(e) && ManagerCount + SalesReps + TeamCount >= Workplaces) return "msg_needs_manager_desk";
         if (!CanAfford(Org.Execs[e].HireFee)) return "msg_no_money";
         return null;
     }
@@ -301,6 +310,7 @@ public partial class GameState
         var why = CanDismiss(e);
         if (why != null) return why;
         Execs.RemoveAll(x => x.Role == e);
+        Teams?.Remove(e);
         if (e == Exec.Sales) SalesReps = 0;
         Touch(false);
         return null;
@@ -337,7 +347,7 @@ public partial class GameState
     public string CanAddRep(int delta)
     {
         if (!Has(Exec.Sales)) return "msg_needs_exec";
-        if (delta > 0 && SalesReps + ManagerCount + delta > Workplaces) return "msg_needs_workplace";
+        if (delta > 0 && SalesReps + ManagerCount + TeamCount + delta > Workplaces) return "msg_needs_workplace";
         if (SalesReps + delta < 0) return "msg_nothing_changed";
         return null;
     }
@@ -378,7 +388,7 @@ public partial class GameState
     /// <summary>The construction project manager: builders and fitters 15% faster (+10% per training), and fitters place equipment in parallel.</summary>
     [JsonIgnore] public double BuildSpeed => (Has(Exec.ProjectManager) && !Grandfathered.Contains(Exec.ProjectManager) ? 1.15 + 0.1 * Training(Exec.ProjectManager) : 1) * ResearchBuildSpeed;
 
-    [JsonIgnore] public long SalariesPerMonth => Execs.Sum(x => Org.Execs[x.Role].Salary) + SalesReps * Org.SalesRepSalary;
+    [JsonIgnore] public long SalariesPerMonth => Execs.Sum(x => Org.Execs[x.Role].Salary) + SalesReps * Org.SalesRepSalary + TeamSalaries;
 
     /// <summary>Grid levels: 10 MVA needs a facility manager, 20 MVA its first and 50 MVA its second training.</summary>
     public string GridUnlock(int level)

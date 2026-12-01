@@ -275,9 +275,9 @@ public partial class GameState
                 StaffRole.Cleaner => (int)Math.Ceiling(halls / 2.0),
                 StaffRole.RemoteHands => RemoteHandsService ? Math.Max(1, (int)Math.Ceiling(rented / 120.0)) : 0,
                 StaffRole.FireSafety => halls >= 2 ? 1 : 0,
-                StaffRole.Canteen => Staff.Count + Execs.Count + SalesReps >= 15 ? 1 : 0,
+                StaffRole.Canteen => Staff.Count + Execs.Count + SalesReps + TeamCount >= 15 ? 1 : 0,
                 StaffRole.Gardener => Objects.Count(o => o.Kind is ObjKind.Tree or ObjKind.Shrub) >= 20 ? 1 : 0,
-                StaffRole.Helpdesk => Staff.Count(e => e.Def.Desk) + Execs.Count + SalesReps >= 12 ? 1 : 0,
+                StaffRole.Helpdesk => Staff.Count(e => e.Def.Desk) + Execs.Count + SalesReps + TeamCount >= 12 ? 1 : 0,
                 StaffRole.Logistics => Math.Max(LiveRacks >= 80 ? 1 : 0, WarehouseWorkersWanted),
                 StaffRole.SocAnalyst => SocDesks > 0 ? Math.Max(Soc247 ? 3 : 1, SocDesks) : 0,
                 StaffRole.HostingEngineer => HostingEngineersWanted,
@@ -346,7 +346,7 @@ public partial class GameState
     }
 
     /// <summary>Desks in offices against the people who need one (sales team, support and helpdesk).</summary>
-    [JsonIgnore] public int DeskNeed => SalesReps + ManagerCount + Staff.Count(e => e.Def.Desk);
+    [JsonIgnore] public int DeskNeed => SalesReps + ManagerCount + TeamCount + Staff.Count(e => e.Def.Desk);
 
     /// <summary>What makes a workplace pleasant, from -30 to +30; each part is shown in the staff screen.</summary>
     public List<(string key, int points)> Wellbeing()
@@ -381,6 +381,7 @@ public partial class GameState
     /// <summary>Once a day: new candidates, training, satisfaction, people leaving and the managers' automatic hiring.</summary>
     void StaffDay(int day, Random rng)
     {
+        TeamsDay();
         // training: courses that finish, and the monthly budget spread over everyone below senior
         foreach (var e in Staff.Where(e => e.TrainingDaysLeft > 0).ToList())
         {

@@ -652,7 +652,7 @@ msg_org_new	New: customers now sign contracts. Your current racks stay with your
 msg_needs_netmgr	Hire a network manager first: they arrange carrier and peering contracts.	Neem eerst een netwerkmanager aan: die regelt carrier- en peeringcontracten.
 msg_needs_exec	Hire the director or manager this role reports to first.	Neem eerst de directeur of manager aan waar deze functie onder valt.
 msg_needs_ceo_office	Build a director's office first: an executive room with a desk and a chair.	Bouw eerst een directiekamer: een directieruimte met een bureau en een stoel.
-msg_needs_office	Every board member (CEO, CFO, HR, sales and operations) needs an own office: build another executive room with a desk and a chair.	Elk directielid (CEO, CFO, HR, sales en operations) heeft een eigen kantoor nodig: bouw nog een directieruimte met een bureau en een stoel.
+msg_needs_office	Each board member (CFO, HR, sales and operations) needs a desk in a director's office. The CEO has the first one alone; in every other director's office each desk seats one board member, so build one directors' room with a desk for each.	Elk directielid (CFO, HR, sales en operations) heeft een bureau in een directiekamer nodig. De CEO heeft de eerste alleen; in elke andere directiekamer is elk bureau een plek voor één directielid, dus bouw één gedeelde directiekamer met een bureau per persoon.
 msg_exec_needed	Others report to this role. Let them go first.	Er vallen anderen onder deze functie. Laat die eerst gaan.
 msg_needs_workplace	No free workplace: put more desks in an office room.	Geen vrije werkplek: zet meer bureaus in een kantoorruimte.
 msg_needs_hr	Hire an HR manager to recruit more staff.	Neem een HR-manager aan om meer personeel te werven.
@@ -671,7 +671,7 @@ inspect_rented	Rented to {0}	Verhuurd aan {0}
 inspect_peru	Shared rack, sold per U	Gedeeld rack, per U verkocht
 inspect_for_sale	For sale	Te koop
 inspect_zone	Sold as: {0}	Verkocht als: {0}
-inspect_office_ready	Furnished: a director can work here	Ingericht: hier kan een directeur werken
+inspect_office_ready	Furnished: directors can work here	Ingericht: hier kunnen directeuren werken
 inspect_office_needs	Needs a desk and a chair	Heeft een bureau en een stoel nodig
 inspect_workplaces	{0} workplace(s) for the sales team	{0} werkplek(ken) voor het salesteam
 hud_money_tip	Click for the finances	Klik voor de financiën
@@ -688,8 +688,8 @@ co_tab_tenders	Tenders	Aanbestedingen
 co_tab_finance	Finance	Financiën
 co_reputation	Reputation {0} / 100	Reputatie {0} / 100
 co_revenue	Revenue {0} / month	Omzet {0} / maand
-org_help	You are the owner. The board (CEO, CFO, HR, sales and operations) each need an own furnished director's office; the other managers work at a desk in an office room. They unlock new parts of the game and run their own teams: no micromanagement.	Jij bent de eigenaar. De directie (CEO, CFO, HR, sales en operations) heeft elk een eigen ingerichte directiekamer nodig; de andere managers werken aan een bureau in een kantoorruimte. Ze ontgrendelen nieuwe onderdelen van het spel en regelen hun eigen team: geen micromanagement.
-org_offices	Board: {0} of {1} furnished director's offices in use	Directie: {0} van {1} ingerichte directiekamers in gebruik
+org_help	You are the owner. The CEO has an own director's office; the rest of the board (CFO, HR, sales and operations) shares a second director's office, one desk each. The other managers work at a desk in an office room. Every manager builds up a small team as the company grows and finds them desks in the offices: no micromanagement.	Jij bent de eigenaar. De CEO heeft een eigen directiekamer; de rest van de directie (CFO, HR, sales en operations) deelt een tweede directiekamer, met elk een bureau. De andere managers werken aan een bureau in een kantoorruimte. Elke manager bouwt zelf een klein team op als het bedrijf groeit en zet ze aan de bureaus in de kantoren: geen micromanagement.
+org_offices	Board: {0} of {1} director's desks in use (CEO in an own office)	Directie: {0} van {1} directiebureaus in gebruik (CEO in een eigen kamer)
 org_all_unlocked	Creative mode: everything is unlocked.	Creatieve modus: alles is ontgrendeld.
 org_status_legacy	Arranged in your existing company	Geregeld in je bestaande bedrijf
 org_status_creative	Unlocked (creative)	Ontgrendeld (creatief)
@@ -1844,9 +1844,28 @@ action_style	Style: {0}	Stijl: {0}
 action_furnish	Furnish this room	Richt deze ruimte in
 office_needs	What the offices need:	Wat de kantoren nodig hebben:
 need_workplaces	Workplaces (desks)	Werkplekken (bureaus)
-need_director_offices	Director's offices	Directiekamers
+need_director_offices	Director's desks	Directiebureaus
 office_auto_note	New office rooms are furnished automatically when they are finished.	Nieuwe kantoorruimtes worden na de bouw automatisch ingericht.
 ev_interior_done	The interior designer furnished the {0}.	De interieurontwerper heeft de {0} ingericht.
+team_ceo	management assistant	directieassistent
+team_cfo	finance clerk	financieel medewerker
+team_hr	HR advisor	HR-adviseur
+team_sales	sales support	sales support-medewerker
+team_legal	lawyer	jurist
+team_cs	account manager	accountmanager
+team_procurement	buyer	inkoper
+team_ops	operations planner	operationeel planner
+team_pm	project coordinator	projectcoördinator
+team_marketing	marketeer	marketeer
+team_compliance	compliance officer	compliance officer
+team_office	office assistant	officemedewerker
+team_international	country manager	country manager
+team_sustainability	sustainability advisor	duurzaamheidsadviseur
+ev_team_hired	A new {0} joined the office team.	Een nieuwe {0} is begonnen in het kantoorteam.
+org_team	Team: {0} × {1} · {2} / month	Team: {0} × {1} · {2} / maand
+org_team_waiting	Team: {0} × {1}, {2} more as soon as there is a free office desk	Team: {0} × {1}, nog {2} zodra er een vrij kantoorbureau is
+org_team_none	No team yet: it grows with the company	Nog geen team: dat groeit mee met het bedrijf
+org_teams_total	Office teams: {0} people, {1} / month. {2} waiting for a desk.	Kantoorteams: {0} mensen, {1} / maand. {2} wachten op een bureau.
 hud_basement	Basement	Kelder
 hud_basement_tip	Add a basement under the building: a good place for transformers, switchgear, UPS and batteries. Reach it with stairs or a freight lift.	Voeg een kelder onder het gebouw toe: een goede plek voor transformatoren, schakelinstallaties, UPS en accu's. Bereikbaar met een trap of goederenlift.
 hud_floor_basement	Basement	Kelder

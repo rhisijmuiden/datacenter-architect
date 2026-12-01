@@ -7,7 +7,7 @@ description: The organisation, customers, contracts, tenders and money in Datace
 
 ## The organisation
 
-Everything starts with a **director's office** with a desk and a chair. Then you can hire a **CEO** under **Company › Organisation** (<kbd>F2</kbd>). Each director and manager unlocks something and needs a furnished office of their own.
+Everything starts with a **director's office** with a desk and a chair. Then you can hire a **CEO** under **Company › Organisation** (<kbd>F2</kbd>). Each director and manager unlocks something. The CEO has the first director's office alone; the rest of the board (CFO, HR, sales and operations) shares a second director's office, one desk each. The other managers work at a desk in an office room. As the company grows, every manager builds up a small **office team** (finance clerks, HR advisors, account managers, a lawyer, buyers, planners...) by themselves: they need free office desks and cost a salary, which the Organisation tab shows per manager.
 
 | Role | Needs first | Unlocks |
 |---|---|---|

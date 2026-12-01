@@ -56,6 +56,9 @@ public class Agent
     public int Bay;
     /// <summary>Office worker (director, manager or sales rep): the desk they work at.</summary>
     public int Desk;
+    /// <summary>Office life: how long to stay at the spot being walked to (game hours), and the day of the last lunch.</summary>
+    public double Stay;
+    public int LunchDay = -1;
     public bool Moving => WayI < Way.Count;
 }
 
