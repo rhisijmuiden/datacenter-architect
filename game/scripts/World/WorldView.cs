@@ -34,12 +34,7 @@ public partial class WorldView : Node3D
     public DirectionalLight3D Sun { get; private set; }
     WorldEnvironment _env;
     /// <summary>The sky dome; its colours follow the time of day and the weather (UpdateSky).</summary>
-    readonly ProceduralSkyMaterial _skyMat = new()
-    {
-        SkyTopColor = new Color("#4f8fd6"), SkyHorizonColor = new Color("#bfdcf2"), SkyCurve = 0.12f,
-        GroundHorizonColor = new Color("#bfdcf2"), GroundBottomColor = new Color("#4d6b3c"), GroundCurve = 0.05f,
-        SunAngleMax = 18, SunCurve = 0.12f,
-    };
+    readonly ShaderMaterial _skyMat = SkyLook.Make();
     public const string MeadowGroup = "meadow";
     public static bool GrassOn = true;
     /// <summary>Options: blinking rack LEDs and moving parts (crane jibs, fans, markers).</summary>
@@ -89,7 +84,7 @@ public partial class WorldView : Node3D
             {
                 BackgroundMode = Godot.Environment.BGMode.Sky,
                 BackgroundColor = Brand.Sky,
-                Sky = new Sky { SkyMaterial = _skyMat, RadianceSize = Sky.RadianceSizeEnum.Size256 },
+                Sky = new Sky { SkyMaterial = _skyMat, RadianceSize = Sky.RadianceSizeEnum.Size256, ProcessMode = Sky.ProcessModeEnum.Incremental },
                 ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
                 SsilEnabled = true,
                 SsilIntensity = 0.9f,
@@ -242,7 +237,7 @@ public partial class WorldView : Node3D
             bushXf[k].Add(new Transform3D(new Basis(Vector3.Up, (float)rng.NextDouble() * Mathf.Tau).Scaled(Vector3.One * sc), new Vector3(x, 0, z)));
             bushCol[k].Add(Shade(rng));
         }
-        for (var i = 0; i < Shrubs.Length; i++) Assets.Many(root, Assets.Mesh(Shrubs[i].file, Shrubs[i].mats), bushXf[i], bushCol[i]);
+        for (var i = 0; i < Shrubs.Length; i++) Lodded(root, Shrubs[i].file, Shrubs[i].mats, bushXf[i], bushCol[i]);
         var fieldMat = Textured(new StandardMaterial3D { AlbedoColor = new Color("#b5a35a"), Roughness = 1f }, "raked_dirt", 3.5f, 30);
         // farmland south of the road
         var fields = new[] { new Color("#c9b45e"), new Color("#8fb15a"), new Color("#b8995a"), new Color("#9cbd63") };
@@ -256,13 +251,9 @@ public partial class WorldView : Node3D
         _lastSeason = (Season)(-1);
         // neighbours along the road: an office park, a few houses and an industrial estate (CC0 Kenney city kits)
         Neighbours(root, s, rng);
-        // hills on the horizon
-        var hill = new Color("#7fa267");
-        for (var i = 0; i < 9; i++)
-        {
-            var m = Ball(root, new Vector3(-200 + i * 70, -18, -170 - (i % 3) * 25), 45 + (i % 4) * 10, hill, 0.6f);
-            m.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        }
+        // hills on the horizon and the details of the public roads (World/WorldView.Land.cs)
+        Hills(root, s);
+        RoadDetail(root, s);
     }
 
     static MultiMeshInstance3D Multi(Node3D root, Mesh mesh, List<Transform3D> xf, Color c, bool shadow = true)

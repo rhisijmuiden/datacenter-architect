@@ -121,64 +121,127 @@ def sliding_gate(cells):
     save(P(f'gate_leaf_{cells}'), o)
 
 
+def module(o, c, w, h, tilt):
+    """One PV module (w along x, h up the slope) at centre c: frame, cells in a grid with busbars, a glass sheen."""
+    def at(x, d, up=0.0):
+        return c + V((x, -d * math.cos(tilt) - up * math.sin(tilt), d * math.sin(tilt) + up * math.cos(tilt)))
+    o.append(box(gs(w, 0.035, h), c, 'alu', 0.006, (tilt, 0, 0)))
+    o.append(box(gs(w - 0.04, 0.02, h - 0.04), at(0, 0, 0.012), 'solar_cell', 0.0, (tilt, 0, 0)))
+    nx, ny = 10, 6
+    for i in range(1, nx):
+        o.append(box(gs(0.006, 0.004, h - 0.05), at(-w / 2 + 0.02 + i * (w - 0.04) / nx, 0, 0.024), 'paint_light', 0, (tilt, 0, 0)))
+    for k in range(1, ny):
+        o.append(box(gs(w - 0.05, 0.004, 0.006), at(0, -h / 2 + 0.02 + k * (h - 0.04) / ny, 0.024), 'paint_light', 0, (tilt, 0, 0)))
+    for i in range(nx):                                                                        # thin busbars per cell column
+        x = -w / 2 + 0.02 + (i + 0.5) * (w - 0.04) / nx
+        for dx in (-0.025, 0.025):
+            o.append(box(gs(0.002, 0.003, h - 0.06), at(x + dx, 0, 0.023), 'alu', 0, (tilt, 0, 0)))
+
+
 def solar_panel():
-    """2 x 2 m: two rows of tilted panels on an aluminium frame, facing +z."""
+    """2 x 2 m table: two large landscape modules on rails, tilted 25 degrees to +z, on ballast feet, with end clamps,
+    a junction box and cables."""
     reset(); o = []
-    tilt = math.radians(22)
-    for z in (-0.5, 0.5):
-        for x in (-0.8, 0.8):
-            o.append(box(gs(0.05, 0.3, 0.05), g(x, 0.15, z - 0.25), 'alu', 0.01))
-            o.append(box(gs(0.05, 0.62, 0.05), g(x, 0.31, z + 0.22), 'alu', 0.01))
-            o.append(box(gs(0.2, 0.04, 0.6), g(x, 0.02, z), 'concrete', 0.01))                 # ballast block
-        c = g(0, 0.5, z)
-        o.append(box(gs(1.92, 0.04, 0.88), c, 'alu', 0.01, (tilt, 0, 0)))                      # frame
-        o.append(box(gs(1.86, 0.02, 0.82), c + V((0, 0, 0.02)), 'solar_cell', 0.0, (tilt, 0, 0)))
-        for i in range(1, 6):                                                                  # cell grid lines
-            x = -0.93 + i * 0.31
-            o.append(box(gs(0.008, 0.005, 0.82), c + V((x, 0, 0.032)), 'alu', 0, (tilt, 0, 0)))
-        for k in range(1, 3):
-            dz = -0.41 + k * 0.273
-            p = c + V((0, -dz * math.cos(tilt), dz * math.sin(tilt) + 0.032))
-            o.append(box(gs(1.86, 0.005, 0.008), p, 'alu', 0, (tilt, 0, 0)))
-    o.append(box(gs(0.2, 0.15, 0.1), g(0.9, 0.2, -0.85), 'paint_grey', 0.02))                 # junction box
+    tilt = math.radians(25)
+    W, Hm = 1.98, 0.96
+    L = 2 * Hm + 0.02
+    lo, hi = 0.35, 0.35 + L * math.sin(tilt)
+    zf, zb = L * math.cos(tilt) / 2, -L * math.cos(tilt) / 2
+    for x in (-0.7, 0.7):
+        o.append(box(gs(0.16, 0.08, 1.95), g(x, 0.04, 0), 'concrete', 0.015))                     # ballast sleeper
+        o.append(box(gs(0.05, lo, 0.05), g(x, lo / 2, zf - 0.08), 'alu', 0.006))                 # front leg
+        o.append(box(gs(0.05, hi, 0.05), g(x, hi / 2, zb + 0.08), 'alu', 0.006))                 # back leg
+        o.append(tube_path([g(x, 0.08, zf - 0.1), g(x, hi - 0.1, zb + 0.1)], 0.015, 'alu', 6))   # brace
+        c = g(x, (lo + hi) / 2 - 0.03, 0)
+        o.append(box(gs(0.05, 0.05, L + 0.05), c, 'alu', 0.006, (tilt, 0, 0)))                   # rail under the modules
+    for k in (-0.5, 0.5):
+        d = k * (Hm + 0.02)
+        c = g(0, (lo + hi) / 2 + d * math.sin(tilt), -d * math.cos(tilt))
+        module(o, c, W, Hm, tilt)
+    for x in (-W / 2, W / 2):                                                                  # end clamps
+        for k in (-1, 1):
+            d = k * (Hm * 0.5)
+            o.append(box(gs(0.04, 0.03, 0.06), g(x, (lo + hi) / 2 + d * math.sin(tilt) + 0.03, -d * math.cos(tilt)), 'dark_steel', 0.005))
+    o.append(box(gs(0.16, 0.1, 0.06), g(0.3, hi - 0.15, zb + 0.18), 'paint_dark', 0.01))     # junction box (under the top edge)
+    o.append(tube_path([g(0.3, hi - 0.2, zb + 0.18), g(0.6, 0.3, zb + 0.15), g(0.7, 0.1, zb + 0.1), g(0.95, 0.06, zb)], 0.01, 'cable_dark'))
     save(P('solar_panel'), o)
 
 
 def wind_tower():
+    """A small community turbine, 16 m: tapered tower in sections with flanges, a door with steps, a nacelle with a
+    spinner, cooling fins, an anemometer mast and an aviation light."""
     reset(); o = []
-    o.append(cyl(0.9, 0.2, g(0, 0.1, 0), 'concrete', 32, bevel=0.03))
-    o.append(cyl(0.2, 8.2, g(0, 4.3, 0), 'turbine_white', 24, r2=0.12, bevel=0.01))
-    o.append(box(gs(0.42, 0.42, 1.1), g(0, 8.45, -0.1), 'turbine_white', 0.15, segs=3))        # nacelle
-    o.append(box(gs(0.44, 0.06, 0.6), g(0, 8.45, -0.2), 'accent_power', 0.01))
-    o.append(cyl(0.05, 0.2, g(0, 8.75, -0.5), 'glow_alert', 8))                                  # aviation light
-    o.append(box(gs(0.4, 0.8, 0.05), g(0, 0.6, 0.18), 'paint_light', 0.01))                    # door
+    o.append(cyl(1.3, 0.3, g(0, 0.15, 0), 'concrete', 40, bevel=0.04))
+    o.append(cyl(0.5, 0.1, g(0, 0.35, 0), 'galvanised', 32))
+    for i, (y0, y1, r0, r1) in enumerate(((0.4, 6, 0.42, 0.36), (6, 11, 0.36, 0.29), (11, 15.6, 0.29, 0.22))):
+        o.append(cyl(r0, y1 - y0, g(0, (y0 + y1) / 2, 0), 'turbine_white', 32, r2=r1, bevel=0.005))
+        o.append(cyl(r1 + 0.03, 0.06, g(0, y1, 0), 'turbine_white', 32))                           # flange
+    for y in (2.2, 2.35):
+        o.append(cyl(0.425 if y < 2.3 else 0.41, 0.06, g(0, y, 0), 'accent_power', 32))            # amber band
+    o.append(box(gs(0.5, 1.8, 0.06), g(0, 1.4, 0.4), 'paint_light', 0.02))                         # door
+    o.append(box(gs(0.05, 0.12, 0.04), g(0.17, 1.4, 0.44), 'dark_steel', 0.008))
+    for k in range(3):                                                                          # steps
+        o.append(box(gs(0.8, 0.06, 0.32), g(0, 0.36 - k * 0.12 + 0.08, 0.6 + k * 0.3), 'galvanised', 0.01))
+    o.append(tube_path([g(0.42, 0.3, 1.4), g(0.42, 1.0, 0.75), g(0.42, 1.2, 0.48)], 0.02, 'galvanised', 6))
+    # nacelle: a rounded body facing -z where the rotor sits (the game places the rotor at y 16.1, z 0.95)
+    Y = 16.1
+    o.append(cyl(0.45, 0.25, g(0, 15.75, 0), 'turbine_white', 24))                                 # yaw bearing
+    body = box(gs(0.9, 0.9, 2.4), g(0, Y, -0.15), 'turbine_white', 0.3, segs=4)
+    o.append(body)
+    o.append(box(gs(0.92, 0.08, 1.6), g(0, Y + 0.1, -0.3), 'accent_power', 0.02))
+    for k in range(6):                                                                          # cooling fins at the back
+        o.append(box(gs(0.02, 0.5, 0.5), g(-0.25 + k * 0.1, Y + 0.05, -1.5), 'galvanised', 0.004))
+    o.append(cyl(0.02, 0.6, g(0, Y + 0.75, -1.0), 'galvanised', 8))                               # anemometer mast
+    for k in range(3):
+        a = k * 2 * math.pi / 3
+        o.append(cyl(0.04, 0.05, g(math.cos(a) * 0.12, Y + 1.05, -1.0 + math.sin(a) * 0.12), 'paint_dark', 8))
+    o.append(box(gs(0.3, 0.02, 0.04), g(0, Y + 1.02, -1.0), 'paint_dark', 0.004))
+    o.append(cyl(0.06, 0.12, g(0, Y + 0.5, -0.9), 'glow_alert', 10))                               # aviation light
     save(P('wind_tower'), o)
 
 
 def wind_rotor():
-    """Hub and three blades in the x/z plane (Blender x/y), spinning about the node's up axis."""
+    """Hub, spinner and three 7 m blades in the x/z plane (Blender x/y), spinning about the node's up axis. Real airfoil
+    sections with twist and taper, red tips for aviation."""
     reset(); o = []
-    o.append(cyl(0.22, 0.3, V((0, 0, 0)), 'accent_power', 20, bevel=0.06))
-    o.append(cyl(0.22, 0.25, V((0, 0, 0.27)), 'turbine_white', 20, r2=0.04, bevel=0.03))
+    o.append(cyl(0.38, 0.5, V((0, 0, 0)), 'turbine_white', 28, bevel=0.06))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=14, radius=0.4, location=(0, 0, 0.25))
+    sp = bpy.context.view_layer.objects.active; sp.scale = (1, 1, 1.5)
+    bpy.ops.object.transform_apply(scale=True)
+    bm = bmesh.new(); bm.from_mesh(sp.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.01], context='VERTS')
+    bm.to_mesh(sp.data); bm.free()
+    sp.data.materials.append(mat('turbine_white')); shade_smooth(sp); o.append(sp)
+    o.append(cyl(0.3, 0.04, V((0, 0, -0.27)), 'accent_power', 28))
+    foil = [(1.0, 0.0), (0.75, 0.05), (0.45, 0.085), (0.2, 0.09), (0.05, 0.06), (0.0, 0.0), (0.05, -0.035), (0.2, -0.045), (0.45, -0.035), (0.75, -0.015)]
+    stations = [(0.35, 0.34, 0.6, 30), (0.9, 0.62, 0.32, 24), (2.0, 0.55, 0.22, 16), (3.5, 0.42, 0.18, 10), (5.0, 0.3, 0.15, 5), (6.3, 0.18, 0.14, 2), (7.0, 0.06, 0.13, 0)]
     for k in range(3):
         a = 2 * math.pi * k / 3
-        # a tapered, slightly twisted blade
-        bm = bmesh.new()
-        prof = []
-        for i, t in enumerate((0.2, 0.6, 1.4, 2.4, 3.2)):
-            w = (0.28, 0.3, 0.24, 0.16, 0.07)[i]; th = 0.06 * (1 - t / 4)
-            tw = math.radians(20 - t * 5)
-            ring = [V((t, math.cos(tw) * dx - math.sin(tw) * dz, math.sin(tw) * dx + math.cos(tw) * dz))
-                    for dx, dz in ((-w / 2, 0), (0, th), (w / 2, 0), (0, -th))]
-            prof.append([bm.verts.new(p) for p in ring])
-        for r0, r1 in zip(prof, prof[1:]):
-            for j in range(4):
-                bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
-        bm.faces.new(list(reversed(prof[-1])))
-        ob = obj_from_bmesh(bm, 'blade', mat('turbine_white'))
-        ob.rotation_euler = (0, 0, a)
-        shade_smooth(ob)
-        o.append(ob)
+        for tip in (False, True):
+            bm = bmesh.new()
+            rings = []
+            sel = [s for s in stations if (s[0] >= 5.8) == tip or (not tip and s[0] == 6.3) or (tip and s[0] == 5.0 and False)]
+            if tip:
+                sel = [st for st in stations if st[0] >= 6.3]
+            else:
+                sel = [st for st in stations if st[0] <= 6.3]
+            for r, chord, thick, twist in sel:
+                tw = math.radians(twist)
+                ring = []
+                for fx, fz in foil:
+                    x = (fx - 0.3) * chord
+                    z = fz * chord * (thick / 0.1) * (1.0 if r > 0.5 else 2.5)
+                    ring.append(bm.verts.new(V((r, math.cos(tw) * x - math.sin(tw) * z, math.sin(tw) * x + math.cos(tw) * z))))
+                rings.append(ring)
+            n = len(foil)
+            for r0, r1 in zip(rings, rings[1:]):
+                for j in range(n):
+                    bm.faces.new((r0[j], r0[(j + 1) % n], r1[(j + 1) % n], r1[j]))
+            bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
+            ob = obj_from_bmesh(bm, 'blade', mat('red_paint' if tip else 'turbine_white'))
+            ob.rotation_euler = (0, 0, a)
+            shade_smooth(ob)
+            o.append(ob)
     body = join(o, 'Rotor')
     export(P('wind_rotor'), [body])
     print('wind_rotor', tris(body), 'tris')

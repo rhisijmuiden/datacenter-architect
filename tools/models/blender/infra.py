@@ -450,14 +450,42 @@ def bollard():
 
 
 def camera_pole():
+    """CCTV mast 5 m: concrete foot with an access hatch, tapered galvanised pole, a bullet camera with sun shield and IR
+    ring on a wall arm (looking -y, the front), a dome camera under a short arm on the back, a junction box and cable."""
     reset(); o = []
-    o.append(cyl(0.14, 0.25, V((0, 0, 0.125)), 'concrete', 16))
-    o.append(cyl(0.06, 3.8, V((0, 0, 2.1)), 'galvanised', 12, r2=0.045))
-    o.append(box((0.08, 0.3, 0.06), V((0, -0.12, 3.95)), 'galvanised', 0.01))
-    o.append(box((0.16, 0.38, 0.16), V((0, -0.3, 3.85)), 'paint_white', 0.04, (math.radians(-15), 0, 0)))
-    o.append(box((0.18, 0.4, 0.03), V((0, -0.32, 3.95)), 'paint_white', 0.01, (math.radians(-15), 0, 0)))
-    o.append(cyl(0.05, 0.02, V((0, -0.5, 3.8)), 'glass', 16, (math.radians(75), 0, 0)))
-    o.append(box((0.2, 0.12, 0.25), V((0, 0.08, 1.4)), 'paint_light', 0.02))
+    o.append(cyl(0.2, 0.3, V((0, 0, 0.15)), 'concrete', 20, bevel=0.03))
+    o.append(cyl(0.11, 0.06, V((0, 0, 0.33)), 'galvanised', 16))                                         # base flange
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        o.append(cyl(0.018, 0.06, V((math.cos(a) * 0.085, math.sin(a) * 0.085, 0.38)), 'dark_steel', 6))   # anchor nuts
+    o.append(cyl(0.075, 4.7, V((0, 0, 2.7)), 'galvanised', 16, r2=0.05))
+    o.append(box((0.08, 0.025, 0.25), V((0, -0.072, 0.9)), 'galvanised', 0.006))                         # access hatch
+    o.append(cyl(0.065, 0.05, V((0, 0, 5.07)), 'dark_steel', 16))                                          # pole cap
+    # bullet camera on a wall arm, looking -y and down
+    o.append(box((0.07, 0.07, 0.14), V((0, -0.08, 4.7)), 'paint_white', 0.015))
+    o.append(tube_path([V((0, -0.1, 4.72)), V((0, -0.24, 4.76)), V((0, -0.3, 4.72))], 0.022, 'paint_white', 10))
+    o.append(cyl(0.035, 0.06, V((0, -0.3, 4.68)), 'paint_white', 12))                                     # swivel
+    tilt = (math.radians(-75), 0, 0)
+    o.append(cyl(0.065, 0.34, V((0, -0.42, 4.6)), 'paint_white', 20, tilt, 0.02))                        # housing
+    o.append(box((0.17, 0.4, 0.015), V((0, -0.42, 4.68)), 'paint_white', 0.006, (math.radians(-15), 0, 0)))  # sun shield
+    o.append(cyl(0.058, 0.01, V((0, -0.585, 4.555)), 'paint_dark', 20, tilt, 0))                         # face
+    o.append(cyl(0.024, 0.012, V((0, -0.59, 4.553)), 'glass', 16, tilt, 0))                               # lens
+    for k in range(6):                                                                                     # IR LEDs
+        a = k * math.pi / 3
+        o.append(cyl(0.006, 0.006, V((math.cos(a) * 0.042, -0.592, 4.553 + math.sin(a) * 0.042)), 'glow_alert', 6, tilt, 0))
+    # dome camera on the back
+    o.append(tube_path([V((0, 0.07, 4.35)), V((0, 0.28, 4.38))], 0.02, 'paint_white', 8))
+    o.append(cyl(0.09, 0.07, V((0, 0.32, 4.36)), 'paint_white', 24, bevel=0.02))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=0.075, location=(0, 0.32, 4.32))
+    dome = bpy.context.view_layer.objects.active; dome.scale = (1, 1, 0.8)
+    bpy.ops.object.transform_apply(scale=True)
+    dome.data.materials.append(mat('glass')); shade_smooth(dome); o.append(dome)
+    # junction box with a status light, conduit up the pole, a warning plate
+    o.append(box((0.22, 0.12, 0.3), V((0, 0.12, 1.45)), 'paint_light', 0.02))
+    o.append(box((0.02, 0.005, 0.02), V((0.07, 0.182, 1.55)), 'glow_ok', 0.003))
+    o.append(cyl(0.012, 3.0, V((0.06, 0.06, 3.0)), 'paint_dark', 8))
+    o.append(box((0.16, 0.006, 0.2), V((0, -0.075, 2.0)), 'paint_white', 0.003))
+    o.append(box((0.1, 0.007, 0.07), V((0, -0.077, 2.02)), 'paint_dark', 0.0))
     save(P('camera_pole'), o)
 
 
@@ -472,8 +500,20 @@ def fence_mesh():
         o.append(box((0.006, 0.006, H - 0.1), V((-0.5 + (i + 0.5) / 12, 0, H / 2)), 'galvanised', 0))
     for k in range(9):
         o.append(box((1.0, 0.006, 0.006), V((0, 0.004, 0.15 + k * 0.2)), 'galvanised', 0))
+    for i in range(24):                                                                    # diagonal chain-link wires
+        x0 = -0.5 + i / 24
+        o.append(box((0.004, 0.004, 0.3), V((x0, 0.008, 0.25)), 'galvanised', 0, (0, math.radians(35), 0)))
+    o.append(box((1.0, 0.12, 0.06), V((0, 0, 0.03)), 'concrete', 0.01))                    # kerb under the mesh
+    for k in range(3):                                                                     # barbed wire on the arms
+        o.append(box((1.0, 0.004, 0.004), V((0, 0.06 + k * 0.07, H + 0.08 + k * 0.08)), 'steel', 0))
+        for j in range(8):
+            o.append(box((0.004, 0.03, 0.004), V((-0.47 + j * 0.125, 0.06 + k * 0.07, H + 0.08 + k * 0.08)), 'steel', 0, (0, 0, math.radians(45))))
     save(P('fence_mesh_panel'), o)
     reset(); o = [cyl(0.03, H + 0.05, V((0, 0, (H + 0.05) / 2)), 'galvanised', 10), cyl(0.034, 0.03, V((0, 0, H + 0.06)), 'dark_steel', 10)]
+    o.append(cyl(0.09, 0.08, V((0, 0, 0.04)), 'concrete', 12))                               # footing
+    o.append(box((0.03, 0.3, 0.03), V((0, 0.12, H + 0.14)), 'galvanised', 0.005, (math.radians(-40), 0, 0)))  # barb arm
+    for z in (0.3, H - 0.1):
+        o.append(cyl(0.038, 0.04, V((0, 0, z)), 'dark_steel', 10))                            # clamps
     save(P('fence_mesh_post'), o)
 
 
@@ -488,8 +528,13 @@ def fence_welded():
             o.append(box((1.0, 0.007, 0.007), V((0, y, z)), 'paint_green', 0))
     for z in (0.5, 1.3, 2.0):                                                               # V-folds
         o.append(box((1.0, 0.04, 0.012), V((0, 0.01, z)), 'paint_green', 0.003, (math.radians(30), 0, 0)))
+    o.append(box((1.0, 0.14, 0.08), V((0, 0, 0.04)), 'concrete', 0.01))
     save(P('fence_welded_panel'), o)
     reset(); o = [box((0.06, 0.06, H + 0.05), V((0, 0, (H + 0.05) / 2)), 'paint_green', 0.01), box((0.07, 0.07, 0.02), V((0, 0, H + 0.06)), 'paint_dark', 0.005)]
+    for z in (0.35, 1.2, 2.05):                                                             # clamp brackets with bolts
+        o.append(box((0.09, 0.04, 0.05), V((0, -0.035, z)), 'paint_green', 0.006))
+        o.append(cyl(0.008, 0.02, V((0, -0.06, z)), 'steel', 6, (math.radians(90), 0, 0), 0))
+    o.append(box((0.16, 0.16, 0.1), V((0, 0, 0.05)), 'concrete', 0.015))
     save(P('fence_welded_post'), o)
 
 
@@ -501,6 +546,8 @@ def pales(o, H, m):
             o.append(cyl(0.012, 0.12 if dx == 0 else 0.09, V((x + dx, 0.02, H - 0.12 + (0.06 if dx == 0 else 0.045))), m, 4, r2=0.0, bevel=0))
     for z in (0.35, H - 0.45):
         o.append(box((1.0, 0.04, 0.05), V((0, -0.015, z)), m, 0.006))
+        for i in range(7):                                                                 # a bolt per pale on each rail
+            o.append(cyl(0.007, 0.012, V((-0.5 + (i + 0.5) / 7, 0.038, z)), 'steel', 6, (math.radians(90), 0, 0), 0))
 
 
 def fence_palisade():

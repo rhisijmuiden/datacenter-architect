@@ -2312,6 +2312,7 @@ public partial class Main : Node3D
         }
         // --energy-demo: solar fields, wind turbines and batteries, 45 measured days and the green label (screenshots)
         if (args.Contains("--energy-demo") && _state != null) EnergyDemo(_state);
+        if (args.Contains("--env-demo")) EnvDemo(args.Contains("--close"));
         if (args.Contains("--nettree-demo") && _state != null)
         {
             // network tree: without the spine the demo hall runs on two Edge 48s, not every rack gets a B port
@@ -2420,6 +2421,33 @@ public partial class Main : Node3D
         for (var d = Math.Max(1, today - 44); d <= today; d++) { s.SimulateEnergyDay(d); s.GreenDay(d); }
         if (s.Cert(CertKind.Green) == null) s.Certs.Add(new Certificate { Kind = CertKind.Green, Valid = true, IssuedDay = s.Day - 10, ExpiresDay = s.Day + 1085, CheckDay = s.Day + 355 });
         _world.Build(s, _sim);
+    }
+
+    /// <summary>
+    /// Screenshot setup for the HD environment pass: the corner of a new site at the street with a level 2 grid station,
+    /// a palisade fence, a wind turbine, solar tables, EV chargers, a CCTV mast, a fiber duct with handholes and a few
+    /// planted trees. --close frames the station and the chargers up close.
+    /// </summary>
+    void EnvDemo(bool close)
+    {
+        var s = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true } });
+        var n = s.PlotSize;
+        s.GridLevel = 2;
+        s.PlaceFence(0, n - 1, n - 8, 1, FenceType.Palisade, out _);
+        s.PlaceFence(n - 1, 20, 1, n - 28, FenceType.Mesh, out _);
+        void Put(ObjKind k, int x, int z) { if (s.AddObject(k, x, z, 0, 0) is { } o) o.Status = ObjStatus.Live; }
+        Put(ObjKind.WindTurbine, n - 14, n - 14);
+        for (var i = 0; i < 4; i++) for (var j = 0; j < 2; j++) Put(ObjKind.SolarPanel, n - 34 + i * 2, n - 16 + j * 3);
+        s.PaintSurface(n - 24, n - 7, 8, 5, Surface.Parking, out _);
+        Put(ObjKind.EvCharger, n - 23, n - 8); Put(ObjKind.EvCharger, n - 20, n - 8);
+        Put(ObjKind.CameraPole, n - 9, n - 3);
+        foreach (var (x, z) in new[] { (n - 40, n - 5), (n - 44, n - 9), (n - 30, n - 4) }) Put(ObjKind.Tree, x, z);
+        foreach (var (x, z) in new[] { (n - 37, n - 3), (n - 35, n - 3), (n - 27, n - 3) }) Put(ObjKind.Shrub, x, z);
+        s.AddDuct(FiberDuct.L(n - 30, n - 22, n - 12, n - 4, false, 4));
+        s.Touch();
+        StartGame(s, false);
+        if (close) _cam.SetView(0.55f, 0.32f, 22, new Vector3(n - 10, 1, n - 6));
+        else _cam.SetView(0.45f, 0.42f, 48, new Vector3(n - 20, 0, n - 8));
     }
 
     /// <summary>Screenshot setup for hall names: DH-01 rented whole to a cloud customer with its logo, a named second hall, a lead for an own hall.</summary>
