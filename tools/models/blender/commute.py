@@ -118,16 +118,31 @@ def bike_shed():
 
 
 def ev_charger():
-    """A charging post for electric cars: concrete foot, white post with a screen, green status light and a coiled cable."""
+    """A twin charging column for electric cars (front +z): concrete plinth, a slim white housing with a dark glass face,
+    screen, an RFID pad, an LED light bar that glows green, two sockets with holstered type-2 plugs and coiled cables,
+    a canopy, and two yellow guard bollards in front."""
     reset(); o = []
-    o.append(box(gs(0.45, 0.12, 0.35), g(0, 0.06, 0), 'concrete', 0.02))
-    o.append(box(gs(0.32, 1.45, 0.2), g(0, 0.84, 0), 'paint_white', 0.04))
-    o.append(box(gs(0.26, 0.5, 0.01), g(0, 1.15, 0.101), 'paint_dark', 0.005))
-    o.append(box(gs(0.16, 0.1, 0.01), g(0, 1.28, 0.107), 'screen', 0.003))
-    o.append(box(gs(0.2, 0.03, 0.01), g(0, 1.48, 0.104), 'glow_ok', 0.003))
-    o.append(box(gs(0.34, 0.08, 0.22), g(0, 1.6, 0), 'accent_power', 0.02))
-    o.append(box(gs(0.07, 0.12, 0.06), g(0.12, 0.95, 0.13), 'paint_dark', 0.01))  # holster
-    o.append(tube_path([g(0.12, 0.9, 0.15), g(0.2, 0.6, 0.25), g(0.18, 0.3, 0.3), g(0.05, 0.25, 0.28), g(-0.05, 0.4, 0.22), g(-0.1, 0.7, 0.14)], 0.014, 'cable_dark'))
+    o.append(box(gs(0.7, 0.14, 0.5), g(0, 0.07, 0), 'concrete', 0.02))
+    o.append(box(gs(0.42, 1.7, 0.26), g(0, 0.99, 0), 'paint_white', 0.06, segs=3))
+    o.append(box(gs(0.34, 1.0, 0.02), g(0, 1.12, 0.13), 'glass', 0.01))                         # dark glass face
+    o.append(box(gs(0.2, 0.13, 0.01), g(0, 1.42, 0.142), 'screen', 0.004))
+    o.append(box(gs(0.1, 0.1, 0.01), g(0, 1.18, 0.142), 'paint_dark', 0.004))                    # RFID pad
+    o.append(box(gs(0.03, 0.03, 0.01), g(0, 1.18, 0.148), 'glow_cooling', 0.002))
+    o.append(box(gs(0.025, 1.3, 0.02), g(-0.205, 1.05, 0.11), 'glow_ok', 0.004))                 # LED bars on the edges
+    o.append(box(gs(0.025, 1.3, 0.02), g(0.205, 1.05, 0.11), 'glow_ok', 0.004))
+    o.append(box(gs(0.5, 0.05, 0.36), g(0, 1.88, 0.02), 'accent_power', 0.02))                   # canopy
+    o.append(box(gs(0.46, 0.02, 0.32), g(0, 1.85, 0.02), 'paint_dark', 0.006))
+    for side in (-1, 1):
+        x = side * 0.27
+        o.append(box(gs(0.1, 0.16, 0.12), g(x, 0.95, 0.02), 'paint_dark', 0.02))                 # socket holster on the side
+        o.append(cyl(0.035, 0.09, g(x + side * 0.03, 0.95, 0.02), 'paint_dark', 12, (0, 0, math.radians(90)), 0.01))
+        o.append(box(gs(0.06, 0.12, 0.05), g(x, 1.05, 0.06), 'paint_grey', 0.012))              # plug handle
+        pts = [g(x, 0.88, 0.04), g(x + side * 0.12, 0.55, 0.1), g(x + side * 0.16, 0.3, 0.16), g(x + side * 0.05, 0.22, 0.2),
+               g(x - side * 0.04, 0.35, 0.16), g(x + side * 0.02, 0.6, 0.1), g(x + side * 0.12, 0.7, 0.05), g(x + side * 0.1, 0.45, 0.02)]
+        o.append(tube_path(pts, 0.016, 'cable_dark', 10))
+    for x in (-0.38, 0.38):                                                                       # guard bollards
+        o.append(cyl(0.06, 0.8, g(x, 0.4, 0.55), 'hazard', 14))
+        o.append(cyl(0.062, 0.06, g(x, 0.62, 0.55), 'paint_dark', 14))
     save(P('ev_charger'), o)
 
 

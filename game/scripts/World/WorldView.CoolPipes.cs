@@ -19,7 +19,7 @@ public partial class WorldView
 {
     /// <summary>Height of the pipe centre lines, half the distance between them and the pipe radius (cooling.py).</summary>
     const float PipeY = 0.35f, PipeHalf = 0.18f, PipeR = 0.085f, PipeIn = 2.4f;
-    static CylinderMesh _pipe;
+    static CylinderMesh _coolPipe;
     static SphereMesh _pipeJoint;
 
     /// <summary>Where the pipes leave a unit: half its model width along +X plus the stub (cooling.py PIPE_OUT).</summary>
@@ -46,8 +46,8 @@ public partial class WorldView
         if (units.Count == 0) return;
         var halls = _state.Buildings.Where(b => b.Stage == Stage.Done && b.Kind == BuildingKind.Datacenter).ToList();
         if (halls.Count == 0) return;
-        _pipe ??= new CylinderMesh { TopRadius = PipeR, BottomRadius = PipeR, Height = 1, RadialSegments = 14, Rings = 1, Material = PipeMat() };
-        _pipeJoint ??= new SphereMesh { Radius = PipeR, Height = PipeR * 2, RadialSegments = 14, Rings = 7, Material = _pipe.Material };
+        _coolPipe ??= new CylinderMesh { TopRadius = PipeR, BottomRadius = PipeR, Height = 1, RadialSegments = 14, Rings = 1, Material = PipeMat() };
+        _pipeJoint ??= new SphereMesh { Radius = PipeR, Height = PipeR * 2, RadialSegments = 14, Rings = 7, Material = _coolPipe.Material };
 
         var pipes = new List<Transform3D>(); var joints = new List<Transform3D>();
         var sleepers = new List<Transform3D>(); var supply = new List<Transform3D>(); var ret = new List<Transform3D>();
@@ -117,7 +117,7 @@ public partial class WorldView
         var root = new Node3D { Name = "CoolPipes" };
         _objects.AddChild(root);
         var far = new[] { 90f, 160f, 260f }[Math.Clamp(_detail, 0, 2)];
-        Assets.Many(root, _pipe, pipes, null, true, far * 1.5f);
+        Assets.Many(root, _coolPipe, pipes, null, true, far * 1.5f);
         Assets.Many(root, _pipeJoint, joints, null, false, far);
         Assets.Many(root, Assets.Mesh("made/pipe_support.glb", Models.MadeMat), sleepers, null, true, far);
         Assets.Many(root, Assets.Mesh("made/pipe_band_supply.glb", Models.MadeMat), supply, null, false, far * 0.6f);
