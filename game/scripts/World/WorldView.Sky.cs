@@ -42,6 +42,9 @@ public partial class WorldView
     static readonly Color RoofColor = new("#6f7a83"), RoofTopColor = new("#8a949c"), SnowColor = new("#eef3f7");
 
     // the light we ease towards, so dawn, dusk and a passing shower blend smoothly
+    float _wind = -1;
+    Vector2 _skyDrift;
+    Color _grassColour = Foliage.GrassSummer;
     float _cloud, _wet, _flakes, _fogK, _snowK, _flash;
     double _flashTimer = 6;
     readonly Random _skyRng = new(7);
@@ -139,6 +142,10 @@ public partial class WorldView
         var ease = SnapFrames > 0 ? 1 : Mathf.Min(1, dt * 0.6f);
         _cloud = Mathf.Lerp(_cloud, cloudT, ease);
         _wet = Mathf.Lerp(_wet, wetT, ease);
+        // wind in the plants: calm on clear days, gusty in rain, wild in a storm
+        var windT = w.Kind switch { WeatherKind.Storm => 2.3f, WeatherKind.Rain => 1.4f + 0.4f * k, WeatherKind.Cloudy => 1.1f, WeatherKind.Snow => 1.0f, WeatherKind.Fog => 0.45f, _ => 0.8f };
+        if (!MovingParts) windT = 0;
+        if (Mathf.Abs(windT - _wind) > 0.005f) { _wind = Mathf.Lerp(_wind, windT, ease); Foliage.SetWind(_wind); }
         _flakes = Mathf.Lerp(_flakes, flakesT, ease);
         _fogK = Mathf.Lerp(_fogK, fogT, ease);
         _snowK = Mathf.Lerp(_snowK, (float)w.SnowCover, SnapFrames > 0 ? 1 : Mathf.Min(1, dt * 0.25f));
@@ -180,10 +187,19 @@ public partial class WorldView
             sky = sky.Lerp(grey, _cloud * 0.75f);
             sky = sky.Lerp(new Color("#e8eeff"), _flash * 0.8f);
             env.BackgroundColor = sky;
-            _skyMat.SkyTopColor = sky.Darkened(0.28f).Lerp(new Color("#2f6fc0"), 0.35f * day * (1 - _cloud));
-            _skyMat.SkyHorizonColor = sky.Lightened(0.22f);
-            _skyMat.GroundHorizonColor = sky.Lightened(0.22f);
-            _skyMat.GroundBottomColor = new Color("#4d6b3c").Lerp(new Color("#0b1016"), night);
+            _skyMat.SetShaderParameter("top", sky.Darkened(0.28f).Lerp(new Color("#2f6fc0"), 0.35f * day * (1 - _cloud)));
+            _skyMat.SetShaderParameter("horizon", sky.Lightened(0.22f));
+            _skyMat.SetShaderParameter("ground_top", sky.Lightened(0.22f));
+            _skyMat.SetShaderParameter("ground_bottom", new Color("#4d6b3c").Lerp(new Color("#0b1016"), night));
+            // fair-weather clouds on clear days, a closing grey deck in bad weather; lit warm at dusk, dim at night
+            var lit = new Color("#2a3446").Lerp(new Color("#fffaf0"), day).Lerp(new Color("#ffc58f"), dusk * 0.6f).Lerp(grey.Lightened(0.15f), _cloud * 0.6f);
+            var shade = new Color("#141b26").Lerp(new Color("#a9b6c6"), day).Lerp(new Color("#c98a6e"), dusk * 0.35f).Lerp(grey.Darkened(0.2f), _cloud * 0.7f);
+            _skyMat.SetShaderParameter("cloud_lit", lit.Lerp(new Color("#e8eeff"), _flash * 0.8f));
+            _skyMat.SetShaderParameter("cloud_shade", shade);
+            _skyMat.SetShaderParameter("cover", 0.3f + 0.7f * _cloud);
+            _skyMat.SetShaderParameter("detail", _detail >= 1 ? 1f : 0f);
+            _skyDrift += new Vector2(0.006f, 0.0025f) * dt * (0.5f + _wind);
+            _skyMat.SetShaderParameter("drift", _skyDrift);
             var amb = new Color("#3a4f7a").Lerp(new Color("#b9d6f2"), day); // cool sky fill against the warm sun
             env.AmbientLightColor = Indoor ? new Color("#dfe8f4") : amb;
             env.AmbientLightSkyContribution = Indoor ? 0f : 0.35f * day;
@@ -231,6 +247,7 @@ public partial class WorldView
             var (leaf, leaf2, tint) = SeasonColors(w.Season);
             var snowy = _snowK * 0.85f;
             if (_grassMat != null) _grassMat.AlbedoColor = Lift(Mul(Brand.Grass, tint).Lerp(SnowColor, snowy));
+            if (_hillMat != null) _hillMat.AlbedoColor = Lift(Mul(Brand.Grass, tint).Lerp(SnowColor, snowy));
             if (_plotGrassMat != null) _plotGrassMat.AlbedoColor = Lift(Mul(Brand.PlotGrass, tint).Lerp(SnowColor, snowy));
             if (_crownMat != null) _crownMat.AlbedoColor = leaf.Lerp(SnowColor, snowy * 0.5f);
             if (_crown2Mat != null) _crown2Mat.AlbedoColor = leaf2.Lerp(SnowColor, snowy * 0.5f);
@@ -240,8 +257,10 @@ public partial class WorldView
             Foliage.SetColor(Foliage.Needle, Foliage.NeedleSummer.Lerp(SnowColor, snowy * 0.45f));
             Foliage.SetColor(Foliage.Bush, Mul(new Color("#4f8a37"), tint).Lerp(SnowColor, snowy * 0.5f));
             Foliage.SetColor(Foliage.Grass, Mul(Foliage.GrassSummer, tint).Lerp(SnowColor, snowy * 0.8f));
+            _grassColour = Mul(Foliage.GrassSummer, tint);
             RoofMat.AlbedoColor = RoofColor.Lerp(SnowColor, _snowK);
             RoofTopMat.AlbedoColor = RoofTopColor.Lerp(SnowColor, _snowK);
         }
+        UpdateGrassField(_wind, _snowK, _grassColour);
     }
 }

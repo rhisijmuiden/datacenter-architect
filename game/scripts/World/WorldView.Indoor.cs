@@ -191,6 +191,8 @@ public partial class WorldView
         RenderingServer.EnvironmentSetSsaoQuality(q, _detail < 2, 0.5f, 2, 50, 300);
         RenderingServer.EnvironmentSetSsilQuality((RenderingServer.EnvironmentSsilQuality)(int)q, _detail < 2, 0.5f, 4, 50, 300);
         RackRenderer.ServerRange = _detail switch { 0 => 70f, 1 => 95f, _ => 150f };
+        SetPlantDetail(_detail);
+        GrassFieldLevel(_detail);
         CablingQuality();
         if (IsInsideTree())
         {
