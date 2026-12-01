@@ -17,7 +17,8 @@ public partial class RackRenderer : Node3D
 {
     public const int ChunkSize = 16;
     /// <summary>Servers are drawn up to this camera distance (metres); further away the plain rack front shows.</summary>
-    public const float ServerRange = 95f;
+    /// <summary>Servers inside racks are hidden beyond this distance; Options › Graphics › Detail sets it.</summary>
+    public static float ServerRange = 95f;
 
     sealed class Chunk
     {

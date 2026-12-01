@@ -37,6 +37,20 @@ Requirements: a 64-bit (x86_64) Linux desktop with X11 or Wayland and a Vulkan g
 
 > **Updates on Linux** come from the Info screen too. Keep the game folder somewhere your user may write (like `~/Games`): the updater replaces the folder and starts the new version. If it cannot, it opens the downloaded archive so you can unpack it over the old folder yourself.
 
+## System requirements
+
+These are estimates for 1920×1080; the game has not been measured on every card yet.
+
+| | Minimum (Performance) | Recommended (Quality) | Ultra |
+|---|---|---|---|
+| Graphics card | Vulkan 1.2, 2 GB: GTX 1050 Ti, RX 560, Intel Iris Xe | 6 GB: GTX 1660 Super, RTX 2060, RX 5600 XT | 8 GB or more: RTX 3060, RX 6700 XT or better (1440p: RTX 3070 / 4060 Ti) |
+| Processor | 4 cores (i5-6500, Ryzen 3 1200) | 6 cores (i5-10400, Ryzen 5 3600) | 6–8 cores, recent |
+| Memory | 8 GB | 16 GB | 16 GB |
+| Mac | Apple M1 | M1 Pro / M2 or newer | M2 Pro / M3 Pro or newer |
+| Disk | 1 GB | 1 GB | 1 GB |
+
+Very large campuses (thousands of racks) lean on the processor more than on the graphics card.
+
 ## Updates and channels
 
 Open the **Info** screen (the ⓘ button at the bottom of the left rail, or Info in the main menu). It shows the version you are running and lets you:
@@ -68,7 +82,7 @@ Options open from the main menu, the pause menu and the gear at the bottom of th
 | Tab | What you can set |
 |---|---|
 | Display | Window, borderless or fullscreen, resolution (4:3 up to 32:9 and 4K), screen, interface size (75–150%), V-Sync, frame rate limit. <kbd>Alt</kbd>+<kbd>Enter</kbd> or <kbd>F11</kbd> toggles fullscreen |
-| Graphics | Performance / Balanced / Quality presets, shadows, ambient occlusion, fog, anti-aliasing, lighting quality, grass, blinking LEDs, moving parts, smooth camera, day/night, weather, seasons |
+| Graphics | Performance / Balanced / Quality / Ultra presets, shadows, shadow quality, ambient occlusion, fog, anti-aliasing, lighting quality, reflections, volumetric haze, detail, grass, blinking LEDs, moving parts, smooth camera, day/night, weather, seasons |
 | Audio | Master volume, music, server room, interface; sound effects on or off; mute in the background |
 | Game | Language (English or Dutch), autosave interval, mouse sensitivity and inverted look for walking |
 

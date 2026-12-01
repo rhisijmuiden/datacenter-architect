@@ -645,6 +645,7 @@ public partial class Main : Node3D
         if (!_walking) return;
         var inside = _fp.Inside != null || _fp.Floor != 0;
         _world.Indoor = inside;
+        _world.Walking = true;
         _world.FullWalls = inside;
         if (inside)
         {
@@ -702,6 +703,7 @@ public partial class Main : Node3D
         _walking = false;
         _fp.End();
         _world.Indoor = false;
+        _world.Walking = false;
         _world.FullWalls = false;
         var p = _fp.Feet;
         _cam.SetView(_fp.Yaw, 0.85f, 24, new Vector3(p.X, 0, p.Z));
@@ -1735,7 +1737,7 @@ public partial class Main : Node3D
         if (oi >= 0) System.IO.File.WriteAllText(args[oi + 1], json);
         GetTree().Quit();
     }
-    /// <summary>--screenshot path [--in-game] [--interior] [--new-game] [--info] [--options TAB] [--company TAB] [--category cat_x] [--nl] [--hours N] [--driveway] [--curves] [--curvetool] [--gate] [--barrier] [--duct-demo [--ghost|--inspect]] [--cam yaw,pitch,dist,x,z]</summary>
+    /// <summary>--screenshot path [--in-game] [--interior] [--new-game] [--info] [--options TAB] [--company TAB] [--category cat_x] [--nl] [--hours N] [--driveway] [--curves] [--curvetool] [--gate] [--barrier] [--duct-demo [--ghost|--inspect]] [--vapor-demo] [--preset 0-3] [--cam yaw,pitch,dist,x,z]</summary>
     async System.Threading.Tasks.Task Screenshot(string path, string[] args)
     {
         if (args.Contains("--nl")) Loc.SetLanguage("nl");
@@ -2115,6 +2117,20 @@ public partial class Main : Node3D
         _world.SnapFrames = 100000;
         if (args.Contains("--migration")) MigrationDemo(args.Contains("--movers"));
         if (args.Contains("--cables")) CableDemo(args.Contains("--at-work"));
+        var pri = Array.IndexOf(args, "--preset");
+        if (pri >= 0 && pri + 1 < args.Length)
+        {
+            // graphics preset for this run only (0 performance .. 3 ultra); not saved
+            OptionsDialog.ApplyPreset(AppSettings.Instance, int.Parse(args[pri + 1]));
+            _world.ApplyEffects(AppSettings.Instance);
+        }
+        if (args.Contains("--vapor-demo") && _state != null)
+        {
+            // two cooling towers next to the chillers on the datacenter roof, running, so the vapour plumes show
+            foreach (var x in new[] { 24, 28 })
+                if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
+            _state.Touch();
+        }
         var wki = Array.IndexOf(args, "--walk");
         if (wki >= 0 && wki + 1 < args.Length)
         {
