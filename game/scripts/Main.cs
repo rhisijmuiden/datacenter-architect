@@ -32,6 +32,8 @@ public partial class Main : Node3D
     Simulation _sim;
     bool _playing;
     int _speed = 1;
+    double _hudTimer, _soundTimer;
+    int _nearRacks;
     double _autosaveTimer, _goalTimer;
     TutorialCoach _coach;
     PlanBar _planBar;
@@ -52,7 +54,8 @@ public partial class Main : Node3D
     Vector2I _hoverCell;
     Vector2 _hoverPoint;
     /// <summary>Game hours per real second for pause, normal, fast and fastest.</summary>
-    static readonly double[] HoursPerSecond = { 0, 0.25, 1, 3 };
+    /// <summary>Game hours per real second for pause, normal, fast, very fast and fastest (a game year in about 15 minutes).</summary>
+    static readonly double[] HoursPerSecond = { 0, 0.25, 1, 3, 10 };
 
     public override void _Ready()
     {
@@ -205,6 +208,17 @@ public partial class Main : Node3D
         if (_world.ViewFloor != o.Floor || _world.Roofs) SetView(o.Floor, false);
         _cam.FlyTo(new Vector3(o.X + w / 2f, 0, o.Z + d / 2f), 22);
         Inspect(new Vector2I(o.X, o.Z));
+    }
+
+    /// <summary>A clicked notification: fly to the device (and inspect it) or to the building, room or wall.</summary>
+    void ShowPlace(NotePlace p)
+    {
+        if (_cam == null || _walking || _state == null) return;
+        if (p.ObjectId != 0 && _state.Objects.FirstOrDefault(o => o.Id == p.ObjectId) is { } o) { ShowObject(o); return; }
+        CloseDrawer();
+        if (_world.ViewFloor != p.Floor || _world.Roofs) SetView(p.Floor, false);
+        _cam.FlyTo(new Vector3(p.X + p.W / 2f, WorldView.Base(p.Floor), p.Z + p.D / 2f), Math.Max(18, Math.Max(p.W, p.D) * 1.6f));
+        Inspect(new Vector2I(p.X + p.W / 2, p.Z + p.D / 2));
     }
 
     void SetView(int floor, bool roofs)
@@ -515,7 +529,8 @@ public partial class Main : Node3D
     public override void _Process(double delta)
     {
         if (_cam == null || _state == null) return;
-        var hours = delta * HoursPerSecond[_playing ? _speed : 1];
+        // a long frame (loading, a hitch) never pushes more than a tenth of a second of game time through at once
+        var hours = Math.Min(delta, 0.1) * HoursPerSecond[_playing ? _speed : 1];
         _swSim.Restart();
         if (hours > 0)
         {
@@ -529,41 +544,53 @@ public partial class Main : Node3D
         _world.Sync(delta);
         _swWorld.Stop();
         _benchSample?.Add(delta, Bench.Ms(_swSim), Bench.Ms(_swWorld));
-        UpdateSound();
+        UpdateSound(delta);
         if (!_playing)
         {
             _cam.Yaw += (float)delta * 0.04f; // slow spin behind the title screen
             _cam.SetView(_cam.Yaw, _cam.Pitch, _cam.Distance, _cam.Position);
-            _sim.Messages.Clear(); _state.Notes.Clear();
+            _sim.ClearMessages(); _state.ClearNotes();
             return;
         }
-        foreach (var (key, arg) in _sim.Messages.Concat(_state.Notes))
+        var notes = _sim.Messages.Select((m, i) => (m.key, m.arg, at: _sim.Places.TryGetValue(i, out var p) ? p : (NotePlace?)null))
+            .Concat(_state.Notes.Select((m, i) => (m.key, m.arg, at: _state.NotePlaces.TryGetValue(i, out var p) ? p : (NotePlace?)null)));
+        foreach (var (key, arg, at) in notes)
         {
             ProgressNote(key, arg);
             var text = arg != null && arg.Contains('¦') ? Loc.T(key, arg.Split('¦').Select(ArgText).ToArray<object>()) : Loc.T(key, ArgText(arg));
-            var accent = key is "msg_signed" or "msg_tender_won" or "msg_tender_delivered" or "msg_hired" or "msg_renewed" or "msg_trained" or "msg_staff_hired" or "msg_staff_trained"
-                    or "msg_repaired" or "msg_replaced" or "msg_ev_press_good" or "msg_ev_fire_false" or "msg_ev_outage_gen" or "msg_parts_arrived" ? Brand.Ok
-                : key is "msg_bankrupt" or "msg_in_red" or "msg_tender_failed" or "msg_customer_left" or "msg_tender_lost" or "msg_fault" or "msg_ev_outage_dark" or "msg_ev_cable_cut"
-                    or "msg_ev_fire_gas" or "msg_staff_quit" or "msg_ev_bankrupt" or "msg_ev_press_bad" ? Brand.Critical : key.Contains("done") || key.Contains("live") || key.Contains("ready") || key.Contains("cool") ? Brand.Ok : key.Contains("need") || key.Contains("unreach") || key.Contains("no_road") || key.Contains("hot") || key.Contains("offline") || key.Contains("congested") ? Brand.Critical : Brand.Amber;
-            _hud.Notify(text, accent);
+            Action go = at is { } place ? () => ShowPlace(place) : null;
+            _hud.Notify(text, NoteStyle.Color(key), go, key);
         }
-        _sim.Messages.Clear(); _state.Notes.Clear();
+        _sim.ClearMessages(); _state.ClearNotes();
         if (_state.Bankrupt) ShowBankrupt();
         CheckLand();
-        _hud.UpdateStats(_state);
+        // the status bar formats a dozen numbers and counts all devices: ten times a second is plenty
+        _hudTimer -= delta;
+        if (_hudTimer <= 0) { _hudTimer = 0.1; _hud.UpdateStats(_state); }
         _goalTimer -= delta;
         if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); }
         _autosaveTimer += delta;
         if (_autosaveTimer > AppSettings.Instance.AutosaveMinutes * 60) { _autosaveTimer = 0; Autosave(); _hud.Notify(Loc.T("msg_autosaved"), Brand.Ok); }
     }
 
-    /// <summary>Server noise grows as the camera zooms in on live racks that are in view.</summary>
-    void UpdateSound()
+    /// <summary>
+    /// Server noise grows as the camera zooms in on live racks that are in view. Counting racks and looking up the
+    /// area under the camera walks every device, building and room, so that part runs ten times a second;
+    /// the levels and rain follow the camera every frame.
+    /// </summary>
+    void UpdateSound(double delta)
     {
         var t = _walking ? _fp.Feet : _cam.TargetPoint;
         var reach = _walking ? 9 : 14;
         var floor = _walking ? _fp.Floor : _world.Roofs ? -1 : _world.ViewFloor;
-        var near = _state.Objects.Count(o => o.Kind == ObjKind.Rack && o.Status == ObjStatus.Live && Math.Abs(o.X - t.X) < reach && Math.Abs(o.Z - t.Z) < reach && (floor < 0 || o.Floor == floor));
+        _soundTimer -= delta;
+        var slow = _soundTimer <= 0;
+        if (slow)
+        {
+            _soundTimer = 0.1;
+            _nearRacks = _state.Objects.Count(o => o.Kind == ObjKind.Rack && o.Status == ObjStatus.Live && Math.Abs(o.X - t.X) < reach && Math.Abs(o.Z - t.Z) < reach && (floor < 0 || o.Floor == floor));
+        }
+        var near = _nearRacks;
         var zoom = _walking ? 1 : Mathf.Clamp((60 - _cam.Distance) / 45f, 0, 1);
         var open = _walking ? (_world.Indoor ? 1f : 0.3f) : _world.Roofs ? 0.35f : 1f;
         _sound.Level = _playing ? Mathf.Clamp(near / (_walking ? 24f : 40f), 0, 1) * zoom * open : 0;
@@ -572,7 +599,7 @@ public partial class Main : Node3D
         var wet = WeatherFxOn && w.Kind is WeatherKind.Rain or WeatherKind.Storm ? (float)(0.45 + 0.55 * w.Intensity) : 0f;
         _sound.Rain = (_playing || _walking ? wet : wet * 0.4f) * (_world.Indoor ? 0.25f : _walking ? 0.9f : Mathf.Clamp(1.1f - _cam.Distance / 140f, 0.35f, 1f));
         if (_world.Flashed) _sound.Thunder(_world.Indoor ? 0.5f : 1f);
-        AreaSound(t, floor, zoom);
+        if (slow) AreaSound(t, floor, zoom);
     }
 
     static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security };
@@ -808,7 +835,7 @@ public partial class Main : Node3D
                 UpdateGhost();
             }
             if (k.Keycode == Key.Space) { var s = _speed == 0 ? 1 : 0; _speed = s; _hud.SetSpeed(s); }
-            if (k.Keycode is Key.Key1 or Key.Key2 or Key.Key3) { _speed = (int)(k.Keycode - Key.Key0); _hud.SetSpeed(_speed); }
+            if (k.Keycode is Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4) { _speed = (int)(k.Keycode - Key.Key0); _hud.SetSpeed(_speed); }
             // Cmd on a Mac works like Ctrl
             var ctrl = k.CtrlPressed || k.MetaPressed;
             if (k.Keycode == Key.S && ctrl) { Autosave(); _hud.Notify(Loc.T("msg_autosaved"), Brand.Ok); }
@@ -1694,7 +1721,7 @@ public partial class Main : Node3D
     readonly System.Diagnostics.Stopwatch _swSim = new(), _swWorld = new();
     Bench.Sample _benchSample;
 
-    /// <summary>--bench N [--bench-seconds S] [--bench-out file.json]: see <see cref="Bench"/>.</summary>
+    /// <summary>--bench N [--bench-seconds S] [--bench-speed 1-4] [--bench-out file.json]: see <see cref="Bench"/>.</summary>
     async System.Threading.Tasks.Task RunBench(int racks, string[] args)
     {
         var si = Array.IndexOf(args, "--bench-seconds");
@@ -1706,7 +1733,8 @@ public partial class Main : Node3D
         var s = Bench.Build(racks);
         var buildMs = Bench.Ms(sw);
         StartGame(s, false);
-        _speed = 1;
+        var sp = Array.IndexOf(args, "--bench-speed");
+        _speed = sp >= 0 ? Math.Clamp(int.Parse(args[sp + 1]), 1, HoursPerSecond.Length - 1) : 1;
         SetView(0, false);
         for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         // time a full rebuild of the 3D objects, as happens after placing a rack
@@ -2236,6 +2264,14 @@ public partial class Main : Node3D
             // --outage-fix: press the fix of the first warning (camera jump, hall inspector, tool in hand)
             if (args.Contains("--outage-fix")) { _playing = true; FixOutage(Outages.For(_state).FirstOrDefault()); }
         }
+        // --toast-demo: a burst of notes, so grouped toasts ("+2 more"), colours and clickable places show
+        if (args.Contains("--toast-demo") && _state != null)
+        {
+            var hall = _state.Rooms.First(r => r.Type == RoomType.DataHall);
+            foreach (var o in _state.Objects.Where(o => o.Kind == ObjKind.Crah).Take(3)) _state.Note("msg_fault", o.Def.NameKey, NotePlace.Of(o));
+            _state.Notes.Add(("msg_cooling_short", null));
+            _state.Note("msg_hall_hot", null, NotePlace.Of(hall));
+        }
         // --energy-demo: solar fields, wind turbines and batteries, 45 measured days and the green label (screenshots)
         if (args.Contains("--energy-demo") && _state != null) EnergyDemo(_state);
         if (args.Contains("--nettree-demo") && _state != null)
@@ -2395,7 +2431,7 @@ public partial class Main : Node3D
         }
         foreach (var id in new[] { "first_rack", "racks_100", "mw_1", "n_plus_1", "pue_14", "carriers_3", "first_contract", "clients_25", "profit_month", "first_cert", "year_1", "tourist", "photographer" })
             if (!s.Achieved.Contains(id)) s.Achieved.Add(id);
-        s.Notes.Clear();
+        s.ClearNotes();
         _speed = 0;
         for (var i = 0; i < 20; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         await _lapse.Capture(s);
@@ -2540,7 +2576,7 @@ public partial class Main : Node3D
         s.Reputation = 58;
         s.MakeProposal((int)s.Day, rng, ProposalKind.Router);
         s.MakeProposal((int)s.Day, rng, ProposalKind.CrahFans);
-        s.Notes.Clear();
+        s.ClearNotes();
         for (var i = 0; i < 80; i++) _sim.Tick(0.05);
     }
 
