@@ -49,7 +49,7 @@ These are estimates for 1920×1080; the game has not been measured on every card
 | Mac | Apple M1 | M1 Pro / M2 or newer | M2 Pro / M3 Pro or newer |
 | Disk | 1 GB | 1 GB | 1 GB |
 
-Very large campuses (thousands of racks) lean on the processor more than on the graphics card.
+Very large campuses (thousands of racks) lean on the processor more than on the graphics card. On a 1440p or 4K screen, **Upscaling (FSR 2)** in Options › Graphics gives a lot of extra speed while the picture stays sharp.
 
 ## Updates and channels
 
@@ -82,7 +82,7 @@ Options open from the main menu, the pause menu and the gear at the bottom of th
 | Tab | What you can set |
 |---|---|
 | Display | Window, borderless or fullscreen, resolution (4:3 up to 32:9 and 4K), screen, interface size (75–150%), V-Sync, frame rate limit. <kbd>Alt</kbd>+<kbd>Enter</kbd> or <kbd>F11</kbd> toggles fullscreen |
-| Graphics | Performance / Balanced / Quality / Ultra presets, shadows, shadow quality, ambient occlusion, fog, anti-aliasing, lighting quality, reflections, volumetric haze, detail, grass, blinking LEDs, moving parts, smooth camera, day/night, weather, seasons |
+| Graphics | Performance / Balanced / Quality / Ultra presets, shadows, shadow quality, ambient occlusion, fog, anti-aliasing, edge smoothing (FXAA, TAA, FSR 2), upscaling (FSR 2) and sharpness, lighting quality, reflections, volumetric haze, detail, eye adaptation, grass, blinking LEDs, moving parts, smooth camera, day/night, weather, seasons |
 | Audio | Master volume, music, server room, interface; sound effects on or off; mute in the background |
 | Game | Language (English or Dutch), autosave interval, mouse sensitivity and inverted look for walking |
 
