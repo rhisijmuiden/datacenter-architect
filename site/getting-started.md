@@ -46,9 +46,9 @@ On the right of the screen sits a checklist (Overview › Goals, or <kbd>F1</kbd
 <li><strong>PDU or busbar.</strong> A <b>PDU</b> in the data hall (or a busbar upgrade on the hall) brings power to the racks. Two of them give the hall A/B power.</li>
 <li><strong>Cooling.</strong> Every kW of IT becomes heat. Put <b>CRAH units</b> in the hall and a <b>chiller</b> or <b>cooling tower</b> outside or on the roof to carry the heat away.</li>
 <li><strong>Two generators.</strong> Place two generators outside: one carries the load, one is spare. That is <b>N+1</b>.</li>
-<li><strong>Fiber.</strong> Place a <b>fiber pit</b> at the edge of the plot, near the road, and make a <b>Meet-me room</b> with an <b>ODF</b> (patch frame) inside the building.</li>
+<li><strong>Fiber.</strong> Place a <b>cable entry</b> on the edge of the plot, draw a <b>main duct</b> from it to the building, and make a <b>Meet-me room</b> with an <b>ODF</b> (patch frame) inside.</li>
 <li><strong>Two carriers.</strong> Under Infrastructure › Network (<kbd>F4</kbd>) sign contracts with two carriers. Two routes keep you online when one fails.</li>
-<li><strong>Core router and spines.</strong> Place a <b>core router</b> in the meet-me room and a <b>spine switch</b> in each hall, so the racks reach the carriers. As soon as the first rack is online, you can sell it.</li>
+<li><strong>Core router and switches.</strong> Place a <b>core router</b> and a <b>distribution switch</b> in the meet-me room and an <b>edge switch</b> in each hall, so the racks reach the carriers. As soon as the first rack is online, you can sell it.</li>
 <li><strong>Sign your first customer.</strong> Open <b>Customers</b> (<kbd>F3</kbd>): your sales director brings in requests. Sign one and the money starts to flow.</li>
 </ol>
 
@@ -60,14 +60,14 @@ A compact first building that works, roughly 24 × 16 m:
 
 | Room | Inside | Why |
 |---|---|---|
-| Data hall (about 12 × 10) | Rack rows, 2 CRAH units, 2 PDUs, 1 spine switch | The racks, cooled and powered from two feeds |
+| Data hall (about 12 × 10) | Rack rows, 2 CRAH units, 2 PDUs, 2 edge switches | The racks, cooled and powered from two feeds |
 | Loading dock | Roll-up door to the asphalt | Trucks deliver racks and equipment here |
 | Switchgear room | Switchgear | Takes the grid in, ATS for the generators |
 | UPS room | UPS + battery cabinets | Rides through a power cut |
 | Meet-me room | ODF + core router | Where the carriers come in |
 | Corridor | | Lets people and racks reach every room |
 
-Outside: two generators, one chiller or cooling tower, a fiber pit near the street, the driveway, the yard and a few parking places. The director's office can go in a separate office building, next to sales.
+Outside: two generators, one chiller or cooling tower, a cable entry with its duct, the driveway, the yard and a few parking places. The director's office can go in a separate office building, next to sales.
 
 {% include shot.html src="site" caption="A working starter campus: datacenter with chillers on the roof, generators beside it, an office, a warehouse, parking and a fenced site." %}
 
@@ -80,6 +80,9 @@ Outside: two generators, one chiller or cooling tower, a fiber pit near the stre
 - **Left:** the management rail, <kbd>F1</kbd> to <kbd>F8</kbd>: Overview, Company, Customers, Infrastructure, Staff, Reputation and research, Growth, Progress. Screens open as a drawer; the world stays visible and clickable next to it.
 - **Top:** the status bar (power, backup, cooling, network, racks, PUE, staff, reputation, balance). Every number is clickable and opens the matching screen.
 - **Top right:** view controls: rotate, grid, walk, photo, roofs, floor, overlays for power, cooling and network, day/night and weather.
-- **Bottom right:** clock, weather and game speed.
+- **Bottom right:** clock, weather and game speed (four speeds; speed 4 runs a game year in about 15 minutes).
+- **Right, under the view controls:** notifications. Green is good news, amber a warning, red trouble. Notes about the same thing fold into one ("+2 more like this") and a note about a place is clickable: it flies the camera there.
+
+{% include shot.html src="toasts" caption="Notifications: three CRAH faults folded into one note with “+2 more like this”, and two warnings about heat in the hall. Trouble shows in red." %}
 
 {% include shot.html src="overview" nl=true caption="Overview (F1): key figures, advice with a button to the screen that solves it, goals and messages." %}
