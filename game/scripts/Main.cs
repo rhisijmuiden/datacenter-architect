@@ -2173,6 +2173,15 @@ public partial class Main : Node3D
                 if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
             _state.Touch();
         }
+        if (args.Contains("--mmr-demo"))
+        {
+            // the demo MMR frames face the walls; turn them round so a walk shows the patch fields and router cards
+            foreach (var o in _state.Objects.Where(o => o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch))
+                o.Rot = o.Kind == ObjKind.CoreRouter ? 1 : 2;
+            foreach (var o in _state.Objects.Where(o => o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch or ObjKind.Rack))
+                o.Status = ObjStatus.Live;
+            _state.Touch();
+        }
         var wki = Array.IndexOf(args, "--walk");
         if (wki >= 0 && wki + 1 < args.Length)
         {

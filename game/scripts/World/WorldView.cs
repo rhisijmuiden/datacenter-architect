@@ -1711,13 +1711,11 @@ public partial class WorldView : Node3D
         _objects.AddChild(m);
     }
 
-    /// <summary>Cold aisle tiles and the glass corridor roof for upgraded halls, and the overhead busbar.</summary>
+    /// <summary>Cold aisle tiles and the glass corridor roof for upgraded halls, and the overhead cabling (trays, ladders, busbars).</summary>
     void HallDecor()
     {
         var tiles = new List<Transform3D>(); var glass = new List<Transform3D>(); var frames = new List<Transform3D>();
-        var busA = new List<Transform3D>(); var busB = new List<Transform3D>();
-        var fiberTray = new List<Transform3D>(); var powerLadder = new List<Transform3D>(); var tapOff = new List<Transform3D>(); var hangers = new List<Transform3D>();
-        var trayLip = new List<Transform3D>(); var fiberBundle = new List<Transform3D>(); var waterfall = new List<Transform3D>();
+        var runs = new CableRuns();
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.DataHall && r.Stage == Stage.Done && r.Floor == _viewFloor))
         {
             var b = _state.BuildingOf(r);
@@ -1749,52 +1747,22 @@ public partial class WorldView : Node3D
                             frames.Add(new Transform3D(basis, new Vector3(x + 0.5f + dx * 0.5f, y + 1.08f, z + 0.5f + dz * 0.5f)));
                         }
             }
-            // overhead: an orange fiber tray over the front of every rack row and a grey power cable ladder over the back,
-            // on drop rods from the ceiling. Trays are only laid where racks stand (placed or live), so they grow with the hall.
-            // Each tray is a U-channel with a bundle of fiber in it and a "waterfall" spout that drops the fiber into the rack.
-            foreach (var o in racks)
-            {
-                var basis = o.Rot % 2 == 0 ? Basis.Identity : Basis.Identity.Rotated(Vector3.Up, Mathf.Pi / 2);
-                var (fx, fz) = FrontOffset(o.Rot);
-                var (sx, sz) = (fx, fz); // across the tray (the tray runs along the row)
-                var c = new Vector3(o.X + 0.5f, y, o.Z + 0.5f);
-                var tc = c + new Vector3(fx * 0.2f, 2.42f, fz * 0.2f);
-                fiberTray.Add(new Transform3D(basis, tc));
-                trayLip.Add(new Transform3D(basis, tc + new Vector3(sx * 0.17f, 0.06f, sz * 0.17f)));
-                trayLip.Add(new Transform3D(basis, tc + new Vector3(sx * -0.17f, 0.06f, sz * -0.17f)));
-                fiberBundle.Add(new Transform3D(basis, tc + new Vector3(0, 0.05f, 0)));
-                if (o.Status == ObjStatus.Live)
-                    waterfall.Add(new Transform3D(Basis.Identity, c + new Vector3(fx * 0.32f, 2.27f, fz * 0.32f)));
-                if (!r.Busbar) powerLadder.Add(new Transform3D(basis, c + new Vector3(fx * -0.3f, 2.52f, fz * -0.3f)));
-                if ((o.X + o.Z) % 2 == 0) hangers.Add(new Transform3D(basis, c + new Vector3(fx * 0.2f, 2.9f, fz * 0.2f)));
-                if (r.Busbar) tapOff.Add(new Transform3D(basis, c + new Vector3(fx * -0.22f, 2.33f, fz * -0.22f)));
-            }
-            if (r.Busbar)
-                foreach (var o in racks)
-                {
-                    var basis = o.Rot % 2 == 0 ? Basis.Identity : Basis.Identity.Rotated(Vector3.Up, Mathf.Pi / 2);
-                    var (fx, fz) = FrontOffset(o.Rot);
-                    var c = new Vector3(o.X + 0.5f, y + 2.5f, o.Z + 0.5f);
-                    busA.Add(new Transform3D(basis, c + new Vector3(fx, 0, fz) * -0.22f));
-                    busB.Add(new Transform3D(basis, c + new Vector3(fx, 0, fz) * -0.38f));
-                }
+            // overhead: fibre tray over the rack fronts, power ladder or busbar over the backs (WorldView.Cabling.cs).
+            // Trays are only laid where racks stand (placed or live), so they grow with the hall.
+            HallCabling(runs, r, racks, y);
+        }
+        // meet-me rooms: a yellow FiberRunner over the frames, routers and switches
+        foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.MeetMe && r.Stage == Stage.Done && r.Floor == _viewFloor))
+        {
+            var b = _state.BuildingOf(r);
+            if (b == null || b.Stage != Stage.Done || !Open(b)) continue;
+            MmrCabling(runs, _state.Objects.Where(o => o.Floor == r.Floor && r.Contains(o.X, o.Z) && o.Status >= ObjStatus.Placed
+                && o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch), Base(r.Floor));
         }
         if (tiles.Count > 0) MultiMat(_objects, new QuadMesh { Size = new Vector2(0.6f, 0.6f), Orientation = PlaneMesh.OrientationEnum.Y }, tiles, HallLook.Grate);
         Multi(_objects, new BoxMesh { Size = new Vector3(1f, 0.03f, 1f) }, glass, new Color(Brand.Cooling, 0.28f), false);
         Multi(_objects, new BoxMesh { Size = new Vector3(0.96f, 2.1f, 0.04f) }, frames, new Color(Brand.Cooling, 0.3f), false);
-        Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.1f, 0.1f) }, busA, Brand.Power);
-        Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.1f, 0.1f) }, busB, new Color("#d8dde1"));
-        if (fiberTray.Count > 0)
-        {
-            var trayMat = new StandardMaterial3D { AlbedoColor = Brand.Fiber, Roughness = 0.45f, EmissionEnabled = true, Emission = Brand.Fiber, EmissionEnergyMultiplier = _fullWalls ? 0.08f : 0.35f };
-            MultiMat(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.03f, 0.36f) }, fiberTray, trayMat);
-            MultiMat(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.12f, 0.025f) }, trayLip, trayMat);
-            Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.06f, 0.22f) }, fiberBundle, new Color("#f2c230"));
-            Multi(_objects, new CylinderMesh { TopRadius = 0.05f, BottomRadius = 0.05f, Height = 0.3f, RadialSegments = 8 }, waterfall, Brand.Fiber);
-        }
-        Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.05f, 0.34f) }, powerLadder, new Color("#9aa4ab"));
-        Multi(_objects, new BoxMesh { Size = new Vector3(0.025f, 0.9f, 0.025f) }, hangers, new Color("#8a949c"));
-        Multi(_objects, new BoxMesh { Size = new Vector3(0.24f, 0.14f, 0.18f) }, tapOff, new Color("#c8322b"));
+        DrawCabling(runs);
     }
 
     /// <summary>Cell offset in front of an object (the cold aisle side of a rack).</summary>
