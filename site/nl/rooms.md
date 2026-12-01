@@ -7,11 +7,17 @@ description: Elke ruimte in Datacenter Architect, wat hij doet, wat erin moet en
 
 ## Zo werken ruimtes
 
-1. Open **Ruimtes** in de bouwbalk, kies een type en sleep het in een afgebouwd pand, op de verdieping die je bekijkt. Bouwvakkers zetten de binnenmuren.
-2. Zet een **deur** in een muur (Gebouwen › Deuren). Mensen en racks komen alleen binnen via een deur; racks en grote apparatuur hebben een **dubbele deur** of een **roldeur** nodig.
-3. Richt de ruimte in (Inrichting, Stroom, Koeling, Netwerk). Apparatuur die bij een bepaalde ruimte hoort, kan alleen daar staan: een UPS alleen in een UPS-ruimte, een core-router alleen in de meet-me room.
-4. Klik op de ruimte voor het **infopaneel**: wat de ruimte doet, wat erin staat en wat er nog mist.
-5. Weet je niet waar een ruimte voor is? De knop **?** onderaan de linkerbalk opent de **help** in het spel: elke ruimte met wat hij doet, wanneer je hem nodig hebt en wat erin moet, plus uitleg over redundantie, stroom, koeling en netwerk. De tooltip van elke ruimte in de bouwbalk en de knop **Meer in de help** in het infopaneel brengen je er ook.
+Je maakt een ruimte zoals in een echt gebouw: **eerst muren, dan de vloerverf die de ruimte zijn functie geeft.**
+
+1. **Muren.** Kies **Binnenmuur** of **Glazen wand** onder **Ruimtes** en sleep langs de rasterlijnen in een afgebouwd pand. Bouwvakkers zetten ze neer. Sluit een ruimte af met muren en een deur.
+2. **Verven.** Kies een ruimtesoort en verf de vloertegels. Eén klik verft de hele afgesloten ruimte; verf over een andere ruimte om de soort te wijzigen. Liever de oude manier? Vink **ruimte met muren** aan en sleep in één keer een rechthoekige ruimte met muren.
+3. **Deuren.** Zet een **deur** in een muur (Gebouwen › Deuren). Mensen en racks komen alleen binnen via een deur. Elke deur behalve de sluisdeur is breed genoeg voor racks; een **roldeur** is voor het laadperron en het warehouse. Klik op een deur om hem ter plekke te wisselen, bijvoorbeeld voor een badgedeur.
+4. **Richt de ruimte in** (Inrichting, Stroom, Koeling, Netwerk). Apparatuur die bij een bepaalde ruimte hoort, kan alleen daar staan: een UPS alleen in een UPS-ruimte, een core-router alleen in de meet-me room.
+5. Klik op de ruimte voor het **infopaneel**: wat de ruimte doet, wat erin staat en een **checklist** van wat er nog mist.
+6. De **bulldozer** vraagt wat er weg moet: alles, alleen de ruimtesoort, muren, deuren of de inrichting. **Ruimtesoort wissen** haalt de verf weg maar laat muren, deuren en apparatuur staan.
+7. Weet je niet waar een ruimte voor is? De knop **?** onderaan de linkerbalk opent de **help** in het spel: elke ruimte met wat hij doet, wanneer je hem nodig hebt en wat erin moet, plus uitleg over redundantie, stroom, koeling en netwerk. De tooltip van elke ruimte in de bouwbalk en de knop **Meer in de help** in het infopaneel brengen je er ook.
+
+{% include shot.html src="rooms-paint" caption="Ruimtes met muren en verf: een datacenter dat met een dichte muur en een glazen wand is verdeeld in een datahal, een UPS-ruimte en een meet-me room. In een hoek van de UPS-ruimte wordt een accuruimte geverfd." %}
 
 Ruimtes zijn verbonden via **gangen**. Houd een gang van het laadperron naar elke hal en technische ruimte, zodat monteurs er apparatuur naartoe kunnen rijden.
 
@@ -19,16 +25,32 @@ Ruimtes zijn verbonden via **gangen**. Houd een gang van het laadperron naar elk
 
 ### Datahal
 **Wat hij doet:** hier staan de racks die je verhuurt. Hier wordt het geld verdiend.<br>
-**Zet erin:** racks in rijen, **CRAH-units** voor koeling, **PDU's** (of een busbar-upgrade) voor stroom, een **spine-switch** voor het netwerk. Optioneel: crashkarren, cameradomes.<br>
+**Zet erin:** racks in rijen, **CRAH-units** voor koeling, **PDU's** (of een busbar-upgrade) voor stroom, **edge-switches** voor het netwerk. Optioneel: crashkarren, cameradomes.<br>
 **Nodig:** een dubbele deur, een vrije gang voor en achter elk rack, stroom uit de keten, genoeg koeling en een netwerkpad.<br>
-**Keuzes in het infopaneel:** zone (volle racks, colocatie per U, kooien, eigen hal of eigen cloud), welke klanttypes de hal neemt, containment-upgrade (warme/koude gangen, cold corridor), busbar.
+**In het infopaneel:** de **halkaart** (zie hieronder), containment-upgrade (warme/koude gangen, cold corridor), busbar en **Opslaan als blauwdruk**. De zone (volle racks, colocatie per U, kooien, eigen hal of eigen cloud) en welke klanttypes een hal neemt stel je in onder **Bedrijf › Contracten**.
 
 {% include shot.html src="hall" caption="Een datahal met rijen racks onder oranje fibergoten, CRAH-units langs de muur en het laadperron ernaast. Het infopaneel rechts toont een rack dat live is, draait, online is en te koop staat." %}
 
+#### Halnamen, codes en de halkaart
+
+Elke datahal krijgt een vaste code (**DH-01**, **DH-02**, ...) op de vloer en op een bord bij de deur, en je kunt hem een naam en een kleurband geven. Een hal die in zijn geheel aan één klant is verhuurd, toont hun logo op de muur.
+
+Klik op een hal voor de **halkaart**. **Capaciteit** zet wat alle racks in de hal nodig hebben tegenover wat de hal krijgt: stroom per A- en B-kant, netwerkpoorten en koeling, elk met zijn redundantieniveau. **Upgrades** toont wat het meest helpt, op volgorde van prioriteit, met een knop die de upgrade start of het juiste gereedschap in je hand legt.
+
+{% include shot.html src="hall-card" caption="De halkaart: stroom per kant, netwerkpoorten en koeling tegenover wat de racks nodig hebben, met de redundantie per systeem." %}
+
+#### Blauwdrukken: één keer ontwerpen, daarna kopiëren
+
+Tevreden over een hal? Klik erop en kies **Opslaan als blauwdruk**. Een blauwdruk bewaart de vloer, de muren (ook glas), de deuren, elk rack met zijn richting, PDU's met hun A/B-kant, switches, CRAH-units, de insluiting en de busbar. Blauwdrukken staan bij je profiel, dus ze werken in elk spel.
+
+De lade **Datazalen** begint met je blauwdrukken. Met een blauwdruk in de hand toont een doorzichtige kopie waar de hal komt, wat hij kost en wat erin zit; <kbd>R</kbd> draait hem, <kbd>M</kbd> spiegelt hem. Eén klik zet de hele hal op de bouwlijst (één stap voor <kbd>Ctrl</kbd>+<kbd>Z</kbd>), en je personeel bouwt hem.
+
+{% include shot.html src="blueprint-placed" caption="Een blauwdruk plaatsen: een doorzichtige kopie van een afgebouwde hal, met zijn racks, prijs en maat, gedraaid zodat hij in het nieuwe pand past." %}
+
 ### Meet-me room (MMR)
 **Wat hij doet:** het netwerkhart van het pand. Carriers, de internet exchange en peers komen hier binnen; klanten bestellen cross-connects naar hen.<br>
-**Zet erin:** **ODF's** (patchframes, 48 poorten elk) en **core-routers** (32 poorten, 400 Gbit/s).<br>
-**Nodig:** een glasvezelput buiten. Tip: een badgedeur, want certificaten en klanten die op beveiliging letten kijken daarnaar.
+**Zet erin:** **ODF's** (patchframes, 48 poorten elk), **core-routers** (32 poorten, 400 Gbit/s) en een **distributieswitch**.<br>
+**Nodig:** een kabelinvoer buiten met een hoofdduct naar dit pand. Tip: een badgedeur, want certificaten en klanten die op beveiliging letten kijken daarnaar.
 
 ### Transformatorruimte
 **Wat hij doet:** zet middenspanning van het net om. Nodig zodra je de netaansluiting zwaarder maakt dan het compacte station van 2 MVA.<br>
@@ -86,7 +108,8 @@ Ruimtes zijn verbonden via **gangen**. Houd een gang van het laadperron naar elk
 | Dubbele deur | 2 | Zalen; racks passen erdoor |
 | Branddeur | 1 | Tussen hal en UPS- of accuruimte |
 | Badgedeur | 1 | Zalen, MMR, klantruimtes; telt mee voor het beveiligingsniveau |
+| Dubbele badgedeur | 2 | Beveiligde zalen waar racks nog doorheen moeten |
 | Roldeur | 3 | Laadperron en warehouse; racks en vrachtwagens |
 | Sluisdeur (mantrap) | 1 | Ingang naar het beveiligde deel, na research |
 
-Deuren zijn dicht en gaan vanzelf open als er iemand aan komt lopen.
+Deuren zijn dicht en gaan vanzelf open als er iemand aan komt lopen. Loop je zelf rond in first person, dan blijft een badgedeur dicht tot je met <kbd>E</kbd> je pasje laat zien: de lezer piept en het lampje springt van rood naar groen.

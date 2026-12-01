@@ -4,13 +4,13 @@ description: What you can do in Datacenter Architect, and where to start.
 ---
 
 <div class="hero">
-  <img src="{{ '/assets/shots/photo.jpg' | relative_url }}" alt="A datacenter campus with chillers on the roof, generators, an office and a parking lot">
+  <img src="{{ '/assets/shots/hero-ultra.jpg' | relative_url }}" alt="A datacenter campus at the end of a summer day, with chillers and vapour plumes on the roof, generators, an office and a parking lot">
   <div class="hero-text">
     <h1>Datacenter Architect</h1>
     <p>Buy land, design the whole site from the parking lot to the data hall, keep power, cooling and fiber in balance, and grow into a campus. An offline building game for Windows 11, macOS and Linux.</p>
     <div class="cta">
       <a class="btn" href="{{ site.repo }}/releases/latest">Download the game</a>
-      <a class="lang" href="{{ '/getting-started/' | relative_url }}">Build your first datacenter</a>
+      <a class="lang" href="{{ '/features/' | relative_url }}">Everything in the game</a>
     </div>
   </div>
 </div>
@@ -21,15 +21,20 @@ You are the **director**. You decide where to build, what to build and what to i
 
 <div class="cards">
   <a class="card" href="{{ '/buildings/' | relative_url }}"><img src="{{ '/assets/shots/site.jpg' | relative_url }}" alt=""><div><b>Design the whole site</b><span>Driveway, fence and gate, parking, loading dock, generators, offices and a warehouse. Builders and trucks build what you draw.</span></div></a>
-  <a class="card" href="{{ '/rooms/' | relative_url }}"><img src="{{ '/assets/shots/hall.jpg' | relative_url }}" alt=""><div><b>Draw your own rooms</b><span>Data halls, meet-me room, UPS and battery rooms, NOC, offices, canteen. Basements and extra floors too.</span></div></a>
+  <a class="card" href="{{ '/rooms/' | relative_url }}"><img src="{{ '/assets/shots/rooms-paint.jpg' | relative_url }}" alt=""><div><b>Draw your own rooms</b><span>Put up walls and glass walls, then paint the floor: data halls, meet-me room, UPS rooms, NOC, offices, canteen. Basements and extra floors too.</span></div></a>
   <a class="card" href="{{ '/racks/' | relative_url }}"><img src="{{ '/assets/shots/rack-drag.jpg' | relative_url }}" alt=""><div><b>Fill halls with racks</b><span>Drag whole blocks of rows with cold and hot aisles. A truck delivers them, engineers connect power and fiber.</span></div></a>
-  <a class="card power" href="{{ '/power/' | relative_url }}"><img src="{{ '/assets/shots/power-overlay.jpg' | relative_url }}" alt=""><div><b>Power with N+1 and 2N</b><span>Grid connection up to 50 MVA, transformers, switchgear, UPS, PDUs or busbars, and generators with diesel.</span></div></a>
+  <a class="card power" href="{{ '/power/' | relative_url }}"><img src="{{ '/assets/shots/power-tree.jpg' | relative_url }}" alt=""><div><b>Power with N+1 and 2N</b><span>Grid connection up to 50 MVA, transformers, switchgear, UPS, PDUs or busbars, and generators with diesel.</span></div></a>
   <a class="card cooling" href="{{ '/cooling/' | relative_url }}"><img src="{{ '/assets/shots/cooling-overlay.jpg' | relative_url }}" alt=""><div><b>Keep it cool</b><span>CRAH units in the halls, chillers, cooling towers and dry coolers outside, and containment for a lower PUE.</span></div></a>
-  <a class="card fiber" href="{{ '/network/' | relative_url }}"><img src="{{ '/assets/shots/network-overlay.jpg' | relative_url }}" alt=""><div><b>Connect the internet</b><span>Fiber pits, carriers, an internet exchange, peering with rivals, core routers and spine switches.</span></div></a>
+  <a class="card fiber" href="{{ '/network/' | relative_url }}"><img src="{{ '/assets/shots/nettree.jpg' | relative_url }}" alt=""><div><b>Connect the internet</b><span>Your own cable entries and ducts, carriers, an internet exchange, peering with rivals and a network tree down to every hall switch.</span></div></a>
   <a class="card" href="{{ '/company/' | relative_url }}"><img src="{{ '/assets/shots/customers.jpg' | relative_url }}" alt=""><div><b>Run a company</b><span>Hire a CEO and directors, sign customers and tenders, borrow money or go public.</span></div></a>
   <a class="card" href="{{ '/staff/' | relative_url }}"><img src="{{ '/assets/shots/staff-site.jpg' | relative_url }}" alt=""><div><b>A living site</b><span>Staff hire, roster and train themselves. Things wear out, break and get repaired while you watch.</span></div></a>
-  <a class="card" href="{{ '/world/' | relative_url }}"><img src="{{ '/assets/shots/snow.jpg' | relative_url }}" alt=""><div><b>Seasons, weather, photos</b><span>Day and night, snow and storms, a first-person walk, photo mode, a timelapse and awards.</span></div></a>
+  <a class="card" href="{{ '/world/' | relative_url }}"><img src="{{ '/assets/shots/walk-hall.jpg' | relative_url }}" alt=""><div><b>Walk through it</b><span>HD graphics up to Ultra, day and night, snow and storms, a first-person tour with badge readers, photo mode and a timelapse.</span></div></a>
+  <a class="card" href="{{ '/rooms/' | relative_url }}"><img src="{{ '/assets/shots/hall-card.jpg' | relative_url }}" alt=""><div><b>Halls you can read</b><span>A hall card with power, network and cooling against the racks' needs, blueprints to copy a hall, and a fix button when racks go dark.</span></div></a>
+  <a class="card" href="{{ '/buildings/' | relative_url }}"><img src="{{ '/assets/shots/office-life.jpg' | relative_url }}" alt=""><div><b>Offices full of life</b><span>A CEO's office, a directors' room and office teams that grow with the company. Staff drive in, park and get to work.</span></div></a>
+  <a class="card power" href="{{ '/power/' | relative_url }}"><img src="{{ '/assets/shots/energy.jpg' | relative_url }}" alt=""><div><b>Your own energy</b><span>Solar fields, wind turbines and batteries, an hourly energy balance and the green datacenter label.</span></div></a>
 </div>
+
+**[See everything in the game](features/)**, with a screenshot of every part.
 
 ## Start here
 

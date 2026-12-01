@@ -47,7 +47,7 @@ Startups, small businesses, hosting companies, web hosting, video streaming, soc
 
 ### What you sell: hall zones
 
-Per data hall you choose what you sell (in the hall inspector or Company › Sales):
+Per data hall you choose what you sell, under **Company › Contracts** (the hall inspector shows it):
 
 | Zone | Product | Price per month |
 |---|---|---|
@@ -58,6 +58,8 @@ Per data hall you choose what you sell (in the hall inspector or Company › Sal
 | Own cloud | Racks for your own hosting company | – |
 
 2N racks earn 10% more, and each customer type has its own price factor. You can also choose **which customer types a hall takes**, for example one hall only for banks and government and another for AI companies. Changing it never evicts anyone.
+
+**Choose the hall yourself.** When you sign a request you can let sales pick the hall, or pick one or more halls yourself. Full racks and private halls may span several halls; a cage stays in one. From **Contracts** you can also place an existing contract in a hall.
 
 ### Typical requirements
 

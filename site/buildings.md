@@ -21,7 +21,7 @@ The build bar along the bottom holds everything you place in the world:
 | Data halls | Racks (single, row or block), crash carts, camera domes |
 | Power | Transformers, switchgear, UPS, batteries, PDUs, generators, diesel tanks (above or under ground), solar, wind, battery containers |
 | Cooling | CRAH units, chillers, cooling towers, dry coolers |
-| Network | Fiber pit, ODF, core router, spine switch |
+| Network | Cable entry, main duct, ODF, core router, distribution and edge switches |
 | Outside | Trees, shrubs, lamp posts, benches, picnic tables, terrace sets, bike racks and sheds, EV chargers |
 
 > **Undo is your friend.** Every build action can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd> and redone with <kbd>Ctrl</kbd>+<kbd>Y</kbd> (or the buttons above the bulldozer). The money comes back too.
@@ -33,8 +33,11 @@ The build bar along the bottom holds everything you place in the world:
 - **Parking** gets real bays of 2.5 × 5 m. From 10 m deep you get two rows facing each other with a lane in between. Half of your staff want a parking place. **EV chargers** turn a bay into a green charging bay.
 - **Footpaths and bike paths** let people walk and cycle in. Some staff come by bike and park it in a **bike rack** or **bike shed**.
 - **The way in**: a fence round the site with a **sliding gate** where the driveway crosses it. A truck or customer reports at the **intercom**, the guard in the **guard booth** opens the gate, the customer parks and checks in at security. A **barrier** on the driveway works the same way.
+- **Vehicles drive like vehicles.** Trucks and cars follow their lane, take bends in smooth arcs, slow down for corners and never cut across grass or through a fence. An articulated truck drives past the loading dock, then backs its trailer round onto the dock door. Cars at a shift change queue behind each other, wait for a gap and back out of their bay in an arc.
 
 {% include shot.html src="commute" caption="Parking with EV chargers, a bike shed and cyclists riding in. Commuting is pure background life." %}
+
+{% include shot.html src="trucks-dock" caption="An articulated truck reversing onto the loading dock while staff cars stand in their bays." %}
 
 ## Buildings
 
@@ -84,5 +87,9 @@ When an office room is finished, the interior designer furnishes it in a style (
 The build bar helps too: after you paint, draw or click a room, the cards of what it still misses get an amber frame with a count ("Needed 0/1"), and the category tabs that hold them show a number. The frames disappear once the room has everything.
 
 On weekdays the office comes alive: people arrive between about 7 and 9, work at their desks, get a coffee, have lunch in the canteen around noon, meet in small groups in the meeting rooms and go home between about 16:00 and 17:45. Support engineers and the helpdesk have a desk too; support walks rounds through the data halls and goes straight from the desk to a repair.
+
+**Who sits where.** The first furnished director's office is the **CEO's own office**. A later, bigger one becomes the shared **directors' room** with a desk for every other board member. Other managers, sales reps and the **office teams** work at desks in the offices. Office teams grow with the company by themselves: management assistants, finance clerks, HR advisors, lawyers, account managers, buyers, planners, marketeers and more. Their salaries show in the books, and the office inspector tells you when they need more desks.
+
+{% include shot.html src="office-life" caption="A busy office day: the CEO in their own office, the directors' room, open-plan offices full of teams, and people heading for the canteen." %}
 
 {% include shot.html src="office" caption="A furnished office building: director's office, offices, meeting room, canteen, customer lounge and reception." %}
