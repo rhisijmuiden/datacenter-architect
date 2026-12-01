@@ -63,6 +63,7 @@ public static partial class TestRunner
             ("blueprints", BlueprintTests),
             ("building management", LevelUpTests),
             ("vehicles on the road", VehicleTests),
+            ("natural walking", NaturalWalkTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -1818,9 +1819,10 @@ public static partial class TestRunner
         // office hours: no visitors at night
         s.SetPolicy(2, true);
         s.Hours = Math.Floor(s.Hours / 24) * 24 + 23;
-        var before = sim.Agents.Count(a => a.Role == Role.Visitor);
+        // (movers of a customer migration are visitors too, with a trolley; they are not visits)
+        var before = sim.Agents.Count(a => a.Role == Role.Visitor && a.Carry == 0);
         for (var i = 0; i < 24 * 5; i++) sim.Tick(0.05);
-        Check(sim.Agents.Count(a => a.Role == Role.Visitor) <= before, "no visits outside office hours");
+        Check(sim.Agents.Count(a => a.Role == Role.Visitor && a.Carry == 0) <= before, "no visits outside office hours");
         SaveSystem.Save(s, "unit-test-security");
         var l = SaveSystem.Load("unit-test-security");
         Check(l != null && l.PolicyIdCheck && l.PolicyEscort && l.PolicyOfficeHours, "save roundtrip policies");

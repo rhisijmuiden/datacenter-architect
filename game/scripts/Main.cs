@@ -1968,7 +1968,7 @@ public partial class Main : Node3D
                 if (pose == PersonPose.Carry) p.GetNode<Node3D>("Crate").Visible = true;
                 if (pose == PersonPose.Push) p.GetNode<Node3D>("Cart").Visible = true;
                 if (pose == PersonPose.Reel) p.GetNode<Node3D>("ReelP").Visible = true;
-                if (p is PersonFigure f) f.Animate(0.4 + i * 0.13, pose, i);
+                if (p is PersonFigure f) f.Animate(0.4 + i * 0.13, new Motion { Pose = pose, Speed = pose == PersonPose.Walk ? 1.2f : 0, Detail = true });
             }
             _cam.SetView(0.75f, 0.85f, 62, new Vector3(36, 0, 32));
             if (args.Contains("--close")) _cam.SetView(1.1f, 0.5f, 22, new Vector3(48.5f, 0, 42));
@@ -2128,7 +2128,7 @@ public partial class Main : Node3D
                 p.Position = new Vector3(28.6f + (i % 2) * 0.9f, 0, 46 + i * 3.2f);
                 p.RotationDegrees = new Vector3(0, 180, 0);
                 _world.AddChild(p);
-                if (p is PersonFigure f) f.Animate(0.3 + i * 0.21, PersonPose.Ride, i);
+                if (p is PersonFigure f) f.Animate(0.3 + i * 0.21, new Motion { Pose = PersonPose.Ride, Detail = true });
             }
             _speed = 0;
             _cam.SetView(0.9f, 0.75f, 30, new Vector3(28, 0, 40));
@@ -2411,6 +2411,27 @@ public partial class Main : Node3D
             var btn = FindButton(dlg, "new_mode_creative");
             if (btn != null) { btn.ButtonPressed = true; btn.EmitSignal(BaseButton.SignalName.Toggled, true); }
             for (var i = 0; i < 10; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        // --clip N: N frames of the game running at speed 1 instead of one picture (path_000.png ...); use with Godot's --fixed-fps
+        var cli = Array.IndexOf(args, "--clip");
+        if (cli >= 0 && cli + 1 < args.Length && _state != null)
+        {
+            _playing = true; _speed = 1;
+            if (args.Contains("--no-ui")) _ui.Visible = false;
+            var cci = Array.IndexOf(args, "--cam");
+            if (cci >= 0 && cci + 1 < args.Length)
+            {
+                var v = args[cci + 1].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                _cam.SetView(v[0], v[1], v[2], new Vector3(v[3], 0, v[4]));
+            }
+            var stem = path.EndsWith(".png") ? path[..^4] : path;
+            for (var i = 0; i < int.Parse(args[cli + 1]); i++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                GetViewport().GetTexture().GetImage().SavePng($"{stem}_{i:000}.png");
+            }
+            GetTree().Quit();
+            return;
         }
         GetViewport().GetTexture().GetImage().SavePng(path);
         GetTree().Quit();

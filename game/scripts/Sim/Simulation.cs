@@ -59,6 +59,9 @@ public class Agent
     /// <summary>Office life: how long to stay at the spot being walked to (game hours), and the day of the last lunch.</summary>
     public double Stay;
     public int LunchDay = -1;
+    /// <summary>Staff with a fixed post (guard, reception, NOC, SOC, lab): at their workstation now, and rounds still to walk before going back to it.</summary>
+    public bool AtPost;
+    public int Rounds;
     public bool Moving => WayI < Way.Count;
     /// <summary>Vehicles: the speed driven now (cells per game hour), so they pick up speed and slow for bends; -1 before the first drive.</summary>
     public double Speed = -1;
@@ -322,6 +325,7 @@ public partial class Simulation
         a.Way.Clear(); a.WayI = 0;
         if (path == null) return false;
         foreach (var p in path) a.Way.Add((p.X + 0.5, p.Z + 0.5, p.F));
+        if (mode == NavMode.Walk) PullString(a);
         a.Goal = path.Count > 0 ? (path[^1].X, path[^1].Z) : (cx, cz);
         return true;
     }
@@ -329,7 +333,7 @@ public partial class Simulation
     /// <summary>Move along the way. Returns true when the agent has arrived.</summary>
     bool Move(Agent a, double dt, double speed)
     {
-        var budget = dt * speed;
+        var budget = dt * speed * Pace(a);
         while (budget > 1e-9 && a.WayI < a.Way.Count)
         {
             var (tx, tz, tf) = a.Way[a.WayI];
