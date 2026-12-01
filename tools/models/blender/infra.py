@@ -377,110 +377,6 @@ def underground_tank():
     save(P('underground_tank'), o)
 
 
-def chiller():
-    reset(); o = []
-    W, D = 2.9, 1.9
-    o.append(box((W, D, 0.15), V((0, 0, 0.075)), 'dark_steel', 0.02))
-    o.append(box((W, D, 0.75), V((0, 0, 0.15 + 0.375)), 'paint_white', 0.03))               # compressor section
-    o += louvres(1.2, 0.45, V((-0.6, -D / 2 - 0.005, 0.55)), '-Y')
-    o.append(box((0.5, 0.04, 0.4), V((0.9, -D / 2 - 0.01, 0.55)), 'paint_light', 0.01))
-    o.append(box((0.2, 0.02, 0.12), V((0.9, -D / 2 - 0.035, 0.6)), 'screen', 0.003))
-    o.append(box((0.16, 0.01, 0.07), V((0.9, -D / 2 - 0.045, 0.6)), 'glow_cooling', 0.002))
-    for side in (-1, 1):                                                                    # V-shaped coil banks
-        o.append(box((W - 0.1, 0.06, 1.15), V((0, side * 0.62, 1.45)), 'coil', 0.005, (side * math.radians(-18), 0, 0)))
-        for i in range(24):
-            o.append(box((0.008, 0.07, 1.1), V((-W / 2 + 0.1 + i * (W - 0.2) / 23, side * 0.62, 1.45)), 'galvanised', 0, (side * math.radians(-18), 0, 0)))
-    for x in (-W / 2 + 0.03, W / 2 - 0.03):
-        o.append(box((0.06, D, 1.2), V((x, 0, 1.5)), 'paint_white', 0.01))
-    o.append(box((W, D, 0.08), V((0, 0, 2.12)), 'paint_white', 0.02))
-    for x in (-0.72, 0.72):
-        for y in (-0.45, 0.45):
-            o += fan_shroud(0.4, V((x, y, 2.25)))
-            o.append(fan(0.38, V((x, y, 2.2)), 'Fan'))
-    o.append(box((W + 0.01, 0.02, 0.07), V((0, -D / 2 - 0.01, 0.86)), 'accent_cooling', 0.003))
-    # details: insulated chilled-water pipes with valves, electrical panel door, anti-vibration feet, nameplate
-    for i, y in enumerate((-0.3, 0.3)):
-        pts = [V((W / 2 - 0.2, y, 0.5)), V((W / 2 + 0.12, y, 0.5)), V((W / 2 + 0.2, y, 0.42)), V((W / 2 + 0.2, y, 0.05))]
-        o.append(tube_path(pts, 0.065, 'paint_light', 12))
-        o.append(cyl(0.08, 0.06, V((W / 2 + 0.2, y, 0.3)), 'dark_steel', 12))
-        o.append(cyl(0.012, 0.12, V((W / 2 + 0.2, y - 0.1, 0.3)), 'red_paint' if i else 'accent_cooling', 6, (math.radians(90), 0, 0)))
-    o.append(box((0.5, 0.012, 0.45), V((0.9, -D / 2 - 0.035, 0.55)), 'paint_light', 0.005))
-    o.append(box((0.03, 0.03, 0.1), V((1.1, -D / 2 - 0.05, 0.5)), 'steel', 0.004))
-    for x in (-W / 2 + 0.2, 0, W / 2 - 0.2):
-        for y in (-D / 2 + 0.15, D / 2 - 0.15):
-            o.append(cyl(0.06, 0.05, V((x, y, -0.0)), 'rubber', 10))
-    o.append(box((0.2, 0.012, 0.1), V((-1.15, -D / 2 - 0.012, 0.75)), 'steel', 0.003))
-    save(P('chiller'), o)
-
-
-def dry_cooler():
-    reset(); o = []
-    W, D = 1.9, 0.9
-    for x in (-0.85, 0.85):
-        for y in (-0.35, 0.35):
-            o.append(box((0.07, 0.07, 0.6), V((x, y, 0.3)), 'galvanised', 0.008))
-    o.append(box((W, D, 0.5), V((0, 0, 0.85)), 'paint_white', 0.03))
-    o.append(box((W - 0.08, 0.02, 0.38), V((0, -D / 2 - 0.004, 0.85)), 'coil', 0.004))
-    for i in range(30):
-        o.append(box((0.006, 0.025, 0.36), V((-W / 2 + 0.06 + i * (W - 0.12) / 29, -D / 2 - 0.01, 0.85)), 'galvanised', 0))
-    for x in (-0.47, 0.47):
-        o += fan_shroud(0.38, V((x, 0, 1.22)), 0.2)
-        o.append(fan(0.36, V((x, 0, 1.18)), 'Fan'))
-    o.append(box((W + 0.01, 0.02, 0.05), V((0, -D / 2 - 0.012, 0.64)), 'accent_cooling', 0.003))
-    # details: inlet/outlet manifold, isolator box, cross bracing
-    for z in (0.7, 1.0):
-        o.append(tube_path([V((W / 2 - 0.05, 0.1, z)), V((W / 2 + 0.1, 0.1, z)), V((W / 2 + 0.12, 0.1, z - 0.1)), V((W / 2 + 0.12, 0.1, 0.05))], 0.035, 'paint_light', 10))
-    o.append(box((0.18, 0.1, 0.24), V((-0.85, -0.45, 0.45)), 'paint_grey', 0.01))
-    o.append(box((0.05, 0.03, 0.05), V((-0.85, -0.51, 0.47)), 'red_paint', 0.004))
-    for y in (-0.35, 0.35):
-        o.append(box((1.75, 0.02, 0.02), V((0, y, 0.35)), 'galvanised', 0.003, (0, math.radians(14), 0)))
-    save(P('dry_cooler'), o)
-
-
-def cooling_tower():
-    reset(); o = []
-    o.append(box((1.95, 1.95, 0.25), V((0, 0, 0.125)), 'concrete', 0.03))                  # basin
-    o.append(box((1.85, 1.85, 2.0), V((0, 0, 1.25)), 'paint_light', 0.05))
-    for face, c in (('-Y', V((0, -0.93, 0.75))), ('+Y', V((0, 0.93, 0.75))), ('-X', V((-0.93, 0, 0.75))), ('+X', V((0.93, 0, 0.75)))):
-        o += louvres(1.6, 0.8, c, face, 9, 'paint_white')
-    o.append(box((1.9, 1.9, 0.1), V((0, 0, 2.3)), 'paint_white', 0.02))
-    o.append(cyl(0.82, 0.55, V((0, 0, 2.62)), 'paint_white', 32, r2=0.75))                  # fan stack
-    o.append(cyl(0.7, 0.02, V((0, 0, 2.85)), 'paint_dark', 32, bevel=0))
-    o += fan_shroud(0.7, V((0, 0, 2.85)), 0.12, 'paint_white')
-    o.append(fan(0.66, V((0, 0, 2.82)), 'Fan', 6))
-    for k in range(9):                                                                      # ladder on the side
-        o.append(box((0.4, 0.03, 0.03), V((0.5, -0.97, 0.3 + k * 0.27)), 'galvanised', 0.005))
-    for x in (0.3, 0.7):
-        o.append(box((0.04, 0.04, 2.6), V((x, -0.97, 1.4)), 'galvanised', 0.008))
-    o.append(box((1.86, 0.02, 0.08), V((0, -0.94, 2.15)), 'accent_cooling', 0.003))
-    # details: handrail on the deck, water pipes into the basin, make-up valve, nameplate
-    rail = 2.65
-    for (x0, y0), (x1, y1) in (((-0.92, -0.92), (0.92, -0.92)), ((0.92, -0.92), (0.92, 0.92)), ((0.92, 0.92), (-0.92, 0.92)), ((-0.92, 0.92), (-0.92, -0.92))):
-        o.append(tube_path([V((x0, y0, rail)), V((x1, y1, rail))], 0.018, 'galvanised', 6))
-        o.append(box((0.03, 0.03, 0.3), V((x0, y0, rail - 0.15)), 'galvanised', 0.004))
-    for y in (-0.4, 0.4):
-        o.append(tube_path([V((0.97, y, 1.9)), V((1.15, y, 1.9)), V((1.18, y, 1.8)), V((1.18, y, 0.05))], 0.06, 'paint_light', 12))
-    o.append(cyl(0.05, 0.08, V((-0.98, 0.5, 0.2)), 'dark_steel', 10, (0, math.radians(90), 0)))
-    o.append(box((0.2, 0.012, 0.12), V((-0.4, -0.95, 0.4)), 'steel', 0.003))
-    save(P('cooling_tower'), o)
-
-
-def crah():
-    reset(); o = []
-    W, D, H = 0.95, 1.9, 2.0
-    o.append(box((W, D, H), V((0, 0, H / 2)), 'paint_white', 0.025))
-    # in the game the unit stands 1 x 2 with its long side along z; the front (+Z in Godot) is the short end
-    o.append(box((W - 0.12, 0.02, 1.0), V((0, -D / 2 - 0.004, 1.25)), 'paint_dark', 0.004))
-    for k in range(14):
-        o.append(box((W - 0.16, 0.02, 0.025), V((0, -D / 2 - 0.012, 0.8 + k * 0.066)), 'paint_light', 0.0))
-    o.append(box((0.22, 0.02, 0.14), V((0, -D / 2 - 0.012, 0.5)), 'screen', 0.003))
-    o.append(box((0.18, 0.01, 0.1), V((0, -D / 2 - 0.022, 0.5)), 'glow_cooling', 0.002))
-    o.append(box((W + 0.02, D + 0.02, 0.1), V((0, 0, H - 0.1)), 'glow_cooling', 0.006))
-    for y in (-0.5, 0.0, 0.5):
-        o.append(box((W - 0.1, 0.4, 0.02), V((0, y, H + 0.01)), 'dark_steel', 0.004))
-    save(P('crah'), o)
-
-
 def cabinet_roof(o, w, d, h=2.1):
     """A dark roof with a brush cable entry and a thin orange (network) trim along the front edge, instead of a glowing slab."""
     o.append(box((w, d, 0.03), V((0, 0, h + 0.015)), 'paint_dark', 0.006))
@@ -819,8 +715,8 @@ def fence_electric():
 
 if __name__ == '__main__':
     only = set(os.environ.get('ONLY', '').split(',')) - {''}
-    for f in (generator, transformer, switchgear, ups, battery, pdu, diesel_tank, underground_tank, chiller, dry_cooler,
-              cooling_tower, crah, core_router, spine, odf, battery_container, lamp_post, bench, bike_rack, bollard, camera_pole,
+    for f in (generator, transformer, switchgear, ups, battery, pdu, diesel_tank, underground_tank,
+              core_router, spine, odf, battery_container, lamp_post, bench, bike_rack, bollard, camera_pole,
               fence_mesh, fence_welded, fence_palisade, fence_wall, fence_electric):
         if not only or f.__name__ in only:
             f()
