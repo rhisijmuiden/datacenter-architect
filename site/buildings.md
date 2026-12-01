@@ -22,7 +22,7 @@ The build bar along the bottom holds everything you place in the world:
 | Power | Transformers, switchgear, UPS, batteries, PDUs, generators, diesel tanks (above or under ground), solar, wind, battery containers |
 | Cooling | CRAH units, chillers, cooling towers, dry coolers |
 | Network | Cable entry, main duct, ODF, core router, distribution and edge switches |
-| Outside | Trees, shrubs, lamp posts, benches, picnic tables, terrace sets, bike racks and sheds, EV chargers |
+| Outside | Trees, shrubs, lamp posts, benches, picnic tables, terrace sets, waste bins, planters, flagpoles, a smoking shelter, wayfinding signs, bike racks and sheds, EV chargers |
 
 > **Undo is your friend.** Every build action can be undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd> and redone with <kbd>Ctrl</kbd>+<kbd>Y</kbd> (or the buttons above the bulldozer). The money comes back too.
 {: .tip}

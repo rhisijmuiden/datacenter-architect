@@ -65,6 +65,8 @@ public static partial class TestRunner
             ("building management", LevelUpTests),
             ("vehicles on the road", VehicleTests),
             ("natural walking", NaturalWalkTests),
+            ("lobby", LobbyTests),
+            ("office zones", OfficeZoneTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -1799,7 +1801,10 @@ public static partial class TestRunner
         Check(s.SecurityLevel > lvl, "cameras raise the security level");
         lvl = s.SecurityLevel;
         Check(s.AddObject(ObjKind.SecurityWall, 40, 22, 0, 0) == null, "the video wall needs a security room");
-        Check(s.AddObject(ObjKind.GlassLodge, 42, 23, 0, 0) != null && s.SecurityLevel > lvl, "a glass lodge in the reception");
+        // the lobby is furnished: put the lodge in the first free spot
+        var lobbyRoom = s.Lobbies.First();
+        var lodge = lobbyRoom.CellList().Select(c => s.AddObject(ObjKind.GlassLodge, c.Item1, c.Item2, 0, 0)).FirstOrDefault(x => x != null);
+        Check(lodge != null && s.SecurityLevel > lvl, "a glass lodge in the reception");
         // the mantrap door needs research
         var door = new Door { Type = DoorType.Mantrap, X = 44, Z = 26, Dir = 1, Floor = 0 };
         Check(s.CanDoor(door) == "msg_needs_research", $"mantrap needs research ({s.CanDoor(door)})");
@@ -1824,7 +1829,10 @@ public static partial class TestRunner
         var sim = new Simulation(s);
         var rack = s.Objects.First(o => o.Id == s.Deals.First(d => d.State == DealState.Active && d.RackIds.Count > 0).RackIds[0]);
         Check(s.Working(StaffRole.Guard).Any(), "a guard is on duty");
-        var v = sim.StartVisit(rack);
+        // the guard joins the visitor once they have checked in at the lobby
+        Agent v = null;
+        for (var i = 0; i < 20 && (v == null || v.Phase is not (4 or 5)); i++) v = sim.StartVisit(rack);
+        for (var i = 0; i < 300 && v != null && v.Phase is 4 or 5; i++) { s.Hours += 0.02; sim.Tick(0.02); }
         Check(v != null && sim.Agents.Any(a => a.Escort && a.Target == v.Id), "a guard walks along with the visitor");
         for (var i = 0; i < 600 && sim.Agents.Any(a => a.Escort); i++) sim.Tick(0.05);
         Check(!sim.Agents.Any(a => a.Escort), "and leaves again afterwards");

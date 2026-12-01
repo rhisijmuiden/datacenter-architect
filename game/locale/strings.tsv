@@ -177,6 +177,11 @@ obj_bikerack	Bike rack	Fietsenrek
 obj_park_bench	Park bench	Parkbank
 obj_picnic_table	Picnic table	Picknicktafel
 obj_terrace_set	Terrace table with parasol	Terrastafel met parasol
+obj_waste_bin	Waste bin	Afvalbak
+obj_planter	Planter	Plantenbak
+obj_flagpole	Flagpole	Vlaggenmast
+obj_smoking_shelter	Smoking shelter	Rookabri
+obj_site_sign	Wayfinding sign	Bewegwijzering
 obj_bikeshed	Bike shed (e-bike charging)	Fietsenhok (e-bike laden)
 obj_evcharger	EV charging point	Laadpaal
 obj_guardbooth	Guard booth	Beveiligingshokje
@@ -207,7 +212,7 @@ room_executive	Director's office	Directiekamer
 room_meeting	Meeting room	Vergaderruimte
 room_canteen	Staff canteen	Personeelskantine
 room_lounge	Customer lounge	Klantruimte
-room_reception	Reception	Receptie
+room_reception	Lobby	Lobby
 room_security	Security room	Beveiligingsruimte
 room_dock	Loading dock	Laadperron
 room_storage	Storage	Opslag
@@ -896,7 +901,7 @@ staff_guard_desc	Checks people in and patrols the site; adds a little reputation
 staff_logistics	Warehouse worker	Magazijnier
 staff_logistics_desc	Spare parts arrive a day sooner per warehouse worker (at least one day).	Reserveonderdelen komen per magazijnier een dag eerder binnen (minimaal één dag).
 staff_reception	Receptionist	Receptionist
-staff_reception_desc	Welcomes customers in the reception; check-in goes faster. Needs a reception.	Ontvangt klanten in de ontvangsthal; inchecken gaat sneller. Vraagt een receptie.
+staff_reception_desc	Welcomes visitors at the lobby counter; check-in goes faster. Needs a lobby.	Ontvangt bezoekers aan de balie in de lobby; inchecken gaat sneller. Vraagt een lobby.
 staff_cleaner	Cleaner	Schoonmaker
 staff_cleaner_desc	Keeps the halls dust-free. Without enough cleaners (one per two halls) servers, PDUs and CRAH units wear 40% faster.	Houdt de zalen stofvrij. Zonder genoeg schoonmakers (één per twee zalen) slijten servers, PDU's en CRAH-units 40% sneller.
 staff_remote_hands	Remote hands	Remote hands
@@ -975,7 +980,7 @@ msg_needs_facility_mgr	This role needs a facility manager.	Deze functie vraagt o
 msg_needs_network_mgr	This role needs a network manager.	Deze functie vraagt om een netwerkmanager.
 msg_needs_security_mgr	This role needs a security manager.	Deze functie vraagt om een security manager.
 msg_needs_security_room	Build a security room or a guard booth first.	Bouw eerst een beveiligingsruimte of portiersloge.
-msg_needs_reception	Build a reception first.	Bouw eerst een receptie.
+msg_needs_reception	Build a lobby at the entrance first.	Bouw eerst een lobby bij de ingang.
 msg_needs_canteen	Build a canteen first.	Bouw eerst een kantine.
 msg_ev_outage_gen	Grid power failure! The city grid is down and the generators have started.	Stroomuitval! Het stroomnet in de stad ligt eruit en de generatoren zijn gestart.
 msg_ev_outage_dark	Grid power failure! The backup power cannot carry the site: racks are going down.	Stroomuitval! De noodstroom kan het terrein niet dragen: racks gaan uit.
@@ -1163,7 +1168,7 @@ rp_unlocks	Social media from 30, cloud services from 40 and ministries from 45; 
 rp_quality	What customers feel	Wat klanten merken
 rp_quality_power_help	Generators N+1, UPS N+1 or 2N, A/B power in every hall and no outages.	Generatoren N+1, UPS N+1 of 2N, A/B-voeding in elke hal en geen uitval.
 rp_quality_network_help	Several carriers, a NOC, peering, DDoS protection and no lost traffic.	Meerdere carriers, een NOC, peering, DDoS-bescherming en geen verloren verkeer.
-rp_quality_support_help	24/7 support, remote hands, a customer lounge, a receptionist, customer success and happy staff.	24/7 support, remote hands, een klantruimte, een receptionist, customer success en tevreden personeel.
+rp_quality_support_help	24/7 support, remote hands, a customer lounge, a lobby with a receptionist, logo wall, kiosk and waiting corner, customer success and happy staff.	24/7 support, remote hands, een klantruimte, een lobby met receptionist, logowand, zuil en wachthoek, customer success en tevreden personeel.
 rp_quality_security_help	Follows your security level.	Volgt je beveiligingsniveau.
 rp_certs_list	Certificates: {0}	Certificaten: {0}
 rp_no_certs	No certificates yet. A compliance manager can have audits done.	Nog geen certificaten. Een compliance-manager kan audits laten doen.
@@ -1198,7 +1203,7 @@ sec_gate_tip	Guard booth, a barrier (number plate recognition after research), a
 sec_cameras	Cameras	Camera's
 sec_cameras_tip	Cameras on poles outside, and a dome camera in every hall and meet-me room. AI video analysis (research) adds more.	Camera's op palen buiten, en een dome-camera in elke hal en meet-me room. AI-videoanalyse (research) voegt meer toe.
 sec_access	Access control	Toegangscontrole
-sec_access_tip	Only doors with a badge reader (badge doors, double badge doors, fire doors) into halls and meet-me rooms, biometric readers (research) and a mantrap at the entrance (research). Click a door to add a reader on the spot.	Alleen deuren met paslezer (deur met paslezer, dubbele deur met paslezer, branddeur) naar hallen en meet-me rooms, biometrische lezers (research) en een sluisdeur bij de ingang (research). Klik op een deur om er direct een lezer op te zetten.
+sec_access_tip	Only doors with a badge reader (badge doors, double badge doors, fire doors) into halls and meet-me rooms, biometric readers (research), speed gates in the lobby and a mantrap at the entrance (research). Click a door to add a reader on the spot.	Alleen deuren met paslezer (deur met paslezer, dubbele deur met paslezer, branddeur) naar hallen en meet-me rooms, biometrische lezers (research), speed gates in de lobby en een sluisdeur bij de ingang (research). Klik op een deur om er direct een lezer op te zetten.
 sec_room	Security room	Beveiligingsruimte
 sec_room_tip	A security video wall in the security room and a glass lodge where the guard sits.	Een videowall in de beveiligingsruimte en een glazen loge waar de beveiliger zit.
 sec_people	Guards and management	Beveiligers en leiding
@@ -2189,3 +2194,18 @@ hud_needs_tab	Needed here for {0}: {1}	Hier nodig voor {0}: {1}
 hud_needs_one	1 item	1 onderdeel
 hud_needs_many	{0} items	{0} onderdelen
 msg_room_has_all	{0} has everything it needs.	{0} heeft alles wat nodig is.
+obj_reception_desk	Reception counter	Receptiebalie
+obj_logo_wall	Logo wall	Logowand
+obj_speed_gate	Speed gate	Speed gate
+obj_checkin_kiosk	Check-in kiosk	Aanmeldzuil
+obj_guard_podium	Guard podium	Bewakingspost
+need_entrance	At an entrance (door to the outside)	Aan een ingang (deur naar buiten)
+inspect_lobby	Check-in: {0} counter places, {1} kiosks, {2} speed gates; {3} visitors checking in now.	Inchecken: {0} balieplekken, {1} zuilen, {2} speed gates; {3} bezoekers melden zich nu.
+msg_zone_no_door	No door yet: this zone has no corridor or open floor next to it. Draw a corridor and place a door.	Nog geen deur: deze zone grenst niet aan een gang of open vloer. Trek een gang en zet een deur.
+msg_zone_relaid	The interior designer laid the zone out again for its new size.	De interieurbouwer heeft de zone opnieuw ingericht voor de nieuwe maat.
+action_refurnish	Lay out again	Opnieuw inrichten
+zone_cap_desks	{0} desk(s)	{0} bureau(s)
+zone_cap_seats	{0} seat(s)	{0} zitplaats(en)
+zone_cap_consoles	{0} console(s)	{0} console(s)
+zone_cap_benches	{0} lab bench(es)	{0} labtafel(s)
+zone_cap_area	{0} m²	{0} m²

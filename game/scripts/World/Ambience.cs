@@ -38,6 +38,33 @@ public partial class Ambience : Node
     float _genT, _gen, _rpm, _rpmT, _crank, _genNoise, _genNoise2;
     double _genPh, _starterPh;
 
+    /// <summary>Power rooms, 0 to 1: the 100 Hz mains hum of transformers and switchgear (with its harmonics, swelling
+    /// slowly), and in UPS rooms the cooling fans plus the faint high whine of the inverters.</summary>
+    public float Electrical { get => _elecT; set => _elecT = Mathf.Clamp(value, 0, 1); }
+    public float Inverter { get => _invT; set => _invT = Mathf.Clamp(value, 0, 1); }
+    float _elecT, _elec, _invT, _inv, _invFan;
+    double _humPh, _invPh, _humT;
+
+    /// <summary>One sample of the power-room sound.</summary>
+    float ElectricalSample(float white)
+    {
+        _elec += (_elecT - _elec) * 0.00006f; _inv += (_invT - _inv) * 0.00006f;
+        if (_elec < 0.0005f && _inv < 0.0005f) return 0;
+        _humPh += 100 / Rate; _humT += 1 / Rate;
+        var swell = 0.8f + 0.2f * (float)Math.Sin(_humT * 0.23);
+        var hum = (float)(Math.Sin(_humPh * Math.Tau) * 0.5 + Math.Sin(_humPh * 2 * Math.Tau) * 0.28 + Math.Sin(_humPh * 3 * Math.Tau) * 0.14 + Math.Sin(_humPh * 5 * Math.Tau) * 0.05);
+        var s = hum * 0.16f * swell * _elec;
+        if (_inv > 0.0005f)
+        {
+            _invPh += 3150 / Rate;
+            _invFan += (white - _invFan) * 0.12f;
+            s += ((float)Math.Sin(_invPh * Math.Tau) * 0.012f + _invFan * 0.1f) * _inv;
+        }
+        if (_humPh > 1e6) _humPh %= 1;
+        if (_invPh > 1e6) _invPh %= 1;
+        return s;
+    }
+
     /// <summary>
     /// A generator starts: the starter motor grinds for about a second, then the engine catches, overshoots
     /// and settles at 1500 rpm.
@@ -204,6 +231,7 @@ public partial class Ambience : Node
             }
             s += AreaSample(white);
             s += GensetSample(white);
+            s += ElectricalSample(white);
             _buf[i] = new Vector2(s, s);
         }
         _pb.PushBuffer(_buf);

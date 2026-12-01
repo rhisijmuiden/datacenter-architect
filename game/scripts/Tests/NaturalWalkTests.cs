@@ -60,8 +60,6 @@ public static partial class TestRunner
         q.Staff.Add(new Employee { Id = 801, Name = "Guard A", Role = StaffRole.Guard, Shift = q.CurrentShift });
         q.Staff.Add(new Employee { Id = 802, Name = "Guard B", Role = StaffRole.Guard, Shift = q.CurrentShift });
         q.Staff.Add(new Employee { Id = 803, Name = "Reception", Role = StaffRole.Receptionist, Shift = q.CurrentShift });
-        q.AddObject(ObjKind.Desk, 43, 23, 0, 0).Status = ObjStatus.Live;
-        q.AddObject(ObjKind.Chair, 43, 24, 0, 0).Status = ObjStatus.Live;
         var qs = new Simulation(q);
         Check(qs.Posts(StaffRole.Guard).Count >= 1, $"the guard booth is a post ({qs.Posts(StaffRole.Guard).Count})");
         Check(qs.Posts(StaffRole.Receptionist).Count >= 1, $"the reception desk is a post ({qs.Posts(StaffRole.Receptionist).Count})");
