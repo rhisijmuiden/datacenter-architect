@@ -50,6 +50,7 @@ public static partial class TestRunner
             ("office model", OfficeModelTests),
             ("parking jam", ParkingJamTests),
             ("help", HelpTests),
+            ("notes", NoteTests),
             ("power tree", PowerTreeTests),
             ("network tree", NetTreeTests),
             ("fiber ducts", DuctTests),

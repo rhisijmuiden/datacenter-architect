@@ -115,6 +115,8 @@ public partial class Simulation
     public readonly List<Agent> Agents = new();
     /// <summary>Notification keys with an optional argument, drained by the game screen.</summary>
     public readonly List<(string key, string arg)> Messages = new();
+    /// <summary>Where a message happened, by its index in <see cref="Messages"/> (cleared together with it).</summary>
+    public readonly Dictionary<int, NotePlace> Places = new();
     readonly Dictionary<string, double> _said = new();
     readonly Dictionary<int, double> _cooldown = new();
     int _nextAgent = 1;
@@ -127,13 +129,16 @@ public partial class Simulation
         _firstLive = s.LiveRacks > 0;
     }
 
-    void Say(string key, string arg = null, double every = 12)
+    void Say(string key, string arg = null, double every = 12, NotePlace? at = null)
     {
         var k = key + arg;
         if (_said.TryGetValue(k, out var t) && _now - t < every) return;
         _said[k] = _now;
+        if (at is { } p) Places[Messages.Count] = p;
         Messages.Add((key, arg));
     }
+
+    public void ClearMessages() { Messages.Clear(); Places.Clear(); }
 
     // ---------------- queries ----------------
     public IEnumerable<Site> Sites()
@@ -552,7 +557,7 @@ public partial class Simulation
     void Unreachable(Agent a, Site s)
     {
         var name = s.NameKey;
-        Say(s.Floor != 0 ? "msg_site_needs_lift" : "msg_site_unreachable", name);
+        Say(s.Floor != 0 ? "msg_site_needs_lift" : "msg_site_unreachable", name, 12, NotePlace.Of(s));
         Cool(s.Id, 2);
         Reset(a);
     }
@@ -567,14 +572,14 @@ public partial class Simulation
             if (b.Stage == Stage.Done)
             {
                 EvictFrom(b.X, b.Z, b.W, b.D, 0, true);
-                Say("msg_building_done", Catalog.Buildings[b.Kind].NameKey, 0);
+                Say("msg_building_done", Catalog.Buildings[b.Kind].NameKey, 0, NotePlace.Of(b));
             }
         }
         else if (s.W != null)
         {
             var w = s.W;
             w.Material = 0; w.Work = 0; w.Stage = Stage.Done;
-            Say("msg_wall_done", null, 2);
+            Say("msg_wall_done", null, 2, NotePlace.Of(w));
         }
         else
         {
@@ -582,7 +587,7 @@ public partial class Simulation
             r.Material = 0; r.Work = 0; r.Stage = Stage.Done;
             EvictFrom(r.X, r.Z, r.W, r.D, r.Floor, false);
             S.RoomFinished(r);
-            Say("msg_room_done", Catalog.Rooms[r.Type].NameKey, 0);
+            Say("msg_room_done", Catalog.Rooms[r.Type].NameKey, 0, NotePlace.Of(r));
         }
         S.Touch();
         foreach (var x in Agents.Where(x => x.Role == Role.Builder && x.Target == s.Id && x.Phase >= 3)) Reset(x);
@@ -947,7 +952,7 @@ public partial class Simulation
                 var cells = GameState.Cells(o1).ToHashSet();
                 if (!Go(a, o1.Floor, (x, z) => cells.Contains((x, z)), NavMode.Carry))
                 {
-                    Say(o1.Floor != 0 ? "msg_hall_needs_lift" : "msg_hall_needs_wide_door", null, 12);
+                    Say(o1.Floor != 0 ? "msg_hall_needs_lift" : "msg_hall_needs_wide_door", null, 12, NotePlace.Of(o1));
                     Cool(o1.Id, 3); Reset(a); return;
                 }
                 a.CarryObj = o1.Id;
@@ -1006,7 +1011,7 @@ public partial class Simulation
                     (cells.Contains((x + 1, z)) || cells.Contains((x - 1, z)) || cells.Contains((x, z + 1)) || cells.Contains((x, z - 1)));
                 a.Target = item.Id;
                 a.Cable = !a.Xc && item.Status == ObjStatus.Placed ? CableKind.Power : CableKind.Fiber;
-                if (!Go(a, item.Floor, Next, NavMode.Walk)) { Say("msg_rack_unreachable", null, 12); Cool(item.Id, 3); Reset(a); return; }
+                if (!Go(a, item.Floor, Next, NavMode.Walk)) { Say("msg_rack_unreachable", null, 12, NotePlace.Of(item)); Cool(item.Id, 3); Reset(a); return; }
                 a.Phase = 1;
                 return;
             case 1:

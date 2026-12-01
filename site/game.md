@@ -89,7 +89,7 @@ Options open from the main menu, the pause menu and the gear at the bottom of th
 | <kbd>F9</kbd> | Photo mode |
 | <kbd>F1</kbd> – <kbd>F8</kbd> | Overview, Company, Customers, Infrastructure, Staff, Reputation and research, Growth, Progress |
 | <kbd>Space</kbd> | Pause / play |
-| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Game speed |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Game speed (4 = fastest, a game year in about 15 minutes) |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Quick save |
 | <kbd>[</kbd> / <kbd>]</kbd> | Narrower or wider curved road |
