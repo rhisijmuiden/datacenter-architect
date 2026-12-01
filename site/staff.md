@@ -42,7 +42,7 @@ Staff care about pay, a **canteen** (better with a canteen worker), a coffee or 
 
 ## Wear, faults and repairs
 
-- Racks, CRAH units, chillers, cooling towers, generators, UPS units, batteries, PDUs, transformers, switchgear, routers, spines, ODFs and fiber pits **wear** a little every day. New equipment does not break; from about 5% wear the chance rises quickly.
+- Racks, CRAH units, chillers, cooling towers, generators, UPS units, batteries, PDUs, transformers, switchgear, routers, switches, ODFs and cable entries **wear** a little every day. New equipment does not break; from about 5% wear the chance rises quickly.
 - Technicians keep things in shape. Without **cleaners** (one per two halls) hall equipment wears 40% faster.
 - A **broken** part stops working at once, and the power chain, cooling or network notices it. Without a NOC operator on duty someone notices after two hours. A free technician on shift walks over and repairs it; you can watch them work.
 - No one on staff for the job? After 12 hours an **external mechanic** comes (with an orange helmet, at a cost). You can also call one straight away.
@@ -59,7 +59,7 @@ With **random events** on (new game setting):
 |---|---|---|
 | City power outage | 2 to 8 hours without grid | Generators behind switchgear, diesel, a generator mechanic |
 | Heatwave | 20% less heat rejection, cooling wears faster | Spare cooling capacity |
-| Cable cut | A digger cuts a fiber route | Two fiber pits on different street pits |
+| Cable cut | A digger cuts a fiber route | Two cable entries whose ducts share nothing |
 | Fire alarm | Without a fire safety officer the gas system goes off: hall down for 4 hours, € 35,000 | A fire safety officer |
 | Customer bankruptcy | A customer disappears | Spread over many customers |
 | Press visit | Reputation +2 or −1 | A tidy, well run site |

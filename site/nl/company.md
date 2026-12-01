@@ -47,7 +47,7 @@ Startups, MKB, hostingbedrijven, websitehosting, videostreaming, social media, c
 
 ### Wat je verkoopt: zones per hal
 
-Per datahal kies je wat je verkoopt (in het infopaneel van de hal of Bedrijf › Sales):
+Per datahal kies je wat je verkoopt, onder **Bedrijf › Contracten** (het infopaneel van de hal toont het):
 
 | Zone | Product | Prijs per maand |
 |---|---|---|
@@ -58,6 +58,8 @@ Per datahal kies je wat je verkoopt (in het infopaneel van de hal of Bedrijf ›
 | Eigen cloud | Racks voor je eigen hostingbedrijf | – |
 
 2N-racks leveren 10% meer op, en elk klanttype heeft een eigen prijsfactor. Je kiest ook **welke klanttypes een hal neemt**, bijvoorbeeld één hal alleen voor banken en overheid en een andere voor AI-bedrijven. Aanpassen zet nooit iemand op straat.
+
+**Kies zelf de hal.** Bij het tekenen van een aanvraag laat je sales de hal kiezen, of kies je zelf één of meer hallen. Volle racks en eigen hallen mogen over meerdere hallen lopen; een kooi blijft in één hal. Vanuit **Contracten** plaats je ook een bestaand contract in een hal.
 
 ### Veelvoorkomende eisen
 

@@ -77,6 +77,9 @@ Elke locatie toont vooraf de **beschikbare netcapaciteit (MVA)** en welke carrie
 ### Generatoren en brandstof
 
 - Generatoren zijn moderne **containerunits** op een betonnen poer: met radiatorventilator op het dak, uitlaatdemper, bedieningspaneel met scherm en statuslampje, en aanrijdbeveiliging.
+- Een generator van 1 MW is een **20ft-container** (6 × 3 m) op een dubbelwandige bodemtank. Dikke stroomkabels lopen in een kabelgoot naar het datacenter, ondergronds naar binnen en door naar de schakelruimte.
+- Bij een **koude start** komen er grote zwarte rookwolken uit de uitlaatpijpen, die na een paar seconden dunner worden. Generatoren starten kort na elkaar; elke maandag 10:00-11:00 draaien ze een testrun (alleen beeld en geluid).
+- **Stroomuitval** is altijd een rode waarschuwing: een knipperende alarmbalk bovenaan het scherm met alarmgeluid, zolang het net eruit ligt. Een klik vliegt naar de generatoren.
 - **Dieseltanks** plaats je bovengronds of **ondergronds**. Een ondergrondse, dubbelwandige tank met lekdetectie spaart ruimte en is veiliger, maar is duurder en vraagt graafwerk. Bovengronds zie je alleen het vulpunt, de ontluchtingspijp en de mangaten.
 - Met de **ondergrondse weergave** zie je tanks, brandstofleidingen en kabels onder de grond.
 
@@ -222,6 +225,7 @@ Binnen een gebouw **teken je zelf ruimtes**: muren trekken, deuren plaatsen en e
 - **Ruimte met muren** (vinkje) is de oude manier: een rechthoek slepen en de muren komen er vanzelf bij. Raak je een muur van zo'n ruimte aan, dan wordt hij een geverfde ruimte binnen losse muren.
 - **Slopen met keuze**: alles (zoals vroeger), ruimte (met zijn eigen muren, deuren en inhoud; muren naast een andere ruimte blijven), muren, deuren of inrichting. Een datazaal waar klanten racks huren kan niet gesloopt of omgeverfd worden.
 - **Checklist per ruimte**: elke functie vraagt minimale apparatuur (datazaal: rack, CRAH, PDU of busbar, halswitch; MMR: ODF en core router; UPS-ruimte: UPS en accu; NOC: schermwand en bureau; kantine: koffie-, snoep- of magnetronapparaat; enzovoort). De inspector toont ✓ en ○ per regel en voor zalen en MMR's een advies over paslezers op de deuren. De checklist is informatie, geen blokkade.
+- **Bouwbalk wijst aan wat mist** (Reinder, 1 december 2026): de ruimte die je het laatst schilderde, tekende of aanklikte is de focusruimte. In de bouwbalk krijgen de kaarten van wat zijn checklist nog mist een amber kader met "Nodig 0/1", categorietabs tonen hoeveel gemarkeerde kaarten erin zitten en de kop van de lade noemt de ruimte. Deuren: zalen en MMR's wijzen naar badgedeuren, een laaddock naar de roldeur, de rest naar gewone deuren. Is alles er, dan komt een groene melding en verdwijnen de kaders.
 
 | Ruimte | Functie | Verplichte objecten |
 |---|---|---|

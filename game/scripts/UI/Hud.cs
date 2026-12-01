@@ -366,6 +366,8 @@ public partial class Hud : Control
 
     public override void _Process(double delta)
     {
+        PulseGridAlarm(delta);
+        PulseNeeds(delta);
         if (_ticker == null || !_ticker.Visible) return;
         _tickerX -= (float)delta * 60;
         var w = _tickerText.GetMinimumSize().X;
@@ -379,7 +381,7 @@ public partial class Hud : Control
         var on = s.Options.News && s.News.Count > 0;
         _ticker.Visible = on;
         if (!on) return;
-        _ticker.Position = new Vector2(LeftEdge, _topRow.Position.Y + _topRow.Size.Y + 6);
+        _ticker.Position = new Vector2(LeftEdge, BelowTopRow);
         _tickerClip.CustomMinimumSize = new Vector2(Math.Max(320, _topRow.Size.X - 90), 20);
         var sig = Loc.Language + s.News.Count + s.News[0].Day + s.News[0].Key;
         if (sig == _tickerSig) return;
@@ -464,6 +466,7 @@ public partial class Hud : Control
         var culture = new System.Globalization.CultureInfo(Loc.Language == "nl" ? "nl-NL" : "en-GB");
         _date.Text = s.Date.ToString("ddd d MMM yyyy · HH:mm", culture);
         UpdateBadges(s);
+        UpdateGridAlarm(s);
         UpdateTicker(s);
         AvoidOverlap();
     }
@@ -521,6 +524,7 @@ public partial class Hud : Control
             var b = CatButton(cat, icon, accent, () => { _category = _category == c ? null : c; RefreshCategory(); });
             if (items.Length == 0) { b.Disabled = true; b.TooltipText = "hud_coming_soon"; }
             _catBtns[cat] = b;
+            _catBadges[cat] = NeedBadge(b);
             h.AddChild(b);
         }
 
@@ -537,6 +541,10 @@ public partial class Hud : Control
         _trayTitle = Ui.Heading("", 14, Brand.Ink);
         _trayTitle.VerticalAlignment = VerticalAlignment.Center;
         head.AddChild(_trayTitle);
+        _needLabel = Ui.Text("", 13, Brand.Amber, Ui.BodySemi);
+        _needLabel.VerticalAlignment = VerticalAlignment.Center; _needLabel.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        _needLabel.AutowrapMode = TextServer.AutowrapMode.Off; _needLabel.Visible = false;
+        head.AddChild(_needLabel);
         _toolHint = Ui.Text("", 13, Brand.InkDim);
         _toolHint.AutowrapMode = TextServer.AutowrapMode.Off; _toolHint.ClipText = true;
         _toolHint.SizeFlagsHorizontal = SizeFlags.ExpandFill; _toolHint.VerticalAlignment = VerticalAlignment.Center;
@@ -717,7 +725,8 @@ public partial class Hud : Control
              || (it.Mode == Mode.Door && it.Arg == (int)DoorType.Mantrap && State?.Invoke()?.Done("sec_mantrap") != true)) && locked) { b.Disabled = true; b.TooltipText = Loc.T("hud_needs_research"); b.Modulate = new Color(1, 1, 1, 0.5f); }
         var item = it;
         b.Pressed += () => Pick(item);
-        if (_item == it)
+        if (_needs.TryGetValue(it, out var need) && !b.Disabled) NeededCard(b, need, _item == it);
+        else if (_item == it)
         {
             var s = Ui.Box(Brand.PanelHover, 8, Brand.Amber, 2, 8);
             b.AddThemeStyleboxOverride("normal", s); b.AddThemeStyleboxOverride("hover", s);
@@ -752,6 +761,7 @@ public partial class Hud : Control
     void RefreshCategory()
     {
         foreach (var c in _sub.GetChildren()) c.QueueFree();
+        _needStyles.Clear();
         var locked = State?.Invoke()?.Creative.AllUnlocks != true;
         var erasing = _item.Mode == Mode.Erase;
         _tray.Visible = _category != null || erasing;
@@ -805,6 +815,7 @@ public partial class Hud : Control
             foreach (var it in items) _sub.AddChild(ItemCard(it, locked));
         }
         ActiveTab(_selectBtn, _item.Mode == Mode.Select);
+        RefreshNeedBadges();
         _eraseBtn.AddThemeStyleboxOverride("normal", erasing ? Ui.Box(new Color(Brand.Critical, 0.35f), 12, Brand.Critical, 2, 10, true) : Ui.Box(Brand.Panel, 12, Brand.Line, 1, 10, true));
         _eraseBtn.AddThemeColorOverride("icon_normal_color", erasing ? Brand.Ink : Brand.InkDim);
         _floorsRow.Visible = _item.Mode == Mode.Building;

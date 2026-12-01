@@ -1,7 +1,7 @@
 # Player guide for Datacenter Architect, published with GitHub Pages (.github/workflows/pages.yml).
 # Pages live in this folder: English at the root, Dutch under nl/ with the same file names.
 title: Datacenter Architect
-description: Player guide for Datacenter Architect, the offline datacenter building game for Windows 11.
+description: Player guide for Datacenter Architect, the offline datacenter building game for Windows 11, macOS and Linux.
 baseurl: /datacenter-architect
 url: https://rhisijmuiden.github.io
 repo: https://github.com/rhisijmuiden/datacenter-architect

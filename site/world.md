@@ -25,6 +25,10 @@ The **sun** and **cloud** buttons top right switch day/night and weather on or o
 
 Press <kbd>F</kbd> (or the walker button top right) to walk through your datacenter yourself. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> runs, the mouse looks around, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> take the stairs or a lift and <kbd>Esc</kbd> or <kbd>F</kbd> brings you back. Doors open as you walk up to them. Doors with a badge reader (data halls, MMR, mantraps) stay shut until you press <kbd>E</kbd> to hold your badge to the reader: it beeps, turns green and the door opens. Your badge always works. You cannot walk through walls, fences or racks, and the servers get louder as you come closer. Coming in from daylight, your eyes need a moment to adjust to the hall (Options › Graphics › Eye adaptation).
 
+{% include shot.html src="walk-hall" caption="Walking through a data hall in first person on Ultra graphics: lit ceilings, cable trays, the raised floor and rows of racks." %}
+
+{% include shot.html src="badge" caption="First person at a badge door: hold up your pass with E, the reader turns green and the door opens." %}
+
 ## Photo mode and timelapse
 
 - **Photo mode** (<kbd>F9</kbd> or the camera button): the interface disappears and the clock stops. Choose the time of day for the photo, one of seven filters, depth of field, and a **cinematic camera** that floats slowly around the campus. <kbd>F12</kbd> or <kbd>Enter</kbd> saves a photo to Pictures/Datacenter Architect.

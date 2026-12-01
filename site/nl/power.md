@@ -82,11 +82,13 @@ Een hal heeft **A/B-voeding** als hij al zijn racks laat draaien nadat zijn groo
 
 ### Generatoren
 
-Generatoren (1 MW per stuk, dagtank van 2.000 liter) starten als het net in de stad uitvalt, **maar alleen achter een schakelkast met ATS**. Zonder schakelkast kunnen ze het niet overnemen.
+Generatoren (1 MW per stuk, een 20ft-container van 6 × 3 m op een bodemtank van 2.000 liter) starten als het net in de stad uitvalt, **maar alleen achter een schakelkast met ATS**. Zonder schakelkast kunnen ze het niet overnemen.
 
 - **Redundantie van de generatoren** vergelijkt het generatorvermogen met de last van het hele terrein (IT × PUE + de rest). Twee generatoren van 1 MW tonen **2N** zolang het terrein hooguit 1 MW nodig heeft (één generator draagt alles, de andere is een volledige reserve). Boven 1 MW zet je er een derde bij: drie generatoren geven 2N tot 1,5 MW en N+1 tot 2 MW. Vuistregel: zoveel generatoren als de last nodig heeft, plus één.
 - **Brandstof**: 0,27 liter per kWh. Extra **dieseltanks** (20.000 L bovengronds) of **ondergrondse tanks** (50.000 L, je kunt eroverheen rijden) geven meer uren. Het stroomscherm toont de brandstofuren; een monteur generatoren bestelt tijdens een storing extra diesel.
-- Tijdens een stroomstoring in de stad zie je de generatoren draaien en blijven de lichten op het terrein aan. Is de diesel op, dan gaat het terrein op zwart.
+- Bij een stroomuitval in de stad knippert er een **rode alarmbalk** bovenaan het scherm, met een alarmgeluid: hoeveel generatoren draaien, hoeveel uur diesel er nog is en wanneer het net naar verwachting terug is (of, als het terrein plat ligt, waarom). Klik erop om naar de generatoren te vliegen.
+- Bij een koude start blazen de generatoren één voor één **dikke zwarte rook** uit hun uitlaatpijpen; na een paar seconden wordt dat een lichte waas (op koude dagen blijft het langer zwart). Dichtbij hoor je de startmotor en het gebrom van de diesels. Elke **maandag 10:00-11:00** draaien ze even een testrun (alleen beeld en geluid).
+- Dikke stroomkabels lopen van elke generator in een **kabelgoot** naar het dichtstbijzijnde datacenter met een schakelruimte en gaan ondergronds het gebouw in. De lichten op het terrein blijven aan; is de diesel op, dan gaat het terrein op zwart.
 
 ### UPS-autonomie
 
