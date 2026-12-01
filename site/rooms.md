@@ -95,6 +95,8 @@ The **Data halls** tray starts with your blueprints. With one in hand a see-thro
 | R&D lab | Research | Lab benches, one researcher per bench | For the research tree |
 | Warehouse store | Servers for your own hosting company, spare parts | Pallet racks (24 servers each), workbenches, pallet jacks, shredder | In a warehouse building |
 
+**Office zones lay themselves out.** Drag an office room of any size next to a corridor (or open floor): the walls go up, the room puts its own door on the corridor side (a badge door for the NOC, SOC, security room and lab, double doors for the canteen and lounge) and furnishes itself for its size. A 6 x 6 team office holds one island of four desks, 11 x 11 sixteen; a big canteen gets tables for 36. Big zones (60 m² or 12 m long) also get a fire door. The inspector shows how many desks or seats the zone holds. Switch a team office to the Tech style and it becomes a helpdesk with rows of desks; after resizing a painted zone, or with **Lay out again**, it is furnished anew.
+
 {% include shot.html src="office" caption="Office rooms furnish themselves in a style. The inspector shows what the office still needs, for example a meeting room once you have six people." %}
 
 > **Which rooms do I need first?** Data hall, loading dock, switchgear room, UPS room, meet-me room and a corridor in the datacenter, plus a director's office and an office for sales. Everything else comes when the game asks for it: the Overview shows advice when a room is missing.

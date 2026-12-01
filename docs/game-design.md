@@ -1062,3 +1062,14 @@ Besluit Reinder: de lobby is **één zone** die je schildert of tekent en die zi
 - Bezoekers (klanten, remote hands) melden zich eerst aan bij een vrije balie of het tablet, daarna lopen ze naar hun rack. Een deel heeft een eigen pas en loopt door.
 - Effect: de lobby geeft kwaliteitspunten voor reputatie (receptionist 4, logowand 2, tablet 1, zitjes 1); toegangspoortjes geven 4 punten toegangsbeveiliging.
 - Je kunt items ook los neerzetten (Interieur, Beveiliging) en de lobby opnieuw laten inrichten.
+
+## Kantoorzones (2026-12-01)
+
+Besluit Reinder: elke kantoorruimte werkt als de lobby, **één zone die zichzelf inricht**: teamkantoor (helpdesk = teamkantoor met stijl Tech), directiekamer, vergaderruimte, kantine, klantruimte, NOC, SOC, beveiligingsruimte en R&D-lab. De soortenlijst is compleet.
+
+- **Vrij slepen**: elke maat mag. De zone zet de muren neer en kiest **zelf de deur** aan de gangkant (gang of lobby eerst, anders open vloer of een andere kantoorruimte), een meter uit de hoek. Vergaderruimte, kantine en klantruimte krijgen de deur in het midden; NOC en SOC achteraan. Deursoort per zone: enkel (team, directie, vergaderen), dubbel (kantine, klantruimte), badge (NOC, SOC, beveiliging), dubbele badgedeur (lab).
+- **Branddeur**: een zone van 60 m² of meer, of 12 m of langer, krijgt een tweede deur als branddeur naar een gang, open vloer of (begane grond) buiten.
+- **Indeling naar maat**, gedraaid naar de deur: teamkantoor eilanden van vier bureaus (6 x 6: 4 plekken, 11 x 11: 16); helpdesk bureaus in rijen naar de achterwand; de eerste directiekamer is de kamer van de CEO (bureau, zithoek, tafel als hij groot is), een volgende de gedeelde directiekamer met een bureau per directielid; vergaderruimte tafels die aansluiten tot 3 lang; kantine tafels voor 6 met koffie, automaat en magnetron; klantruimte banken met koffie; NOC videowalls tegen de achterwand en operators in rijen ervoor; SOC bureaus in rijen met een incidenttafel als hij groot is; beveiliging videowall, bureaus, glazen loge vanaf 9 x 7 en kasten; lab labtafels in eilanden.
+- Elke stoel moet bereikbaar zijn vanaf de deur; wat niet past wordt weggelaten. Het infopaneel toont de capaciteit (bureaus, plaatsen, consoles, labtafels) en m².
+- Een geschilderde zone die groter of kleiner wordt, wordt opnieuw ingericht; de knop **Opnieuw inrichten** doet het met de hand (halve prijs terug voor het oude meubilair). Geen deur mogelijk (bijvoorbeeld midden in een datahal): melding, de zone wordt toch ingericht.
+- Nog niet: glazen puien, kleine nieuwe modellen (printer, whiteboard, fauteuils, lockers), slepen aan de randen van een ommuurde ruimte.
