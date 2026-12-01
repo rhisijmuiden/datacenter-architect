@@ -280,6 +280,9 @@ public static class Models
         "glow_ok" => Mat(Brand.Ok, 0.4f, 0, true),
         "glow_alert" => Mat(Brand.Critical, 0.4f, 0, true),
         "lamp" => LampMat,
+        "led_port" => Leds.Port,
+        "led_port_amber" => Leds.PortAmber,
+        "led_status" => Leds.Status,
         "window_glass" => World.WorldView.WindowMat,
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };

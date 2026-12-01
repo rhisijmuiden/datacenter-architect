@@ -81,6 +81,8 @@ Datacenters and offices can get a **basement**: tick the basement box when you d
 
 When an office room is finished, the interior designer furnishes it in a style (standard, tech or formal): desks with screens, plants, art or dashboards, a rug. The room inspector shows a checklist of what the room still needs. You can always add or move furniture yourself.
 
+The build bar helps too: after you paint, draw or click a room, the cards of what it still misses get an amber frame with a count ("Needed 0/1"), and the category tabs that hold them show a number. The frames disappear once the room has everything.
+
 On weekdays the office comes alive: people arrive between about 7 and 9, work at their desks, get a coffee, have lunch in the canteen around noon, meet in small groups in the meeting rooms and go home between about 16:00 and 17:45. Support engineers and the helpdesk have a desk too; support walks rounds through the data halls and goes straight from the desk to a repair.
 
 {% include shot.html src="office" caption="A furnished office building: director's office, offices, meeting room, canteen, customer lounge and reception." %}

@@ -186,7 +186,7 @@ public partial class Main : Node3D
         _planBar = new PlanBar { State = () => _state, PlanMode = () => _planMode, Build = BuildPlan, Discard = DiscardPlan, Toggle = TogglePlan };
         _ui.AddChild(_planBar);
         _ui.MoveChild(_planBar, 2);
-        _playing = true; _speed = 1; _autosaveTimer = 0; _item = BuildItem.Select; _bankruptShown = false;
+        _playing = true; _speed = 1; _autosaveTimer = 0; _item = BuildItem.Select; _bankruptShown = false; _focusRoom = -1;
         _inspectCell = null; _inspectDoor = -1; SetOverlay(OverlayMode.None);
         _hud.UpdateStats(_state);
         _history.Clear(); RefreshUndo();
@@ -1236,6 +1236,7 @@ public partial class Main : Node3D
             case Mode.Room when !_roomWalls:
                 var pw = _state.PaintRoom((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _roomFill);
                 if (pw != null && pw != "msg_nothing_changed") Fail(pw);
+                else FocusRoom(_state.RoomAt(r.Position.X + r.Size.X / 2, r.Position.Y + r.Size.Y / 2, _world.ViewFloor));
                 break;
             case Mode.Surface:
                 var why = _state.PaintSurface(r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, (Surface)_item.Arg, out _);
@@ -1265,7 +1266,7 @@ public partial class Main : Node3D
                 var rt = (RoomType)_item.Arg;
                 var rw = _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
                 if (rw != null) { Fail(rw); break; }
-                _state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
+                FocusRoom(_state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor));
                 break;
             case Mode.Row:
                 var k = (ObjKind)_item.Arg;
@@ -1347,6 +1348,7 @@ public partial class Main : Node3D
 
     void RefreshInspect()
     {
+        UpdateRoomNeeds();
         if (_inspectDoor >= 0) { var d = _state.Doors.FirstOrDefault(x => x.Id == _inspectDoor); if (d != null) InspectDoor(d); else { _inspectDoor = -1; _hud.Inspect(null, null); } }
         else if (_inspectCell != null) Inspect(_inspectCell.Value, _inspectRoof);
     }
@@ -1615,6 +1617,7 @@ public partial class Main : Node3D
         var b = _state.BuildingAt(c.X, c.Y);
         if (r != null && !_world.Roofs)
         {
+            FocusRoom(r);
             var lines = new List<string> { (r.Walled ? $"{r.W} × {r.D} m" : $"{r.Area} m²") + $" · {Ui.FloorName(f)}" };
             var actions = new List<(string, Action, bool)>();
             (string, Func<Control>)? hallBody = null;
@@ -1921,6 +1924,11 @@ public partial class Main : Node3D
                 case "erase":
                     _hud.Pick(new BuildItem(Mode.Erase, (int)EraseKind.Wall));
                     break;
+                case "needs":
+                    // build-bar help: the hall still misses a PDU and a hall switch, the bar frames them
+                    Inspect(new Vector2I(10, 10));
+                    _hud.OpenCategory(args.Contains("--power") ? "cat_power" : "cat_halls");
+                    break;
                 case "inspect":
                     Inspect(new Vector2I(22, 15));
                     _cam.SetView(0.7f, 0.8f, 15, new Vector3(20, 0, 13));
@@ -2192,6 +2200,15 @@ public partial class Main : Node3D
             // two cooling towers next to the chillers on the datacenter roof, running, so the vapour plumes show
             foreach (var x in new[] { 24, 28 })
                 if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
+            _state.Touch();
+        }
+        if (args.Contains("--mmr-demo"))
+        {
+            // the demo MMR frames face the walls; turn them round so a walk shows the patch fields and router cards
+            foreach (var o in _state.Objects.Where(o => o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch))
+                o.Rot = o.Kind == ObjKind.CoreRouter ? 1 : 2;
+            foreach (var o in _state.Objects.Where(o => o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch or ObjKind.Rack))
+                o.Status = ObjStatus.Live;
             _state.Touch();
         }
         var wki = Array.IndexOf(args, "--walk");

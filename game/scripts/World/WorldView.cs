@@ -433,9 +433,11 @@ public partial class WorldView : Node3D
     /// </summary>
     void RoomLights(Node3D root, Room r, float y)
     {
+        // only under a ceiling: in the cut-away overview the fittings would float as dark plates above the low walls
+        if (!_fullWalls) return;
         var xf = new List<Transform3D>();
         var hall = r.Type == RoomType.DataHall;
-        var hang = _fullWalls ? (hall ? 3.05f : FloorH - 0.135f) : 2.9f;
+        var hang = hall ? 3.05f : FloorH - 0.135f;
         if (hall)
         {
             for (var z = r.Z + 1; z < r.Z + r.D - 1; z += 3)
@@ -497,6 +499,9 @@ public partial class WorldView : Node3D
     void RebuildLayout()
     {
         foreach (var c in _layout.GetChildren()) c.QueueFree();
+        // a badge stays valid when the view rebuilds (walking into a building switches to full walls)
+        _grantedDoors.Clear();
+        foreach (var dl in _doorLeaves) if (dl.Door != null && dl.Granted > 0) _grantedDoors[dl.Door.Id] = dl.Granted;
         _doorLeaves.Clear();
         _fixtures.Clear();
         PlaceGrid();
@@ -896,7 +901,7 @@ public partial class WorldView : Node3D
             var perimeter = GameState.Perimeter(b.X, b.Z, b.W, b.D).ToHashSet();
             foreach (var d in doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))))
                 DoorModel(root, d, Base(f), h, _doorLeaves, d.Edges().Any(perimeter.Contains) ? 0.25f : 0.14f,
-                    cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null, cut && _fullWalls);
+                    cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null, cut && _fullWalls, _grantedDoors);
             if (cut && _fullWalls) ExitSigns(root, doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))), Base(f), h);
             if (!cut) FacadeDetail(root, b, f);
             if (cut)
@@ -1005,6 +1010,7 @@ public partial class WorldView : Node3D
         public bool LedOk;
     }
     readonly List<DoorLeaf> _doorLeaves = new();
+    readonly Dictionary<int, float> _grantedDoors = new();
 
     /// <summary>Draw a door, closed. With <paramref name="leaves"/> its moving parts are registered so it opens for people passing.</summary>
     public static void DoorModel(Node3D root, Door d, float y, float wallH) => DoorModel(root, d, y, wallH, null);
@@ -1016,7 +1022,7 @@ public partial class WorldView : Node3D
     /// secure doors get a badge reader on both sides of the wall. <paramref name="depth"/> is the wall thickness the frame wraps,
     /// <paramref name="wallMat"/> paints the wall piece above a door the same as the wall, <paramref name="walk"/> drops the amber
     /// plan-view marker for a steel threshold in first person.</summary>
-    static void DoorModel(Node3D root, Door d, float y, float wallH, List<DoorLeaf> leaves, float depth = 0.25f, Material wallMat = null, bool walk = false)
+    static void DoorModel(Node3D root, Door d, float y, float wallH, List<DoorLeaf> leaves, float depth = 0.25f, Material wallMat = null, bool walk = false, Dictionary<int, float> granted = null)
     {
         var reg = leaves == null ? null : new DoorLeaf { Floor = d.Floor, Roll = d.Type == DoorType.RollUp, Secure = Catalog.Doors[d.Type].Secure };
         var def = Catalog.Doors[d.Type];
@@ -1026,6 +1032,7 @@ public partial class WorldView : Node3D
         root.AddChild(n);
         var h = Math.Min(2.3f, wallH);
         if (reg != null) { reg.At = center; reg.Height = h; reg.Dir = d.Dir; reg.Door = d; leaves.Add(reg); }
+        if (reg != null && granted != null && granted.TryGetValue(d.Id, out var g)) reg.Granted = g;
         var leaf = d.Type switch
         {
             DoorType.Fire => new Color("#b8372b"),
@@ -1091,8 +1098,12 @@ public partial class WorldView : Node3D
                 Box(hinge, new Vector3(mid, 0.13f, fz), new Vector3(leafW - 0.06f, 0.2f, 0.004f), Brushed, 0.4f, 0.45f);
                 // vision panel: dark glass in a steel bead, offset to the handle side
                 var vx = s * leafW * 0.62f;
-                Box(hinge, new Vector3(vx, 1.45f, fz), new Vector3(0.2f, 0.7f, 0.006f), frame, 0.4f, 0.6f);
-                Box(hinge, new Vector3(vx, 1.45f, fz + face * 0.002f), new Vector3(0.15f, 0.65f, 0.006f), GlassDark, 0.05f, 0.15f);
+                // (only on a full-height door: in the cut-away overview it would poke out above the low wall)
+                if (leafH > 1.9f)
+                {
+                    Box(hinge, new Vector3(vx, 1.45f, fz), new Vector3(0.2f, 0.7f, 0.006f), frame, 0.4f, 0.6f);
+                    Box(hinge, new Vector3(vx, 1.45f, fz + face * 0.002f), new Vector3(0.15f, 0.65f, 0.006f), GlassDark, 0.05f, 0.15f);
+                }
                 // lever handle on a round rose
                 var lx = s * (leafW - 0.08f);
                 var rose = Cyl(hinge, new Vector3(lx, 1.02f, fz + face * 0.008f), 0.028f, 0.014f, Brushed);
@@ -1103,7 +1114,7 @@ public partial class WorldView : Node3D
             }
             // hinges and an overhead closer
             foreach (var hy in new[] { 0.25f, 1.1f, leafH - 0.2f }) Box(hinge, new Vector3(s * 0.006f, hy, 0.026f), new Vector3(0.018f, 0.1f, 0.012f), frame, 0.4f, 0.7f);
-            Box(hinge, new Vector3(s * 0.22f, leafH - 0.08f, -0.05f), new Vector3(0.3f, 0.06f, 0.055f), new Color("#8d949a"), 0.4f, 0.7f);
+            if (leafH > 1.9f) Box(hinge, new Vector3(s * 0.22f, leafH - 0.08f, -0.05f), new Vector3(0.3f, 0.06f, 0.055f), new Color("#8d949a"), 0.4f, 0.7f);
         }
         if (d.Type is DoorType.Badge or DoorType.BadgeDouble or DoorType.Mantrap)
             foreach (var face in new[] { -1f, 1f })
@@ -1761,13 +1772,11 @@ public partial class WorldView : Node3D
         _objects.AddChild(m);
     }
 
-    /// <summary>Cold aisle tiles and the glass corridor roof for upgraded halls, and the overhead busbar.</summary>
+    /// <summary>Cold aisle tiles and the glass corridor roof for upgraded halls, and the overhead cabling (trays, ladders, busbars).</summary>
     void HallDecor()
     {
         var tiles = new List<Transform3D>(); var glass = new List<Transform3D>(); var frames = new List<Transform3D>();
-        var busA = new List<Transform3D>(); var busB = new List<Transform3D>();
-        var fiberTray = new List<Transform3D>(); var powerLadder = new List<Transform3D>(); var tapOff = new List<Transform3D>(); var hangers = new List<Transform3D>();
-        var trayLip = new List<Transform3D>(); var fiberBundle = new List<Transform3D>(); var waterfall = new List<Transform3D>();
+        var runs = new CableRuns();
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.DataHall && r.Stage == Stage.Done && r.Floor == _viewFloor))
         {
             var b = _state.BuildingOf(r);
@@ -1799,52 +1808,22 @@ public partial class WorldView : Node3D
                             frames.Add(new Transform3D(basis, new Vector3(x + 0.5f + dx * 0.5f, y + 1.08f, z + 0.5f + dz * 0.5f)));
                         }
             }
-            // overhead: an orange fiber tray over the front of every rack row and a grey power cable ladder over the back,
-            // on drop rods from the ceiling. Trays are only laid where racks stand (placed or live), so they grow with the hall.
-            // Each tray is a U-channel with a bundle of fiber in it and a "waterfall" spout that drops the fiber into the rack.
-            foreach (var o in racks)
-            {
-                var basis = o.Rot % 2 == 0 ? Basis.Identity : Basis.Identity.Rotated(Vector3.Up, Mathf.Pi / 2);
-                var (fx, fz) = FrontOffset(o.Rot);
-                var (sx, sz) = (fx, fz); // across the tray (the tray runs along the row)
-                var c = new Vector3(o.X + 0.5f, y, o.Z + 0.5f);
-                var tc = c + new Vector3(fx * 0.2f, 2.42f, fz * 0.2f);
-                fiberTray.Add(new Transform3D(basis, tc));
-                trayLip.Add(new Transform3D(basis, tc + new Vector3(sx * 0.17f, 0.06f, sz * 0.17f)));
-                trayLip.Add(new Transform3D(basis, tc + new Vector3(sx * -0.17f, 0.06f, sz * -0.17f)));
-                fiberBundle.Add(new Transform3D(basis, tc + new Vector3(0, 0.05f, 0)));
-                if (o.Status == ObjStatus.Live)
-                    waterfall.Add(new Transform3D(Basis.Identity, c + new Vector3(fx * 0.32f, 2.27f, fz * 0.32f)));
-                if (!r.Busbar) powerLadder.Add(new Transform3D(basis, c + new Vector3(fx * -0.3f, 2.52f, fz * -0.3f)));
-                if ((o.X + o.Z) % 2 == 0) hangers.Add(new Transform3D(basis, c + new Vector3(fx * 0.2f, 2.9f, fz * 0.2f)));
-                if (r.Busbar) tapOff.Add(new Transform3D(basis, c + new Vector3(fx * -0.22f, 2.33f, fz * -0.22f)));
-            }
-            if (r.Busbar)
-                foreach (var o in racks)
-                {
-                    var basis = o.Rot % 2 == 0 ? Basis.Identity : Basis.Identity.Rotated(Vector3.Up, Mathf.Pi / 2);
-                    var (fx, fz) = FrontOffset(o.Rot);
-                    var c = new Vector3(o.X + 0.5f, y + 2.5f, o.Z + 0.5f);
-                    busA.Add(new Transform3D(basis, c + new Vector3(fx, 0, fz) * -0.22f));
-                    busB.Add(new Transform3D(basis, c + new Vector3(fx, 0, fz) * -0.38f));
-                }
+            // overhead: fibre tray over the rack fronts, power ladder or busbar over the backs (WorldView.Cabling.cs).
+            // Trays are only laid where racks stand (placed or live), so they grow with the hall.
+            HallCabling(runs, r, racks, y);
+        }
+        // meet-me rooms: a yellow FiberRunner over the frames, routers and switches
+        foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.MeetMe && r.Stage == Stage.Done && r.Floor == _viewFloor))
+        {
+            var b = _state.BuildingOf(r);
+            if (b == null || b.Stage != Stage.Done || !Open(b)) continue;
+            MmrCabling(runs, _state.Objects.Where(o => o.Floor == r.Floor && r.Contains(o.X, o.Z) && o.Status >= ObjStatus.Placed
+                && o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch), Base(r.Floor));
         }
         if (tiles.Count > 0) MultiMat(_objects, new QuadMesh { Size = new Vector2(0.6f, 0.6f), Orientation = PlaneMesh.OrientationEnum.Y }, tiles, HallLook.Grate);
         Multi(_objects, new BoxMesh { Size = new Vector3(1f, 0.03f, 1f) }, glass, new Color(Brand.Cooling, 0.28f), false);
         Multi(_objects, new BoxMesh { Size = new Vector3(0.96f, 2.1f, 0.04f) }, frames, new Color(Brand.Cooling, 0.3f), false);
-        Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.1f, 0.1f) }, busA, Brand.Power);
-        Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.1f, 0.1f) }, busB, new Color("#d8dde1"));
-        if (fiberTray.Count > 0)
-        {
-            var trayMat = new StandardMaterial3D { AlbedoColor = Brand.Fiber, Roughness = 0.45f, EmissionEnabled = true, Emission = Brand.Fiber, EmissionEnergyMultiplier = _fullWalls ? 0.08f : 0.35f };
-            MultiMat(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.03f, 0.36f) }, fiberTray, trayMat);
-            MultiMat(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.12f, 0.025f) }, trayLip, trayMat);
-            Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.06f, 0.22f) }, fiberBundle, new Color("#f2c230"));
-            Multi(_objects, new CylinderMesh { TopRadius = 0.05f, BottomRadius = 0.05f, Height = 0.3f, RadialSegments = 8 }, waterfall, Brand.Fiber);
-        }
-        Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.05f, 0.34f) }, powerLadder, new Color("#9aa4ab"));
-        Multi(_objects, new BoxMesh { Size = new Vector3(0.025f, 0.9f, 0.025f) }, hangers, new Color("#8a949c"));
-        Multi(_objects, new BoxMesh { Size = new Vector3(0.24f, 0.14f, 0.18f) }, tapOff, new Color("#c8322b"));
+        DrawCabling(runs);
     }
 
     /// <summary>Cell offset in front of an object (the cold aisle side of a rack).</summary>

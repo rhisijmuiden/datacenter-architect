@@ -222,6 +222,7 @@ Binnen een gebouw **teken je zelf ruimtes**: muren trekken, deuren plaatsen en e
 - **Ruimte met muren** (vinkje) is de oude manier: een rechthoek slepen en de muren komen er vanzelf bij. Raak je een muur van zo'n ruimte aan, dan wordt hij een geverfde ruimte binnen losse muren.
 - **Slopen met keuze**: alles (zoals vroeger), ruimte (met zijn eigen muren, deuren en inhoud; muren naast een andere ruimte blijven), muren, deuren of inrichting. Een datazaal waar klanten racks huren kan niet gesloopt of omgeverfd worden.
 - **Checklist per ruimte**: elke functie vraagt minimale apparatuur (datazaal: rack, CRAH, PDU of busbar, halswitch; MMR: ODF en core router; UPS-ruimte: UPS en accu; NOC: schermwand en bureau; kantine: koffie-, snoep- of magnetronapparaat; enzovoort). De inspector toont ✓ en ○ per regel en voor zalen en MMR's een advies over paslezers op de deuren. De checklist is informatie, geen blokkade.
+- **Bouwbalk wijst aan wat mist** (Reinder, 1 december 2026): de ruimte die je het laatst schilderde, tekende of aanklikte is de focusruimte. In de bouwbalk krijgen de kaarten van wat zijn checklist nog mist een amber kader met "Nodig 0/1", categorietabs tonen hoeveel gemarkeerde kaarten erin zitten en de kop van de lade noemt de ruimte. Deuren: zalen en MMR's wijzen naar badgedeuren, een laaddock naar de roldeur, de rest naar gewone deuren. Is alles er, dan komt een groene melding en verdwijnen de kaders.
 
 | Ruimte | Functie | Verplichte objecten |
 |---|---|---|
