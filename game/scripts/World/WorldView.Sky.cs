@@ -227,6 +227,9 @@ public partial class WorldView
 
         // --- night lights: windows, lamp posts, facade lights, headlights ---
         WindowMat.EmissionEnergyMultiplier = 1.6f * Mathf.Clamp(night * 1.3f - 0.15f, 0, 1);
+        _daylight = day * (1 - 0.45f * _cloud);
+        OfficeDiffuser.EmissionEnergyMultiplier = Indoor ? 4.6f : 1.5f + 2.5f * night;
+        WindowLook.SetTime(day * (1 - 0.35f * _cloud), WindowLook.LitShare(hour));
         Models.LampMat.EmissionEnergyMultiplier = 1.2f + 3.5f * night;
         HeadlightMat.EmissionEnergyMultiplier = 0.4f + 2.6f * Mathf.Max(night, _fogK);
         var lamp = Mathf.Clamp(night * 1.4f - 0.2f, 0, 1) * 1.6f;
