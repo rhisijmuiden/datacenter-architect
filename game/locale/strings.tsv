@@ -2181,3 +2181,11 @@ alarm_grid_noats	No switchgear (ATS) to start the generators: {0} racks are down
 alarm_grid_nogen	No generators on site: {0} racks are down · grid expected back in about {1} h	Geen generatoren op het terrein: {0} racks liggen plat · net naar verwachting terug over ongeveer {1} u
 alarm_grid_click	click to view the generators	klik om de generatoren te bekijken
 alarm_grid_tip	The city grid is down. Click to fly to the generators.	Het stroomnet in de stad ligt eruit. Klik om naar de generatoren te vliegen.
+hud_need_badge	Needed {0}/{1}	Nodig {0}/{1}
+hud_need_tip	{0} needs this: {1} ({2}/{3})	{0} heeft dit nodig: {1} ({2}/{3})
+hud_needs_here	{0} is still missing {1}: framed below	{0} mist nog {1}: hieronder omkaderd
+hud_needs_elsewhere	{0} is still missing {1}: see the tabs with a number	{0} mist nog {1}: zie de tabs met een getal
+hud_needs_tab	Needed here for {0}: {1}	Hier nodig voor {0}: {1}
+hud_needs_one	1 item	1 onderdeel
+hud_needs_many	{0} items	{0} onderdelen
+msg_room_has_all	{0} has everything it needs.	{0} heeft alles wat nodig is.

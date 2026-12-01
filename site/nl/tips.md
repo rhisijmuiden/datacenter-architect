@@ -27,7 +27,7 @@ description: Tips en trucs voor Datacenter Architect.
 - **Vraag de netverzwaring vroeg aan.** Die duurt 30 tot 120 dagen, plus de wachtrij met netcongestie aan. Vraag hem aan als je op zo'n 60% van je huidige aansluiting zit.
 - **Vergeet nooit de schakelkast.** Zonder schakelkast geen ATS, dus de generatoren kunnen bij een storing niet overnemen.
 - **Tel diesel in uren, niet in liters.** Het stroomscherm toont brandstofuren; mik op minstens een hele dag.
-- **Van alles een reserve.** Eén UPS extra, één CRAH extra per hal, één generator extra, een tweede carrier, een tweede spine. Dat is het verschil tussen een melding en een storing.
+- **Van alles een reserve.** Eén UPS extra, één CRAH extra per hal, één generator extra, een tweede carrier, een tweede edge-switch per hal. Dat is het verschil tussen een melding en een storing.
 
 ## Redundantie in één minuut
 
@@ -37,7 +37,7 @@ description: Tips en trucs voor Datacenter Architect.
 | **2N** op een schakel | Totale capaciteit minstens twee keer de last, met minstens twee units |
 | **A/B** in een hal | Twee of meer PDU's of een busbar, zodat de hal het uitvallen van zijn grootste voeding overleeft |
 | Generatoren N+1 | Eén generator meer dan het terrein nodig heeft (IT × PUE + de rest) |
-| Netwerkredundantie | Twee carriers, twee glasvezelputten op verschillende straatputten, twee core-routers, twee spines per hal |
+| Netwerkredundantie | Twee carriers, twee kabelinvoeren met gescheiden ducts, twee core-routers, twee edge-switches per hal |
 
 De volledige uitleg met voorbeelden staat bij [Stroom en redundantie]({{ '/nl/power/' | relative_url }}).
 

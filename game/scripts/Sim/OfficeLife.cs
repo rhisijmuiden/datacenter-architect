@@ -307,6 +307,8 @@ public partial class Simulation
                 }
                 // a coffee
                 if (roll < 0.35 && CoffeeSpots() is { Count: > 0 } coffee && SendTo(a, coffee[_rng.Next(coffee.Count)], 0.08 + _rng.NextDouble() * 0.12)) return;
+                // a chat with a colleague who is already standing somewhere
+                if (roll < 0.6 && JoinColleague(a)) return;
                 // a walk to a colleague, the meeting room or the reception
                 var spots = BreakSpots();
                 if (spots.Count == 0) { a.Timer = 1; return; }

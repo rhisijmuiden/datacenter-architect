@@ -7,6 +7,7 @@ The public player guide at <https://rhisijmuiden.github.io/datacenter-architect/
 - The left menu comes from `_data/nav.yml`, interface words (language switch, download button, footer) from `_data/ui.yml`.
 - Screenshots live in `assets/shots/` as 1600 px wide JPGs. Use `{% include shot.html src="name" caption="..." %}`;
   add `nl=true` when a Dutch version `assets/shots/nl-name.jpg` exists.
+- `features.md` is the overview of everything in the game (one section per area, two-column `<div class="shots">` grids). The repo README reuses the same screenshots; when a feature lands, add it to both.
 - Callouts: a blockquote followed by `{: .tip}`, `.power`, `.cooling`, `.fiber`, `.ok` or `.warn`.
 - Colours and fonts follow `brand/tokens.json` (`assets/css/site.css`).
 

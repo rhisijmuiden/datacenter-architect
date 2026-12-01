@@ -27,7 +27,7 @@ description: Tips and tricks for Datacenter Architect.
 - **Order the grid upgrade early.** It takes 30 to 120 days, plus the queue with grid congestion on. Ask for it when you are at about 60% of the current connection.
 - **Never forget the switchgear.** Without it there is no ATS, so the generators cannot take over in an outage.
 - **Count diesel in hours, not litres.** The power screen shows fuel hours; aim for a full day at least.
-- **A spare of everything.** One extra UPS, one extra CRAH per hall, one extra generator, a second carrier, a second spine. It is the difference between a message and an outage.
+- **A spare of everything.** One extra UPS, one extra CRAH per hall, one extra generator, a second carrier, a second edge switch per hall. It is the difference between a message and an outage.
 
 ## Redundancy in one minute
 
@@ -37,7 +37,7 @@ description: Tips and tricks for Datacenter Architect.
 | **2N** on a link | Total capacity at least twice the load, with at least two units |
 | **A/B** in a hall | Two or more PDUs or a busbar, so the hall survives losing its biggest feed |
 | Generators N+1 | One generator more than the site needs (IT × PUE + other) |
-| Network redundancy | Two carriers, two fiber pits on different street pits, two core routers, two spines per hall |
+| Network redundancy | Two carriers, two cable entries with separate ducts, two core routers, two edge switches per hall |
 
 Full explanation with examples on [Power and redundancy]({{ '/power/' | relative_url }}).
 
