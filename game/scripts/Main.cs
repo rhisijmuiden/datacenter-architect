@@ -175,7 +175,7 @@ public partial class Main : Node3D
             OpenInfo = OpenInfo, OpenHelp = () => OpenHelp(), OpenOptions = OpenOptions, OpenMenu = OpenPause, ToggleLanguage = ToggleLanguage,
             OpenSection = ToggleSection,
             Undo = DoUndo, Redo = DoRedo, TogglePlan = TogglePlan, OpenBlueprints = OpenBlueprintLibrary,
-            OpenPower = OpenPower, OpenNetwork = OpenNetwork, OpenCompany = OpenCompany, OpenStaff = OpenStaff, OpenReputation = OpenReputation, OpenGrowth = OpenGrowth, ToggleOverlay = m => SetOverlay(_world.Overlay.Mode == (OverlayMode)m ? OverlayMode.None : (OverlayMode)m),
+            OpenPower = OpenPower, OpenNetwork = OpenNetwork, OpenCompany = OpenCompany, OpenStaff = OpenStaff, OpenReputation = OpenReputation, OpenGrowth = OpenGrowth, ShowGenerators = ShowGenerators, ToggleOverlay = m => SetOverlay(_world.Overlay.Mode == (OverlayMode)m ? OverlayMode.None : (OverlayMode)m),
         };
         _ui.AddChild(_hud);
         _ui.MoveChild(_hud, 0);
@@ -186,7 +186,7 @@ public partial class Main : Node3D
         _planBar = new PlanBar { State = () => _state, PlanMode = () => _planMode, Build = BuildPlan, Discard = DiscardPlan, Toggle = TogglePlan };
         _ui.AddChild(_planBar);
         _ui.MoveChild(_planBar, 2);
-        _playing = true; _speed = 1; _autosaveTimer = 0; _item = BuildItem.Select; _bankruptShown = false;
+        _playing = true; _speed = 1; _autosaveTimer = 0; _item = BuildItem.Select; _bankruptShown = false; _focusRoom = -1;
         _inspectCell = null; _inspectDoor = -1; SetOverlay(OverlayMode.None);
         _hud.UpdateStats(_state);
         _history.Clear(); RefreshUndo();
@@ -210,6 +210,20 @@ public partial class Main : Node3D
         if (_world.ViewFloor != o.Floor || _world.Roofs) SetView(o.Floor, false);
         _cam.FlyTo(new Vector3(o.X + w / 2f, 0, o.Z + d / 2f), 22);
         Inspect(new Vector2I(o.X, o.Z));
+    }
+
+    /// <summary>Grid failure alarm clicked: fly to the generators (the middle of the group) and inspect the first one.</summary>
+    void ShowGenerators()
+    {
+        if (_state == null || _cam == null || _walking) return;
+        var gens = _state.Objects.Where(o => o.Kind == ObjKind.Generator && !_state.IsPlanned(o)).ToList();
+        if (gens.Count == 0) { OpenPower(); return; }
+        CloseDrawer();
+        if (_world.ViewFloor != 0 || !_world.Roofs) SetView(0, true);
+        var (x0, z0) = (gens.Min(o => o.X), gens.Min(o => o.Z));
+        var (x1, z1) = (gens.Max(o => o.X + GameState.Footprint(o).w), gens.Max(o => o.Z + GameState.Footprint(o).d));
+        _cam.FlyTo(new Vector3((x0 + x1) / 2f, 0, (z0 + z1) / 2f), Math.Clamp(Math.Max(x1 - x0, z1 - z0) * 1.4f, 18, 60));
+        Inspect(new Vector2I(gens[0].X, gens[0].Z));
     }
 
     /// <summary>A clicked notification: fly to the device (and inspect it) or to the building, room or wall.</summary>
@@ -562,6 +576,8 @@ public partial class Main : Node3D
             ProgressNote(key, arg);
             var text = arg != null && arg.Contains('¦') ? Loc.T(key, arg.Split('¦').Select(ArgText).ToArray<object>()) : Loc.T(key, ArgText(arg));
             Action go = at is { } place ? () => ShowPlace(place) : null;
+            // a grid failure jumps to the generators
+            if (key is "msg_ev_outage_gen" or "msg_ev_outage_dark") go = ShowGenerators;
             _hud.Notify(text, NoteStyle.Color(key), go, key);
         }
         _sim.ClearMessages(); _state.ClearNotes();
@@ -632,6 +648,18 @@ public partial class Main : Node3D
         _sound.Outdoor = (inside ? 0.08f : 1f) * near;
         _sound.Office = office ? near : 0;
         _sound.Site = site * (inside ? 0.3f : 1f) * near;
+        // running diesel generators: a deep rumble that carries far outdoors; a fresh start cranks first
+        var gen = 0f; var gens = 0; var fresh = false;
+        foreach (var (p, secs) in _world.RunningGensets())
+        {
+            if (secs < 0) continue;
+            gens++;
+            if (secs < 1.5f) fresh = true;
+            gen = Math.Max(gen, Mathf.Clamp(1 - new Vector2(p.X - t.X, p.Z - t.Z).Length() / 70f, 0, 1));
+        }
+        gen *= (0.75f + 0.25f * Math.Min(gens, 4) / 4f) * (inside ? 0.3f : 1f) * near;
+        if (fresh && gen > 0.02f) _sound.StartGenset();
+        _sound.Genset = gen;
         _music.Mood = hall ? MusicMood.Hall : office ? MusicMood.Office : site > 0.55f ? MusicMood.Building : day < 0.3f ? MusicMood.Night : MusicMood.Campus;
     }
 
@@ -1236,6 +1264,7 @@ public partial class Main : Node3D
             case Mode.Room when !_roomWalls:
                 var pw = _state.PaintRoom((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _roomFill);
                 if (pw != null && pw != "msg_nothing_changed") Fail(pw);
+                else FocusRoom(_state.RoomAt(r.Position.X + r.Size.X / 2, r.Position.Y + r.Size.Y / 2, _world.ViewFloor));
                 break;
             case Mode.Surface:
                 var why = _state.PaintSurface(r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, (Surface)_item.Arg, out _);
@@ -1265,7 +1294,7 @@ public partial class Main : Node3D
                 var rt = (RoomType)_item.Arg;
                 var rw = _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
                 if (rw != null) { Fail(rw); break; }
-                _state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
+                FocusRoom(_state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor));
                 break;
             case Mode.Row:
                 var k = (ObjKind)_item.Arg;
@@ -1347,6 +1376,7 @@ public partial class Main : Node3D
 
     void RefreshInspect()
     {
+        UpdateRoomNeeds();
         if (_inspectDoor >= 0) { var d = _state.Doors.FirstOrDefault(x => x.Id == _inspectDoor); if (d != null) InspectDoor(d); else { _inspectDoor = -1; _hud.Inspect(null, null); } }
         else if (_inspectCell != null) Inspect(_inspectCell.Value, _inspectRoof);
     }
@@ -1615,6 +1645,7 @@ public partial class Main : Node3D
         var b = _state.BuildingAt(c.X, c.Y);
         if (r != null && !_world.Roofs)
         {
+            FocusRoom(r);
             var lines = new List<string> { (r.Walled ? $"{r.W} × {r.D} m" : $"{r.Area} m²") + $" · {Ui.FloorName(f)}" };
             var actions = new List<(string, Action, bool)>();
             (string, Func<Control>)? hallBody = null;
@@ -1921,6 +1952,11 @@ public partial class Main : Node3D
                 case "erase":
                     _hud.Pick(new BuildItem(Mode.Erase, (int)EraseKind.Wall));
                     break;
+                case "needs":
+                    // build-bar help: the hall still misses a PDU and a hall switch, the bar frames them
+                    Inspect(new Vector2I(10, 10));
+                    _hud.OpenCategory(args.Contains("--power") ? "cat_power" : "cat_halls");
+                    break;
                 case "inspect":
                     Inspect(new Vector2I(22, 15));
                     _cam.SetView(0.7f, 0.8f, 15, new Vector3(20, 0, 13));
@@ -1960,7 +1996,7 @@ public partial class Main : Node3D
                 if (pose == PersonPose.Carry) p.GetNode<Node3D>("Crate").Visible = true;
                 if (pose == PersonPose.Push) p.GetNode<Node3D>("Cart").Visible = true;
                 if (pose == PersonPose.Reel) p.GetNode<Node3D>("ReelP").Visible = true;
-                if (p is PersonFigure f) f.Animate(0.4 + i * 0.13, pose, i);
+                if (p is PersonFigure f) f.Animate(0.4 + i * 0.13, new Motion { Pose = pose, Speed = pose == PersonPose.Walk ? 1.2f : 0, Detail = true });
             }
             _cam.SetView(0.75f, 0.85f, 62, new Vector3(36, 0, 32));
             if (args.Contains("--close")) _cam.SetView(1.1f, 0.5f, 22, new Vector3(48.5f, 0, 42));
@@ -2120,7 +2156,7 @@ public partial class Main : Node3D
                 p.Position = new Vector3(28.6f + (i % 2) * 0.9f, 0, 46 + i * 3.2f);
                 p.RotationDegrees = new Vector3(0, 180, 0);
                 _world.AddChild(p);
-                if (p is PersonFigure f) f.Animate(0.3 + i * 0.21, PersonPose.Ride, i);
+                if (p is PersonFigure f) f.Animate(0.3 + i * 0.21, new Motion { Pose = PersonPose.Ride, Detail = true });
             }
             _speed = 0;
             _cam.SetView(0.9f, 0.75f, 30, new Vector3(28, 0, 40));
@@ -2192,6 +2228,39 @@ public partial class Main : Node3D
             // two cooling towers next to the chillers on the datacenter roof, running, so the vapour plumes show
             foreach (var x in new[] { 24, 28 })
                 if (_state.AddObject(ObjKind.CoolingTower, x, 16, 0, GameState.RoofFloor) is { } ct) ct.Status = ObjStatus.Live;
+            _state.Touch();
+        }
+        var gdi = Array.IndexOf(args, "--genset-demo");
+        if (gdi >= 0 && _state != null)
+        {
+            // --genset-demo [seconds after the start]: a city power cut with the generators running and their smoke in the air
+            var secs = gdi + 1 < args.Length && float.TryParse(args[gdi + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var gs) ? gs : 2.5f;
+            foreach (var g in _state.Objects.Where(o => o.Kind is ObjKind.Generator or ObjKind.Switchgear or ObjKind.Transformer)) g.Status = ObjStatus.Live;
+            _state.Options.Events = false;
+            _state.StartEvent(EventKind.CityOutage, 6);
+            _world.SmokeDemo(secs);
+            _state.Touch();
+        }
+        if (args.Contains("--mmr-demo"))
+        {
+            // the demo MMR frames face the walls; turn them round so a walk shows the patch fields and router cards
+            foreach (var o in _state.Objects.Where(o => o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch))
+                o.Rot = o.Kind == ObjKind.CoreRouter ? 1 : 2;
+            foreach (var o in _state.Objects.Where(o => o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch or ObjKind.Rack))
+                o.Status = ObjStatus.Live;
+            _state.Touch();
+        }
+        if (args.Contains("--walls-demo"))
+        {
+            // control rooms upstairs in the demo office: a security room with its video wall and a SOC with an analyst desk
+            _state.Rooms.RemoveAll(r => r.Type == RoomType.Lab && r.Floor == 1);
+            _state.Objects.RemoveAll(o => o.Kind == ObjKind.LabBench && o.Floor == 1);
+            _state.AddRoom(RoomType.Security, 46, 12, 8, 8, 1);
+            _state.AddRoom(RoomType.Soc, 38, 20, 8, 6, 1);
+            _state.AddObject(ObjKind.SecurityWall, 49, 12, 0, 1);
+            _state.AddObject(ObjKind.SocDesk, 40, 22, 0, 1);
+            foreach (var r in _state.Rooms) if (r.Floor == 1) r.Stage = Stage.Done;
+            foreach (var o in _state.Objects.Where(o => o.Floor == 1)) o.Status = ObjStatus.Live;
             _state.Touch();
         }
         var wki = Array.IndexOf(args, "--walk");
@@ -2396,6 +2465,27 @@ public partial class Main : Node3D
             if (btn != null) { btn.ButtonPressed = true; btn.EmitSignal(BaseButton.SignalName.Toggled, true); }
             for (var i = 0; i < 10; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         }
+        // --clip N: N frames of the game running at speed 1 instead of one picture (path_000.png ...); use with Godot's --fixed-fps
+        var cli = Array.IndexOf(args, "--clip");
+        if (cli >= 0 && cli + 1 < args.Length && _state != null)
+        {
+            _playing = true; _speed = 1;
+            if (args.Contains("--no-ui")) _ui.Visible = false;
+            var cci = Array.IndexOf(args, "--cam");
+            if (cci >= 0 && cci + 1 < args.Length)
+            {
+                var v = args[cci + 1].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                _cam.SetView(v[0], v[1], v[2], new Vector3(v[3], 0, v[4]));
+            }
+            var stem = path.EndsWith(".png") ? path[..^4] : path;
+            for (var i = 0; i < int.Parse(args[cli + 1]); i++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                GetViewport().GetTexture().GetImage().SavePng($"{stem}_{i:000}.png");
+            }
+            GetTree().Quit();
+            return;
+        }
         GetViewport().GetTexture().GetImage().SavePng(path);
         GetTree().Quit();
     }
@@ -2540,7 +2630,7 @@ public partial class Main : Node3D
             foreach (var (x, z, r) in GameState.RowBlock(p.x + 2, p.z + 2, p.x + 11, p.z + 8, ObjKind.Rack, 0, s.MaxRowLength)) s.AddObject(ObjKind.Rack, x, z, r, 0);
             s.AddObject(ObjKind.Ups, p.x + 14, p.z + 2, 0, 0);
             s.AddObject(ObjKind.Generator, p.x + 2, p.z + 13, 0, 0);
-            s.AddObject(ObjKind.Generator, p.x + 7, p.z + 13, 0, 0);
+            s.AddObject(ObjKind.Generator, p.x + 9, p.z + 13, 0, 0);
             _cam.SetView(0.7f, 0.85f, 46, new Vector3(p.x + 9, 0, p.z + 7));
         }
         s.Planning = false;

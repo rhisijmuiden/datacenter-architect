@@ -60,6 +60,10 @@ public partial class Simulation
             {
                 var area = Area(role);
                 var dest = area.Count > 0 ? area[Math.Abs(id) % area.Count] : (start.x, start.z, 0);
+                // people with a post start the shift there
+                var posts = Posts(role);
+                var rank = Agents.Count(o => o.Role == Role.Staff && o.Staff == role && !o.Escort && o.Desk == 0 && o.EmpId > 0 && o.EmpId < id && !Leaving(o));
+                if (id > 0 && rank < posts.Count) dest = (posts[rank].x, posts[rank].z, posts[rank].f);
                 if (!_settled) Settle(ag, (dest.Item1, dest.Item2), dest.Item3);
                 else SendToWork(ag, (dest.Item1, dest.Item2));
             }
@@ -158,9 +162,16 @@ public partial class Simulation
                         (cells.Contains((x + 1, z)) || cells.Contains((x - 1, z)) || cells.Contains((x, z + 1)) || cells.Contains((x, z - 1)));
                     if (!Go(a, o.Floor, Next, NavMode.Walk)) { a.Timer = 2; return; }
                 }
+                else if (a.Rounds <= 0 && PostOf(a) is { } post)
+                {
+                    // back to the post: the guard's desk or camera wall, the reception desk, the NOC/SOC console
+                    if (!GoTo(a, post.f, post.x, post.z, NavMode.Walk)) { a.Timer = 1; return; }
+                    a.AtPost = true;
+                }
                 else
                 {
-                    var area = Area(a.Staff);
+                    var area = a.Rounds > 0 && PostOf(a) is { } home ? RoundArea(a, home) : Area(a.Staff);
+                    if (a.Rounds > 0) a.Rounds--;
                     if (area.Count == 0) { a.Phase = 8; return; }
                     var c = area[_rng.Next(area.Count)];
                     if (!GoTo(a, c.f, c.x, c.z, NavMode.Walk)) { a.Timer = 1; return; }
@@ -169,7 +180,7 @@ public partial class Simulation
                 return;
             case 1:
                 if (!Move(a, dt, WalkSpeed * (a.Staff == StaffRole.Guard ? 0.6 : 0.85))) return;
-                a.Phase = 2; a.Timer = a.Target != 0 ? 0 : 0.3 + _rng.NextDouble() * (a.Staff is StaffRole.Noc or StaffRole.Receptionist or StaffRole.Helpdesk or StaffRole.Researcher or StaffRole.SocAnalyst ? 3 : 0.8);
+                a.Phase = 2; a.Timer = a.Target != 0 ? 0 : a.AtPost ? PostHours(a) : PostOf(a) != null ? 0.05 + _rng.NextDouble() * (a.Staff == StaffRole.Guard ? 0.1 : 0.2) : 0.3 + _rng.NextDouble() * (a.Staff is StaffRole.Noc or StaffRole.Receptionist or StaffRole.Helpdesk or StaffRole.Researcher or StaffRole.SocAnalyst ? 3 : 0.8);
                 return;
             case 2:
                 if (a.Target != 0)
@@ -178,6 +189,16 @@ public partial class Simulation
                     if (o == null || !o.Broken) { a.Target = 0; a.Phase = a.EmpId < 0 ? 8 : 0; return; }
                     a.Working = true;
                     a.Heading = Math.Atan2(o.X + 0.5 - a.X, o.Z + 0.5 - a.Z);
+                    return;
+                }
+                if (a.AtPost)
+                {
+                    // at the post: facing the desk or screens; sitting and working when there is a chair
+                    if (PostOf(a) is not { } here || here.x != (int)Math.Floor(a.X) || here.z != (int)Math.Floor(a.Z) || here.f != a.Floor) { a.AtPost = false; a.Phase = 0; return; }
+                    a.Heading = here.heading;
+                    a.Working = S.ObjectAt(here.x, here.z, here.f)?.Kind == ObjKind.Chair;
+                    a.Timer -= dt;
+                    if (a.Timer <= 0) { LeavePost(a); a.Phase = 0; }
                     return;
                 }
                 a.Working = a.Staff is StaffRole.Cleaner or StaffRole.Gardener or StaffRole.Noc or StaffRole.Helpdesk or StaffRole.Researcher or StaffRole.SocAnalyst or StaffRole.HostingEngineer or StaffRole.Logistics;

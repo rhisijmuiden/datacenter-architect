@@ -2,7 +2,7 @@
 
 Coordinates are Blender's (X right, Y depth, Z up). Models face -Y (that becomes +Z, the front, in Godot).
 """
-import bpy, bmesh, math
+import bpy, bmesh, math, random
 from mathutils import Vector, Matrix
 from common import material, join, apply_all, shade_smooth, reset, export, tris
 
@@ -35,6 +35,26 @@ PALETTE = {
     'fiber': ((1.0, 0.48, 0.18, 1), 0.0, 0.5),
     'cable_dark': ((0.08, 0.08, 0.09, 1), 0.0, 0.7),
     'red_paint': ((0.75, 0.16, 0.13, 1), 0.1, 0.45),
+    'sign_blue': ((0.08, 0.33, 0.72, 1), 0.0, 0.45),
+    'soot': ((0.035, 0.032, 0.03, 1), 0.3, 0.9),
+    # cabling: tray plastics, fibre jackets by type (OS2 yellow, OM4 aqua/violet, OM5 lime, OM2 orange), busbar aluminium
+    'tray_orange': ((0.86, 0.3, 0.06, 1), 0.0, 0.5),
+    'tray_yellow': ((0.9, 0.66, 0.05, 1), 0.0, 0.5),
+    'fiber_os2': ((0.98, 0.82, 0.1, 1), 0.0, 0.45),
+    'fiber_om4': ((0.16, 0.75, 0.78, 1), 0.0, 0.45),
+    'fiber_om4v': ((0.62, 0.3, 0.72, 1), 0.0, 0.45),
+    'fiber_om5': ((0.55, 0.82, 0.16, 1), 0.0, 0.45),
+    'fiber_om2': ((0.95, 0.45, 0.12, 1), 0.0, 0.45),
+    'fiber_jacket': ((0.08, 0.1, 0.12, 1), 0.0, 0.6),
+    'busbar_alu': ((0.52, 0.54, 0.56, 1), 0.7, 0.42),
+    'label': ((0.94, 0.94, 0.9, 1), 0.0, 0.6),
+    'adapter_sm': ((0.15, 0.35, 0.8, 1), 0.0, 0.4),
+    'adapter_apc': ((0.15, 0.65, 0.3, 1), 0.0, 0.4),
+    'adapter_mm': ((0.2, 0.75, 0.78, 1), 0.0, 0.4),
+    # blinking LEDs (the game swaps in a shader): data ports flicker, status LEDs glow and pulse slowly
+    'led_port': ((0.37, 0.83, 0.6, 1), 0.0, 0.4),
+    'led_port_amber': ((1.0, 0.62, 0.15, 1), 0.0, 0.4),
+    'led_status': ((0.37, 0.83, 0.6, 1), 0.0, 0.4),
 }
 
 
@@ -74,6 +94,18 @@ def torus(R, r, loc, m, rot=(0, 0, 0), major=24, minor=8):
     bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=r, location=loc, rotation=rot, major_segments=major, minor_segments=minor)
     ob = bpy.context.view_layer.objects.active
     return _finish(ob, m, 0)
+
+
+def smooth(points, n=3):
+    """Catmull-Rom points through the given ones (n per span), so cables bend in soft curves instead of kinks."""
+    out = []
+    for i in range(len(points) - 1):
+        p0 = points[max(i - 1, 0)]; p1 = points[i]; p2 = points[i + 1]; p3 = points[min(i + 2, len(points) - 1)]
+        for k in range(n):
+            t = k / n; t2 = t * t; t3 = t2 * t
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    out.append(points[-1])
+    return out
 
 
 def tube_path(points, r, m, segs=8):
@@ -150,6 +182,17 @@ def fan_shroud(r, loc, h=0.25, m='paint_light', grille='dark_steel'):
         a = math.pi * k / 8
         parts.append(box((r * 2, 0.012, 0.012), top, grille, 0, (0, 0, a)))
     return parts
+
+
+def led(size, loc, m='led_port', rnd=None):
+    """A small LED; every LED gets its own blink phase in its UVs (u = phase, v = speed) for the game's blink shader."""
+    ob = box(size, loc, m, 0)
+    r = rnd or random
+    u, v = r.random(), r.random()
+    uv = ob.data.uv_layers.active or ob.data.uv_layers.new()
+    for d in uv.data:
+        d.uv = (u, v)
+    return ob
 
 
 def ribs(count, start, step, size, m, bevel=0.003):

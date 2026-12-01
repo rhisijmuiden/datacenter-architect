@@ -17,14 +17,14 @@ public static class NoteStyle
 {
     static readonly HashSet<string> GoodKeys = new()
     {
-        "msg_ev_fire_false", "msg_ev_outage_gen", "msg_ev_outage_over", "msg_ev_heatwave_over", "msg_cyber_blocked",
+        "msg_ev_fire_false", "msg_ev_outage_over", "msg_ev_heatwave_over", "msg_cyber_blocked",
         "msg_first_xc", "msg_investor", "msg_achievement", "msg_acquired", "msg_land_bought", "msg_country_open",
         "msg_office_let_customer", "msg_office_let_other", "msg_office_bought", "msg_insurance_paid",
     };
 
     static readonly HashSet<string> BadKeys = new()
     {
-        "msg_ev_outage_dark", "msg_ev_fire_gas", "msg_ev_press_bad", "msg_ev_cable_cut", "msg_ev_bankrupt",
+        "msg_ev_outage_dark", "msg_ev_outage_gen", "msg_ev_fire_gas", "msg_ev_press_bad", "msg_ev_cable_cut", "msg_ev_bankrupt",
         "msg_contract_ended", "msg_customer_left", "msg_bankrupt", "msg_in_red", "msg_scenario_over", "msg_key_poach",
         "msg_moving_out", "msg_host_deal_end",
     };

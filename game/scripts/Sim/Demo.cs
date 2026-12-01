@@ -120,7 +120,7 @@ public static class Demo
         s.AddObject(ObjKind.CameraDome, 10, 29, 0, 0);
 
         // generators and landscaping
-        for (var i = 0; i < 4; i++) s.AddObject(ObjKind.Generator, 9 + i * 4, 40, 0, 0);
+        foreach (var (x, z) in new[] { (6, 40), (13, 40), (20, 40), (6, 45) }) s.AddObject(ObjKind.Generator, x, z, 0, 0);
         s.AddObject(ObjKind.UndergroundTank, 10, 43, 0, 0);
         s.AddObject(ObjKind.UndergroundTank, 16, 43, 0, 0);
         foreach (var x in new[] { 6, 10, 14, 18, 22, 46, 50, 54 }) s.AddObject(ObjKind.Tree, x, 8, 0, 0);

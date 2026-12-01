@@ -259,7 +259,7 @@ public static class Models
     /// <summary>The game's own equipment and street models (tools/models/blender/infra.py) per object kind.</summary>
     static readonly Dictionary<ObjKind, string> MadeModels = new()
     {
-        [ObjKind.Generator] = "generator", [ObjKind.Transformer] = "transformer", [ObjKind.Switchgear] = "switchgear",
+        [ObjKind.Generator] = "generator", [ObjKind.NocWall] = "noc_wall", [ObjKind.SecurityWall] = "security_wall", [ObjKind.SocDesk] = "soc_desk", [ObjKind.Transformer] = "transformer", [ObjKind.Switchgear] = "switchgear",
         [ObjKind.Ups] = "ups", [ObjKind.Battery] = "battery", [ObjKind.Pdu] = "pdu", [ObjKind.Pdu75] = "pdu", [ObjKind.Pdu300] = "pdu", [ObjKind.DieselTank] = "diesel_tank",
         [ObjKind.UndergroundTank] = "underground_tank", [ObjKind.Chiller] = "chiller", [ObjKind.DryCooler] = "dry_cooler",
         [ObjKind.CoolingTower] = "cooling_tower", [ObjKind.Crah] = "crah", [ObjKind.CoreRouter] = "core_router",
@@ -280,6 +280,10 @@ public static class Models
         "glow_ok" => Mat(Brand.Ok, 0.4f, 0, true),
         "glow_alert" => Mat(Brand.Critical, 0.4f, 0, true),
         "lamp" => LampMat,
+        "led_port" => Leds.Port,
+        "led_port_amber" => Leds.PortAmber,
+        "led_status" => Leds.Status,
+        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),

@@ -977,8 +977,8 @@ msg_needs_security_mgr	This role needs a security manager.	Deze functie vraagt o
 msg_needs_security_room	Build a security room or a guard booth first.	Bouw eerst een beveiligingsruimte of portiersloge.
 msg_needs_reception	Build a reception first.	Bouw eerst een receptie.
 msg_needs_canteen	Build a canteen first.	Bouw eerst een kantine.
-msg_ev_outage_gen	Power cut in the city! The generators have taken over.	Stroomstoring in de stad! De generatoren hebben het overgenomen.
-msg_ev_outage_dark	Power cut in the city, and the backup power cannot carry the site: racks are going down.	Stroomstoring in de stad, en de noodstroom kan het terrein niet dragen: racks gaan uit.
+msg_ev_outage_gen	Grid power failure! The city grid is down and the generators have started.	Stroomuitval! Het stroomnet in de stad ligt eruit en de generatoren zijn gestart.
+msg_ev_outage_dark	Grid power failure! The backup power cannot carry the site: racks are going down.	Stroomuitval! De noodstroom kan het terrein niet dragen: racks gaan uit.
 msg_ev_outage_over	The city has power again.	De stad heeft weer stroom.
 msg_ev_heatwave	A heatwave: cooling outside works less well for a few days.	Een hittegolf: de koeling buiten werkt een paar dagen minder goed.
 msg_ev_heatwave_over	The heatwave is over.	De hittegolf is voorbij.
@@ -2170,3 +2170,22 @@ opt_volumetric	Volumetric haze	Volumetrische nevel
 opt_volumetric_help	A light haze in the air: sun rays outside and a soft glow around the lamps in the halls. Heavy on the graphics card.	Een lichte nevel in de lucht: zonnestralen buiten en een zachte gloed rond de lampen in de hallen. Zwaar voor de videokaart.
 opt_detail	Detail	Detail
 opt_detail_help	How far models keep their full detail, texture sharpness at an angle, the quality of soft shadows in corners, and how far you see servers inside racks.	Hoe ver modellen hun volle detail houden, scherpte van texturen onder een hoek, de kwaliteit van zachte schaduwen in hoeken, en hoe ver je servers in racks ziet.
+alarm_grid_title	Grid power failure	Stroomuitval
+alarm_dark_title	Blackout: site without power	Black-out: terrein zonder stroom
+alarm_grid_gen	{0} generators running · {1} · grid expected back in about {2} h	{0} generatoren draaien · {1} · net naar verwachting terug over ongeveer {2} u
+alarm_fuel	diesel for {0} h	diesel voor {0} u
+alarm_fuel_tech	diesel deliveries arranged by the generator technician	dieselleveringen geregeld door de generatortechnicus
+alarm_grid_short	The generators cannot carry the load: {0} racks are down · grid expected back in about {1} h	De generatoren kunnen de last niet dragen: {0} racks liggen plat · net naar verwachting terug over ongeveer {1} u
+alarm_grid_dry	The diesel has run out: {0} racks are down · grid expected back in about {1} h	De diesel is op: {0} racks liggen plat · net naar verwachting terug over ongeveer {1} u
+alarm_grid_noats	No switchgear (ATS) to start the generators: {0} racks are down · grid expected back in about {1} h	Geen schakelinstallatie (ATS) om de generatoren te starten: {0} racks liggen plat · net naar verwachting terug over ongeveer {1} u
+alarm_grid_nogen	No generators on site: {0} racks are down · grid expected back in about {1} h	Geen generatoren op het terrein: {0} racks liggen plat · net naar verwachting terug over ongeveer {1} u
+alarm_grid_click	click to view the generators	klik om de generatoren te bekijken
+alarm_grid_tip	The city grid is down. Click to fly to the generators.	Het stroomnet in de stad ligt eruit. Klik om naar de generatoren te vliegen.
+hud_need_badge	Needed {0}/{1}	Nodig {0}/{1}
+hud_need_tip	{0} needs this: {1} ({2}/{3})	{0} heeft dit nodig: {1} ({2}/{3})
+hud_needs_here	{0} is still missing {1}: framed below	{0} mist nog {1}: hieronder omkaderd
+hud_needs_elsewhere	{0} is still missing {1}: see the tabs with a number	{0} mist nog {1}: zie de tabs met een getal
+hud_needs_tab	Needed here for {0}: {1}	Hier nodig voor {0}: {1}
+hud_needs_one	1 item	1 onderdeel
+hud_needs_many	{0} items	{0} onderdelen
+msg_room_has_all	{0} has everything it needs.	{0} heeft alles wat nodig is.

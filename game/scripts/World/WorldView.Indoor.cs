@@ -192,6 +192,7 @@ public partial class WorldView
         RackRenderer.ServerRange = _detail switch { 0 => 70f, 1 => 95f, _ => 150f };
         SetPlantDetail(_detail);
         GrassFieldLevel(_detail);
+        CablingQuality();
         if (IsInsideTree())
         {
             var vp = GetViewport();

@@ -1,22 +1,59 @@
 <p align="center"><img src="brand/logo-wordmark.svg" alt="Datacenter Architect" width="360"></p>
 
-# Datacenter Architect
+<p align="center"><b>Build, power, cool and connect your own datacenter campus.</b><br>
+An offline building and management sim for Windows 11, macOS and Linux, in English and Dutch.</p>
 
-An offline building and management sim for Windows 11, macOS and Linux. Buy land, design the whole site from parking lot to data hall, keep power, cooling and fiber in balance, and grow your datacenter.
+<p align="center">
+  <a href="https://github.com/rhisijmuiden/datacenter-architect/releases/latest"><b>Download</b></a> ·
+  <a href="https://rhisijmuiden.github.io/datacenter-architect/"><b>Player guide</b></a> ·
+  <a href="https://rhisijmuiden.github.io/datacenter-architect/features/"><b>Everything in the game</b></a> ·
+  <a href="https://rhisijmuiden.github.io/datacenter-architect/nl/">Nederlandse handleiding</a>
+</p>
 
-*Een offline bouw- en managementsimulatie voor Windows 11, macOS en Linux. Koop grond, ontwerp het hele terrein van parkeerplaats tot datazaal, houd stroom, koeling en glasvezel in balans en laat je datacenter groeien.*
+![A datacenter campus at the end of a summer day on Ultra graphics](site/assets/shots/hero-ultra.jpg)
 
-**[Player guide](https://rhisijmuiden.github.io/datacenter-architect/)**: what you can do in the game, your first datacenter step by step, every room, power and redundancy, cooling, network, tips and troubleshooting. Also in Dutch: [Spelershandleiding](https://rhisijmuiden.github.io/datacenter-architect/nl/).
+Buy land, design the whole site from the parking lot to the data hall, keep power, cooling and fiber in balance, and grow into a campus with thousands of racks. You are the director: builders, engineers, managers and customers do the rest by themselves, so you can focus on **designing, building and expanding**.
 
-## Status
+*Koop grond, ontwerp het hele terrein van parkeerplaats tot datazaal, houd stroom, koeling en glasvezel in balans en groei uit tot een campus met duizenden racks. Jij bent de directeur: bouwvakkers, engineers, managers en klanten doen de rest zelf, zodat jij je kunt richten op **ontwerpen, bouwen en uitbreiden**.*
 
-Step 4: power and cooling. Every rack needs the whole power chain: grid connection (2 to 50 MVA, with lead times), transformers, switchgear with ATS, UPS with batteries, and PDUs or a busbar with A/B feeds. Generators run N+1 with diesel tanks above or under ground. CRAH units, chillers and cooling towers (outside or on the roof) keep the halls cool; hall upgrades to hot/cold aisles and a cold corridor lower the PUE. P and H show power and cooling overlays with moving dots.
+## What you can do
 
-Step 3 added building and creative mode: paving, fences, a materials yard, trucks and construction workers, floors, rooms and doors, and the rack delivery chain.
+### Design the whole site
+Empty or city plots and the land next door, roads with lanes and curves, parking bays, EV chargers, bike sheds, a fence with sliding gate, barrier and guard booth. Trucks and cars keep their lane, take bends in arcs and back trailers onto the loading dock. Plan mode (<kbd>B</kbd>) and undo/redo for every build action.
 
-![Power overlay](docs/screenshots/step4-power.png)
-![Power and cooling overview](docs/screenshots/step4-panel.png)
-![Data hall](docs/screenshots/step3-hall.png)
+### Buildings and rooms
+Datacenters, offices and warehouses that builders and cranes put up before your eyes. Floors, stairs, lifts, a basement, and an extra floor on a finished building. Rooms by **walls and paint**: put up (glass) walls, paint the floor with a room type, swap doors on the spot. In-game help for every room.
+
+### Data halls full of racks
+Smart drag fills a hall with rows and hot/cold aisles in one go. Racks arrive by truck and engineers unroll power and fiber. Every hall gets a code, a name and the customer's logo; the **data hall card** shows power, network and cooling against what the racks need. Save a hall as a **blueprint** and place copies, level all halls up from **building management**, and get a **Fix** button when racks go dark.
+
+### Power, cooling and network
+Grid connections from 2 to 50 MVA, transformers, switchgear with ATS, UPS, PDUs and busbars with **A/B feeds**, generators **N+1**, all in a **power tree** with the route to N+1 and 2N. Your own **solar, wind and batteries** and the green datacenter label. CRAH units, chillers, cooling towers and containment for a lower PUE. Your own **cable entries and ducts**, carriers, an internet exchange, peering and a **network tree** down to every hall switch.
+
+### Run a company
+A CEO, a board and office teams that grow with the company. Many customer types with their own requirements, tenders, contracts you place in halls of your choice, loans and an IPO. Reputation, security, certificates and a research tree. Rivals, acquisitions, sites in other countries and your own hosting company.
+
+### A living world
+Staff hire, roster and train themselves; you set policies. Equipment wears and breaks, events hit. People commute, park, work at their desks and lunch in the canteen. Day and night, seasons and weather, **HD graphics up to Ultra**, a **first-person tour** with badge readers, photo mode, a timelapse, achievements, scenarios and the yearly Datacenter of the year award.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The data hall card](site/assets/shots/hall-card.jpg) | ![First person in a data hall](site/assets/shots/walk-hall.jpg) |
+| **Data hall card**: power, network and cooling per hall | **First person**: walk through your own halls |
+| ![The power tree](site/assets/shots/power-tree.jpg) | ![The network tree](site/assets/shots/nettree.jpg) |
+| **Power tree** from switchboard to rack | **Network tree** from carrier to hall switch |
+| ![Placing a hall from a blueprint](site/assets/shots/blueprint-placed.jpg) | ![Building management](site/assets/shots/bms.jpg) |
+| **Blueprints**: design a hall once, copy it | **Building management**: every hall in one table |
+| ![Own energy](site/assets/shots/energy.jpg) | ![A busy office](site/assets/shots/office-life.jpg) |
+| **Own energy**: solar, wind and batteries per hour | **Office life**: CEO's office, directors' room, teams |
+| ![A truck on the loading dock](site/assets/shots/trucks-dock.jpg) | ![A clear winter day](site/assets/shots/snow.jpg) |
+| **Vehicles** that dock and park like the real thing | **Seasons and weather**: day and night, snow, rain and storms |
+| ![Rooms by walls and paint](site/assets/shots/rooms-paint.jpg) | ![Racks offline with a fix button](site/assets/shots/outage.jpg) |
+| **Rooms** by walls and paint | **Racks offline?** The fix is one click away |
+
+More in the **[player guide](https://rhisijmuiden.github.io/datacenter-architect/)** ([Nederlands](https://rhisijmuiden.github.io/datacenter-architect/nl/)): your first datacenter step by step, every room, power and redundancy, cooling, network, tips and troubleshooting.
 
 Design material:
 
@@ -42,7 +79,7 @@ godot --path game                            # run the game
 godot --headless --path game -- --run-tests  # run the tests (exit code 0 = pass)
 ```
 
-Controls: right-drag rotates, mouse wheel zooms, WASD or middle-drag pans, Q/E turn 90°, R rotates the object you are placing, T shows or hides roofs, Page Up/Down change floor, Space pauses, 1/2/3 set the speed, F5 saves, Esc opens the menu.
+Controls: right-drag rotates, mouse wheel zooms, WASD or middle-drag pans, Q/E turn 90°, R rotates the object you are placing, T shows or hides roofs, Page Up/Down change floor, P/H/N show the power, cooling and network overlays, B opens plan mode, F walks around in first person (E holds your badge to a reader), F9 opens photo mode, F1–F8 open the management screens, Space pauses, 1/2/3/4 set the speed, Ctrl+Z/Ctrl+Y undo and redo, Ctrl+S saves, Esc opens the menu. The full list is in the [player guide](https://rhisijmuiden.github.io/datacenter-architect/game/#controls).
 
 ## Releasing
 
