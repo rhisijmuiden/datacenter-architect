@@ -127,7 +127,7 @@ public partial class Hud : Control
         ("cat_interior", new[]
         {
             O(ObjKind.Desk), O(ObjKind.Chair), O(ObjKind.Cabinet), O(ObjKind.Plant), O(ObjKind.MeetingTable),
-            O(ObjKind.Sofa), O(ObjKind.Coffee), O(ObjKind.Vending), O(ObjKind.Microwave), O(ObjKind.Terminal), O(ObjKind.LabBench), O(ObjKind.SocDesk),
+            O(ObjKind.Sofa), O(ObjKind.Armchair), O(ObjKind.Printer), O(ObjKind.Whiteboard), O(ObjKind.Lockers), O(ObjKind.Coffee), O(ObjKind.Vending), O(ObjKind.Microwave), O(ObjKind.Terminal), O(ObjKind.LabBench), O(ObjKind.SocDesk),
             O(ObjKind.ReceptionDesk), O(ObjKind.LogoWall), O(ObjKind.CheckInKiosk), O(ObjKind.SpeedGate), O(ObjKind.GuardPodium),
             O(ObjKind.PalletRack), O(ObjKind.Workbench), O(ObjKind.PalletJack), O(ObjKind.Shredder),
         }),

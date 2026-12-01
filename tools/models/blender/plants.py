@@ -52,6 +52,46 @@ def branchy_trunk(height, r0, rnd, mat, branches=4, branch_h=0.55, spread=1.6, l
     return join(parts, 'trunk')
 
 
+def winter_twigs(seed, base_z, centre, radii, r0, mat, limbs=8):
+    """
+    The branch structure inside a deciduous crown: limbs from the top of the trunk out to the crown edge, side branches
+    off each limb and thin twigs at their ends, all inside the crown shape. In summer the leaves hide them; in winter the
+    game thins the foliage away (wx_bare) and these bare branches are what is left. Uses its own random stream, so the
+    crown and leaf cards stay the same as before.
+    """
+    rnd = random.Random(seed * 7919 + 13)
+    rx, ry, rz = radii
+    def inside(p, k=0.96):
+        d = p - centre
+        q = (d.x / rx) ** 2 + (d.y / ry) ** 2 + (d.z / rz) ** 2
+        return p if q <= k * k else centre + d / math.sqrt(q) * k
+    parts = []
+    for i in range(limbs):
+        ang = 2 * math.pi * i / limbs + rnd.uniform(-0.35, 0.35)
+        out = Vector((math.cos(ang), math.sin(ang), 0))
+        z0 = base_z + rnd.uniform(-0.2, 0.6)
+        start = Vector((0, 0, z0))
+        tip = inside(centre + out * rx * rnd.uniform(0.75, 0.95) + Vector((0, 0, rz * rnd.uniform(-0.1, 0.75))))
+        mid = start.lerp(tip, 0.5) + Vector((0, 0, rnd.uniform(0.1, 0.4))) + out * rnd.uniform(0, 0.25)
+        pts = [start, start.lerp(mid, 0.5), mid, mid.lerp(tip, 0.5), tip]
+        parts.append(tube(pts, [r0 * 0.38, r0 * 0.3, r0 * 0.22, r0 * 0.13, r0 * 0.05], 5, mat, 'limb'))
+        for j in range(4):
+            t = rnd.uniform(0.3, 0.85)
+            a = pts[1].lerp(pts[3], t) if t < 0.7 else pts[3].lerp(tip, (t - 0.7) / 0.3)
+            side = out.cross(Vector((0, 0, 1))) * rnd.choice((-1, 1))
+            d = (out * rnd.uniform(0.3, 0.8) + side * rnd.uniform(0.5, 1.0) + Vector((0, 0, rnd.uniform(0.3, 0.9)))).normalized()
+            ln = min(rx, rz) * rnd.uniform(0.35, 0.6)
+            b = inside(a + d * ln)
+            bm = a.lerp(b, 0.5) + Vector((0, 0, ln * 0.08))
+            parts.append(tube([a, bm, b], [r0 * 0.1, r0 * 0.065, r0 * 0.025], 4, mat, 'branch'))
+            for k in range(3):
+                c = a.lerp(b, rnd.uniform(0.45, 1.0))
+                e = (d + Vector((rnd.uniform(-0.8, 0.8), rnd.uniform(-0.8, 0.8), rnd.uniform(0.1, 0.8)))).normalized()
+                tw = inside(c + e * ln * rnd.uniform(0.3, 0.5), 1.0)
+                parts.append(tube([c, c.lerp(tw, 0.5), tw], [r0 * 0.035, r0 * 0.02, r0 * 0.008], 3, mat, 'twig'))
+    return join(parts, 'twigs')
+
+
 def crown(blobs, voxel, disp, freq, seed, target, mat, name='crown'):
     objs = []
     for c, r in blobs:
@@ -222,7 +262,12 @@ def broadleaf(name, seed, height, trunk_h, crown_r, crown_h, r0, leaves=LEAVES, 
     if hd:
         kind = kind or ('broad' if leaves == LEAVES else 'small')
         k = hd_crown(c, centre, (crown_r, crown_r, crown_h * 0.5), kind, leaves, rnd, cards, card, trunk_h, trunk_h + crown_h, crown_r)
-        save(name + '_hd', [t, c, k])
+        tw = winter_twigs(seed, trunk_h + crown_h * 0.2, centre, (crown_r, crown_r, crown_h * 0.5), r0, M(bark), 6 if height < 6 else 8)
+        if birch:
+            shade_flat(tw, lambda co, n: (0.45, 0.42, 0.4))
+        else:
+            shade_flat(tw, lambda co, n: (0.9, 0.9, 0.9))
+        save(name + '_hd', [t, tw, c, k])
         return
     save(name, [t, c])
 

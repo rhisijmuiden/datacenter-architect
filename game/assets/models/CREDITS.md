@@ -48,6 +48,7 @@ python3 tools/models/blender/environment.py game/assets/models/made # grid stati
 python3 tools/textures/foliage_atlas.py                         # leaf atlas for the HD trees (run before plants.py)
 python3 tools/models/blender/cabling.py game/assets/models/made  # hall cabling: trays, ladders, busbars, hangers (near + far)
 python3 tools/models/blender/control.py game/assets/models/made  # NOC wall, security wall, SOC desk (screens drawn by World/Screens.cs)
+python3 tools/models/blender/office.py game/assets/models/made   # printer, mobile whiteboard, armchair, locker bank
 python3 tools/models/blender/cooling.py game/assets/models/made  # CRAH, chiller, dry cooler, cooling tower, chilled-water pipe pieces, cold-corridor roof/doors
 python3 tools/models/blender/power.py game/assets/models/made    # transformer, switchgear, UPS, batteries (+ _far), power ladders, busduct, mats, wall furniture
 python3 tools/models/blender/construction.py game/assets/models/made # building site (scaffold, fence, cabins, stores, tower crane) and loading dock (leveller, seals, forklift, crates)

@@ -88,7 +88,7 @@ public partial class Simulation
         if (a.Desk == 0) return a.AtPost && a.Phase == 2 && here?.Kind == ObjKind.Chair ? Activity.Desk : Activity.None;
         if (a.Phase == 2) return here?.Kind == ObjKind.Chair ? Activity.Desk : Activity.None;
         if (a.Phase != 4) return Activity.None;
-        if (here?.Kind == ObjKind.Chair) return Activity.Seat;
+        if (here != null && Catalog.IsSeat(here.Kind)) return Activity.Seat;
         if (CoffeeSpots().Any(c => c.x == x && c.z == z && c.f == a.Floor)) return Activity.Coffee;
         return Activity.Chat;
     }

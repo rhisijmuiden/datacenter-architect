@@ -1792,7 +1792,7 @@ public partial class Main : Node3D
         {
             RoomType.Office or RoomType.Executive => Loc.T("zone_cap_desks", N(ObjKind.Desk)),
             RoomType.Meeting or RoomType.Canteen => Loc.T("zone_cap_seats", N(ObjKind.Chair)),
-            RoomType.Lounge => Loc.T("zone_cap_seats", N(ObjKind.Sofa) * 2 + N(ObjKind.Chair)),
+            RoomType.Lounge => Loc.T("zone_cap_seats", N(ObjKind.Sofa) * 2 + N(ObjKind.Chair, ObjKind.Armchair)),
             RoomType.Noc or RoomType.Security => Loc.T("zone_cap_consoles", N(ObjKind.Desk)),
             RoomType.Soc => Loc.T("zone_cap_consoles", N(ObjKind.SocDesk)),
             RoomType.Lab => Loc.T("zone_cap_benches", N(ObjKind.LabBench)),
@@ -1942,6 +1942,8 @@ public partial class Main : Node3D
             _speed = 0;
             _cam.SetView(0.25f, 1.05f, 44, new Vector3(26, 0, 18));
             if (args.Contains("--close")) _cam.SetView(0.5f, 0.8f, 16, new Vector3(11, 0, 12));
+            // --glass: low along the corridor, at the glass fronts of the team office, directors' room and meeting room
+            if (args.Contains("--glass")) _cam.SetView(0.35f, 0.42f, 13, new Vector3(22, 0.8f, 15));
             if (args.Contains("--inspect")) Inspect(new Vector2I(10, 10));
         }
         else if (args.Contains("--lobby-demo"))
@@ -2559,7 +2561,7 @@ public partial class Main : Node3D
         // --energy-demo: solar fields, wind turbines and batteries, 45 measured days and the green label (screenshots)
         if (args.Contains("--energy-demo") && _state != null) EnergyDemo(_state);
         if (args.Contains("--env-demo")) EnvDemo(args.Contains("--close"));
-        if (args.Contains("--outdoor-demo")) OutdoorDemo(args.Contains("--close") ? 1 : args.Contains("--gate") ? 2 : args.Contains("--seats") ? 3 : 0);
+        if (args.Contains("--outdoor-demo")) OutdoorDemo(args.Contains("--close") ? 1 : args.Contains("--gate") ? 2 : args.Contains("--seats") ? 3 : args.Contains("--yard") ? 4 : 0);
         if (args.Contains("--nettree-demo") && _state != null)
         {
             // network tree: without the spine the demo hall runs on two Edge 48s, not every rack gets a B port
@@ -2751,6 +2753,7 @@ public partial class Main : Node3D
             case 1: _cam.SetView(0.6f, 0.3f, 15, new Vector3(px + 7, 1, pz + 4)); break;
             case 2: _cam.SetView(0.9f, 0.28f, 13, new Vector3(px - 4, 1, pz + 7)); break;
             case 3: _cam.SetView(0.1f, 0.22f, 9, new Vector3(px + 6, 0.6f, pz + 1)); break;
+            case 4: _cam.SetView(0.75f, 0.26f, 8, new Vector3(px + 17.5f, 0.9f, pz + 11)); break;
             default: _cam.SetView(0.5f, 0.45f, 34, new Vector3(px + 8, 0, pz + 7)); break;
         }
     }

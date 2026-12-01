@@ -171,7 +171,7 @@ public partial class Simulation
         if (_seats.TryGetValue(t, out var list)) return list;
         list = new();
         foreach (var r in S.Rooms.Where(r => r.Type == t && RoomReady(r)))
-            foreach (var c in S.Objects.Where(o => o.Kind == ObjKind.Chair && o.Floor == r.Floor && r.Contains(o.X, o.Z) && Nav.Walkable(o.X, o.Z, o.Floor)))
+            foreach (var c in S.Objects.Where(o => Catalog.IsSeat(o.Kind) && o.Floor == r.Floor && r.Contains(o.X, o.Z) && Nav.Walkable(o.X, o.Z, o.Floor)))
             {
                 var heading = 0.0;
                 foreach (var (dx, dz) in new[] { (0, 1), (0, -1), (1, 0), (-1, 0) })

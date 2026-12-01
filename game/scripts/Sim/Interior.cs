@@ -51,7 +51,7 @@ public partial class GameState
 
     static readonly ObjKind[] Furniture = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable, ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa,
         ObjKind.ReceptionDesk, ObjKind.LogoWall, ObjKind.SpeedGate, ObjKind.CheckInKiosk, ObjKind.GuardPodium,
-        ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge, ObjKind.SocDesk, ObjKind.LabBench };
+        ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge, ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers };
 
     public int FurnitureIn(Room r) => Objects.Count(o => Furniture.Contains(o.Kind) && o.Floor == r.Floor && r.Contains(o.X, o.Z));
 

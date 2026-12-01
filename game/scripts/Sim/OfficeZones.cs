@@ -175,6 +175,35 @@ public partial class GameState
         public int Rot(int localRot) => ((localRot + SideRot[Side]) % 4 + 4) % 4;
     }
 
+    /// <summary>
+    /// Zones with a glass front (sketch "Kantoorzones"): team offices, the shared directors' room, meeting rooms, the NOC
+    /// and the lab show their door side as a glass partition (aluminium frame, frosted band). The CEO office, the
+    /// helpdesk, canteen, lounge, SOC and security room keep solid walls.
+    /// </summary>
+    public bool HasGlassFront(Room r) => r != null && r.Walled && r.Stage == Stage.Done && r.Type switch
+    {
+        RoomType.Office => StyleOf(r) != InteriorStyle.Tech,
+        RoomType.Executive => ExecRooms.FirstOrDefault() is { } ceo && ceo != r,
+        RoomType.Meeting or RoomType.Noc or RoomType.Lab => true,
+        _ => false,
+    };
+
+    /// <summary>The wall edges of a zone's glass front (the whole side with its main door), or none.</summary>
+    public IEnumerable<(int x, int z, int dir)> GlassFront(Room r)
+    {
+        if (!HasGlassFront(r) || !DoorsOf(r).Any(d => d.Type != DoorType.Fire)) yield break;
+        var side = MainSide(r);
+        var len = SideLength(r, side);
+        for (var p = 0; p < len; p++)
+            yield return side switch
+            {
+                0 => (r.X + p, r.Z + r.D, 1),
+                1 => (r.X + p, r.Z, 1),
+                2 => (r.X + r.W, r.Z + p, 0),
+                _ => (r.X, r.Z + p, 0),
+            };
+    }
+
     /// <summary>The side of the room that holds its main (non-fire) door; +z when it has none yet.</summary>
     int MainSide(Room r)
     {
@@ -233,7 +262,7 @@ public partial class GameState
                     return false;
                 }
                 added.Add(o);
-                if (k == ObjKind.Chair) newSeats.Add(world[0]);
+                if (Catalog.IsSeat(k)) newSeats.Add(world[0]);
             }
             if (!Reachable(r, cells, doorCells.Concat(seats).Concat(newSeats)))
             {
@@ -250,6 +279,8 @@ public partial class GameState
             Touch();
         }
         bool Put(ObjKind k, int x, int z, int rot = 0) => Group((k, x, z, rot));
+        // the first spot that takes the piece (small extras like a printer or a whiteboard fit wherever there is room)
+        bool Any(ObjKind k, params (int x, int z, int rot)[] spots) => spots.Any(p => Put(k, p.x, p.z, p.rot));
         // a desk with its chair: the chair on the desk's front side (rot 0 = chair behind it, toward the door)
         bool Seat(ObjKind desk, int x, int z, int rot) => rot == 0
             ? Group((desk, x, z, 0), (ObjKind.Chair, x, z + 1, 2))
@@ -278,6 +309,7 @@ public partial class GameState
                 // helpdesk / support floor: rows of desks shoulder to shoulder, everyone facing the back wall
                 Rows(ObjKind.Desk, 0, 1);
                 Put(ObjKind.Cabinet, W - 1, D - 2);
+                Any(ObjKind.Printer, (0, D - 2, 3), (W - 1, D - 3, 1), (0, D - 3, 3));
                 Plants();
                 break;
             case RoomType.Office:
@@ -299,6 +331,9 @@ public partial class GameState
                 if (placed == 0)
                     for (var dx = 0; dx + 2 <= W; dx += 2) Seat(ObjKind.Desk, dx, 0, 0);
                 Put(ObjKind.Cabinet, W - 1, 0); Put(ObjKind.Cabinet, 0, 0);
+                // a printer and a whiteboard for the teams, wherever the islands leave room
+                Any(ObjKind.Printer, (W - 2, 0, 0), (1, 0, 0), (W - 1, D - 2, 1), (0, D - 2, 3));
+                if (W >= 6) Any(ObjKind.Whiteboard, (W / 2 - 1, 0, 0), (0, D / 2 - 1, 3), (W - 1, D / 2 - 1, 1));
                 Plants();
                 break;
             }
@@ -313,6 +348,7 @@ public partial class GameState
                         }
                 if (W >= 11 && D >= 8) Table(W - 4, D - 4);
                 Put(ObjKind.Coffee, W - 1, D - 2); Put(ObjKind.Cabinet, 0, D - 2);
+                Any(ObjKind.Printer, (W - 1, D - 3, 1), (0, D - 3, 3));
                 Plants();
                 break;
             case RoomType.Executive:
@@ -321,7 +357,7 @@ public partial class GameState
                 var cx = W / 2;
                 if (Put(ObjKind.Desk, cx - 1, 1, 2)) { Put(ObjKind.Chair, cx - 1, 0, 0); Put(ObjKind.Chair, cx - 1, 2, 2); Put(ObjKind.Chair, cx, 2, 2); }
                 Put(ObjKind.Cabinet, 0, 0);
-                if (W >= 5 && D >= 5) Put(ObjKind.Sofa, 0, D - 1, 2);
+                if (W >= 5 && D >= 5 && Put(ObjKind.Sofa, 0, D - 1, 2)) Any(ObjKind.Armchair, (2, D - 1, 2), (0, D - 2, 3));
                 if (W >= 8 && D >= 7) Table(W - 4, D - 4);
                 Plants();
                 break;
@@ -338,6 +374,8 @@ public partial class GameState
                     if (any) { Put(ObjKind.Chair, tx - 1, tz, 3); Put(ObjKind.Chair, tx + 3 * n, tz, 1); }
                 }
                 Put(ObjKind.Cabinet, 0, 0);
+                // a whiteboard on a free stretch of wall: the back, a side, else beside the door
+                Any(ObjKind.Whiteboard, (W / 2 - 1, 0, 0), (0, D / 2 - 1, 3), (W - 1, D / 2 - 1, 1), (W - 3, D - 1, 2), (1, D - 1, 2));
                 Plants();
                 break;
             }
@@ -354,7 +392,7 @@ public partial class GameState
                 for (var gz = 1; gz + 3 <= D - 2; gz += 4)
                     for (var gx = 1; gx + 4 <= W; gx += 5)
                         if (Group((ObjKind.Sofa, gx + 1, gz, 0), (ObjKind.Sofa, gx + 1, gz + 2, 2)))
-                        { Put(ObjKind.Chair, gx, gz + 1, 3); Put(ObjKind.Chair, gx + 3, gz + 1, 1); }
+                        { Put(ObjKind.Armchair, gx, gz + 1, 3); Put(ObjKind.Armchair, gx + 3, gz + 1, 1); }
                 Plants();
                 break;
             case RoomType.Noc:
@@ -372,6 +410,7 @@ public partial class GameState
                 if (W >= 12 && D >= 9) Table(W - 4, 1);
                 Rows(ObjKind.SocDesk, 1, 1);
                 Put(ObjKind.Cabinet, 0, D - 2);
+                if (W >= 12 && D >= 9) Any(ObjKind.Whiteboard, (W - 4, 4, 0), (W - 1, 4, 1));
                 Plants();
                 break;
             case RoomType.Security:
@@ -382,16 +421,18 @@ public partial class GameState
                 var k = Math.Clamp((W - 1) / 2, 1, 3);
                 for (var i = 0; i < k; i++) Seat(ObjKind.Desk, (W - 2 * k) / 2 + 2 * i, 1, 0);
                 if (W >= 9 && D >= 7) Put(ObjKind.GlassLodge, W - 3, D - 4);
-                for (var z = 3; z <= D - 2; z++) Put(ObjKind.Cabinet, 0, z);
+                // a row of staff lockers along the side wall (uniforms, radios, keys)
+                for (var z = 3; z <= D - 2; z++) Put(ObjKind.Lockers, 0, z, 3);
                 Plants();
                 break;
             }
             case RoomType.Lab:
                 // islands of two lab benches back to back, a stool on each side; cabinets along the back wall
-                Put(ObjKind.Cabinet, 0, 0); Put(ObjKind.Cabinet, 1, 0);
+                Put(ObjKind.Cabinet, 0, 0); Put(ObjKind.Cabinet, 1, 0); Put(ObjKind.Lockers, W - 1, 0);
                 for (var z = 2; z + 2 <= D - 2; z += 5)
                     for (var x = 1; x + 2 <= W - 1; x += 3)
                         Group((ObjKind.Chair, x, z - 1, 0), (ObjKind.LabBench, x, z, 2), (ObjKind.LabBench, x, z + 1, 0), (ObjKind.Chair, x, z + 2, 2));
+                if (W >= 6) Any(ObjKind.Whiteboard, (W - 4, 0, 0), (0, D / 2 - 1, 3), (W - 1, D / 2 - 1, 1));
                 Plants();
                 break;
         }
@@ -402,7 +443,7 @@ public partial class GameState
     /// <summary>Pieces the interior designer places and takes away again when a zone is laid out anew.</summary>
     public static readonly ObjKind[] ZoneKinds = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable,
         ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa, ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge,
-        ObjKind.SocDesk, ObjKind.LabBench };
+        ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers };
 
     /// <summary>
     /// Lay a zone out again: its loose furniture goes (half its price back) and the designer furnishes it for its current
