@@ -86,6 +86,15 @@ public partial class GameState
                 Put(ObjKind.Cabinet, x1, z0, 2);
                 Corners(ObjKind.Plant);
                 break;
+            case RoomType.Executive when ExecRooms.Any(x => x != r) && r.W >= 5 && r.D >= 5:
+                // the CEO already has an office: this becomes a shared directors' room, one desk per board member
+                for (var z = z0 + 1; z + 1 <= z1 - 1; z += 3)
+                    for (var x = x0 + 1; x + 1 <= x1 - 1; x += 3)
+                        if (Put(ObjKind.Desk, x, z, 0)) Put(ObjKind.Chair, x, z + 1, 2);
+                Put(ObjKind.Cabinet, x1, z0, 2);
+                Put(ObjKind.Coffee, x0, z0, 0);
+                Corners(ObjKind.Plant);
+                break;
             case RoomType.Executive:
                 // the director behind a desk facing the door side, two visitor chairs, a cabinet, plants and a sofa in bigger rooms
                 if (Put(ObjKind.Desk, cx - 1, z0 + 1, 2)) { Put(ObjKind.Chair, cx - 1, z0, 0); Put(ObjKind.Chair, cx - 1, z0 + 2, 2); Put(ObjKind.Chair, cx, z0 + 2, 2); }
@@ -132,12 +141,13 @@ public partial class GameState
         get
         {
             int Done(RoomType t) => Rooms.Count(r => r.Type == t && r.Stage == Stage.Done);
-            var people = Staff.Count + Execs.Count + SalesReps;
+            var people = Staff.Count + Execs.Count + SalesReps + TeamCount;
             return new()
             {
                 ("room_reception", Done(RoomType.Reception), 1),
                 ("need_workplaces", Workplaces, Math.Max(1, DeskNeed)),
-                ("need_director_offices", Offices, Execs.Count + 1),
+                // only the board needs a director's office (Org.Board); other managers work at an office desk
+                ("need_director_offices", Offices, Math.Max(1, BoardCount)),
                 ("room_meeting", Done(RoomType.Meeting), people >= 6 ? 1 : 0),
                 ("room_canteen", Done(RoomType.Canteen), people >= 10 ? 1 : 0),
                 ("room_lounge", Done(RoomType.Lounge), people >= 25 ? 1 : 0),

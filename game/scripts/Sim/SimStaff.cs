@@ -28,7 +28,10 @@ public partial class Simulation
             if (o.RepairBy > 0 && S.Staff.FirstOrDefault(e => e.Id == o.RepairBy) is { } e) want[e.Id] = (e.Role, o.Id);
             else if (o.RepairBy == -1 && S.Hours - o.ContractorHour >= Staffing.ContractorDelay - 0.5) want[-o.Id] = (Staffing.RepairRole(o.Kind) ?? StaffRole.Electrical, o.Id);
         }
-        foreach (var e in S.Staff.Where(e => S.OnDuty(e) && e.Busy == 0).OrderBy(e => e.Id))
+        // desk staff (support, helpdesk) with a desk of their own are handled by the office life
+        var people = OfficePeople();
+        var deskOf = people.ToDictionary(p => p.emp, p => p.desk);
+        foreach (var e in S.Staff.Where(e => OnSite(e) && e.Busy == 0 && !deskOf.ContainsKey(e.Id)).OrderBy(e => e.Id))
         {
             if (want.Count >= MaxStaffAgents) break;
             if (Area(e.Role).Count > 0) want[e.Id] = (e.Role, 0);
@@ -37,6 +40,9 @@ public partial class Simulation
         foreach (var a in present)
         {
             if (Leaving(a)) continue;
+            // back from a repair: a support engineer walks back to the desk
+            if (!want.ContainsKey(a.EmpId) && deskOf.TryGetValue(a.EmpId, out var own) && AtWork(a.EmpId) && !Arriving(a))
+            { a.Desk = own; a.Target = 0; a.Phase = 0; a.Timer = 0; a.Working = false; continue; }
             // off duty: finish up and go home a little later, not all at the same moment
             if (!want.TryGetValue(a.EmpId, out var w)) { a.Phase = 7; a.Timer = _rng.NextDouble() * 0.6; a.Working = false; continue; }
             if (w.target != a.Target && !Arriving(a)) { a.Target = w.target; a.Phase = 0; a.Working = false; }
@@ -60,8 +66,25 @@ public partial class Simulation
             Agents.Add(ag);
             started++;
         }
-        SyncOffice();
+        SyncOffice(people);
         _settled = true;
+    }
+
+    /// <summary>
+    /// Whether someone is on site now. Round-the-clock roles follow their shift; day staff (cleaners, reception, logistics,
+    /// the lab and so on) work office hours on weekdays, each with their own arrival and leaving time, so the site does not
+    /// empty at three in the afternoon. Only the figures: repairs and the work itself run on the shifts in GameState.
+    /// </summary>
+    public bool OnSite(Employee e)
+    {
+        if (e.TrainingDaysLeft > 0) return false;
+        if (e.Def.AllDay) return S.OnDuty(e);
+        var d = S.Date;
+        if (d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) return false;
+        var h = d.Hour + d.Minute / 60.0;
+        var arrive = 6.75 + Mix(e.Id, 0x51ed) % 100 / 100.0 * 1.0;
+        var leave = 16.0 + Mix(e.Id, 0x2c1b) % 100 / 100.0 * 1.5;
+        return h >= arrive && h < leave;
     }
 
     (int x, int z) StaffEntry() => StaffEntryCar();
