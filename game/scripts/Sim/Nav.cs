@@ -88,63 +88,121 @@ public class Nav
                         if (!_s.InPlot(x + dx * r, z + dz * r) ? false : !_truck[(z + dz * r) * _n + x + dx * r]) { edge = r; break; }
                 _truckCost[i] = 1f + (3 - edge) * 0.35f;
             }
+        // painted parking bays: drive along the aisles, not across the bays
+        _bay = new bool[_n * _n];
+        foreach (var bay in ParkingLayout.SiteBays(_s))
+        {
+            double ux = Math.Sin(bay.Yaw), uz = Math.Cos(bay.Yaw);
+            var reach = (int)Math.Ceiling(Math.Max(bay.Depth, bay.Width));
+            for (var z = (int)bay.Z - reach; z <= (int)bay.Z + reach; z++)
+                for (var x = (int)bay.X - reach; x <= (int)bay.X + reach; x++)
+                {
+                    if (!_s.InPlot(x, z) || !_truck[z * _n + x]) continue;
+                    double rx = x + 0.5 - bay.X, rz = z + 0.5 - bay.Z;
+                    if (Math.Abs(rx * ux + rz * uz) < bay.Depth / 2 - 0.4 && Math.Abs(rx * uz - rz * ux) <= bay.Width / 2) { _truckCost[z * _n + x] = 5f; _bay[z * _n + x] = true; }
+                }
+        }
     }
 
     float[] _truckCost;
+    bool[] _bay;
+
+    /// <summary>Inside a painted parking bay (not the aisle).</summary>
+    public bool InBay(double x, double z)
+    {
+        Rebuild();
+        int cx = (int)Math.Floor(x), cz = (int)Math.Floor(z);
+        return _s.InPlot(cx, cz) && _bay[cz * _n + cx];
+    }
 
     /// <summary>Roads at least this wide (in metres) get a centre line, and traffic keeps to the right lane.</summary>
     public const int TwoLaneWidth = 6;
 
+    /// <summary>Half the width of a truck or car, used to keep its body on the paving when picking a lane.</summary>
+    public const double HalfWidth = 1.1;
+
     /// <summary>
-    /// Moves the waypoints of a truck route into its lane: on a road of <see cref="TwoLaneWidth"/> m or more the
-    /// middle of the right-hand half (traffic keeps right, as in the Netherlands), on a narrower strip the middle of
-    /// it, so it no longer scrapes along a fence or kerb. Measures across the direction of travel on the same
-    /// surface, up to 8 m each way.
+    /// Turns a route of cells into the line a vehicle drives: on a road of <see cref="TwoLaneWidth"/> m or more the middle
+    /// of the right-hand half (traffic keeps right, as in the Netherlands), on a narrower strip the middle of it, so it no
+    /// longer scrapes along a fence or kerb. The route is cut into straight runs; each run gets one lane line, measured
+    /// across the direction of travel on the same surface (up to 8 m each way) at every cell of the run and kept within
+    /// the narrowest spot, so a side road or a junction half way never pulls the line off the paving. The result holds the
+    /// start, the corners where two lane lines meet, and the end. Short zigzag steps (a diagonal across a yard) are pulled
+    /// straight where the vehicle fits.
     /// </summary>
     public List<(double x, double z)> CenterLane(IReadOnlyList<Pt> path)
     {
         Rebuild();
         var res = new List<(double x, double z)>();
-        for (var i = 0; i < path.Count; i++)
+        if (path.Count == 0) return res;
+        if (path.Count == 1) { res.Add((path[0].X + 0.5, path[0].Z + 0.5)); return res; }
+        // straight runs: [from, to] inclusive, a corner cell belongs to both runs
+        var runs = new List<(int from, int to, int dx, int dz)>();
+        var start = 0;
+        for (var i = 1; i < path.Count; i++)
         {
-            var p = path[i];
-            var a = i > 0 ? path[i - 1] : p; var b = i < path.Count - 1 ? path[i + 1] : p;
-            int dx = Math.Sign(b.X - a.X), dz = Math.Sign(b.Z - a.Z);
-            double ox = 0, oz = 0;
-            // straight on (not at a corner): measure the width across
-            if ((dx == 0) != (dz == 0))
+            int dx = Math.Sign(path[i].X - path[i - 1].X), dz = Math.Sign(path[i].Z - path[i - 1].Z);
+            var next = i + 1 < path.Count ? (Math.Sign(path[i + 1].X - path[i].X), Math.Sign(path[i + 1].Z - path[i].Z)) : (dx, dz);
+            if (next != (dx, dz) || i == path.Count - 1) { runs.Add((start, i, dx, dz)); start = i; }
+        }
+        var offsets = new double[runs.Count];
+        for (var k = 0; k < runs.Count; k++)
+        {
+            var (from, to, dx, dz) = runs[k];
+            // the driver's right-hand side in world space (y up): (-dz, dx)
+            int rx = -dz, rz = dx;
+            var wants = new List<double>();
+            double lo = double.MinValue, hi = double.MaxValue;
+            for (var i = from; i <= to; i++)
             {
-                // the driver's right-hand side in world space (y up): (-dz, dx)
-                int rx = -dz, rz = dx;
+                var p = path[i];
+                if (!_s.InPlot(p.X, p.Z)) continue;
                 var surf = _s.SurfaceAt(p.X, p.Z);
-                bool Same(int x, int z) => _s.InPlot(x, z) && _truck[z * _n + x] && _s.SurfaceAt(x, z) == surf;
+                // the road ends at a kerb, a fence, other paving or a row of parking bays
+                bool Same(int x, int z) => _s.InPlot(x, z) && _truck[z * _n + x] && !_bay[z * _n + x] && _s.SurfaceAt(x, z) == surf;
                 int left = 0, right = 0;
                 while (left < 8 && Same(p.X - rx * (left + 1), p.Z - rz * (left + 1))) left++;
                 while (right < 8 && Same(p.X + rx * (right + 1), p.Z + rz * (right + 1))) right++;
                 var width = left + right + 1;
                 var shift = (right - left) / 2.0;
                 if (width >= TwoLaneWidth) shift += width / 4.0;
-                ox = rx * shift; oz = rz * shift;
+                // corner cells look down the crossing road; they only count when the run has nothing else
+                var corner = (i == from && k > 0) || (i == to && k < runs.Count - 1);
+                if (!corner || to - from <= 1) wants.Add(shift);
+                lo = Math.Max(lo, -(left + 0.5 - HalfWidth));
+                hi = Math.Min(hi, right + 0.5 - HalfWidth);
             }
-            res.Add((p.X + 0.5 + ox, p.Z + 0.5 + oz));
+            // a run of a single step (into a cell beside the road, a turn into a bay) has no road of its own to measure
+            if (wants.Count == 0 || to - from <= 1) { offsets[k] = 0; continue; }
+            wants.Sort();
+            var want = wants[wants.Count / 2];
+            offsets[k] = lo > hi ? (lo + hi) / 2 : Math.Clamp(want, lo, hi);
         }
-        // corners: take the lane offset of the straight parts on both sides, so the truck turns in its lane
-        for (var i = 1; i < res.Count - 1; i++)
+        (double x, double z) On(int k, int i) => (path[i].X + 0.5 - runs[k].dz * offsets[k], path[i].Z + 0.5 + runs[k].dx * offsets[k]);
+        // a single sideways step between two runs going the same way is a lane change, not a road of its own
+        bool Step(int k) => k > 0 && k + 1 < runs.Count && runs[k].to - runs[k].from == 1
+            && runs[k - 1].dx == runs[k + 1].dx && runs[k - 1].dz == runs[k + 1].dz;
+        res.Add(On(0, 0));
+        for (var k = 0; k + 1 < runs.Count; k++)
         {
-            var p = path[i];
-            var a = path[i - 1]; var b = path[i + 1];
-            if ((Math.Sign(b.X - a.X) == 0) == (Math.Sign(b.Z - a.Z) == 0))
+            if (Step(k + 1))
             {
-                // the corner sits on the line of the incoming lane and on the line of the outgoing lane
-                var inc = res[i - 1]; var outg = res[i + 1];
-                var horizontalIn = a.Z == p.Z;
-                res[i] = horizontalIn ? (outg.x, inc.z) : (inc.x, outg.z);
+                // from the end of this lane straight over to the start of the lane after the step
+                res.Add(On(k, runs[k].to)); res.Add(On(k + 2, runs[k + 2].from));
+                k++;
+                continue;
             }
+            // the corner sits on the line of this run's lane and on the line of the next one
+            var inc = On(k, runs[k].to); var outg = On(k + 1, runs[k + 1].from);
+            var horizontalIn = runs[k].dz == 0;
+            res.Add(horizontalIn ? (outg.x, inc.z) : (inc.x, outg.z));
         }
-        // drop points on a straight line, so small jitter does not show as wobbling
+        res.Add(On(runs.Count - 1, path.Count - 1));
+        // drop points that do not bend the line (two runs with the same lane, a zero-length step)
         var simple = new List<(double x, double z)>();
         foreach (var q in res)
         {
+            if (simple.Count >= 1 && Math.Abs(simple[^1].x - q.x) + Math.Abs(simple[^1].z - q.z) < 1e-6) continue;
             if (simple.Count >= 2)
             {
                 var (ax, az) = simple[^2]; var (bx, bz) = simple[^1];
@@ -153,7 +211,233 @@ public class Nav
             }
             simple.Add(q);
         }
+        // a small sideways step (the route moves over a cell, or the lane line of the next run lies a bit aside):
+        // change lanes gently over a few metres instead of a square jog
+        for (var i = 1; i + 2 < simple.Count; i++)
+        {
+            var a = simple[i - 1]; var b = simple[i]; var c = simple[i + 1]; var d = simple[i + 2];
+            var mid = Dist(b, c);
+            if (mid > 1.6 || Dist(a, b) < 3 || Dist(c, d) < 3) continue;
+            double ux = (b.x - a.x) / Dist(a, b), uz = (b.z - a.z) / Dist(a, b), vx = (d.x - c.x) / Dist(c, d), vz = (d.z - c.z) / Dist(c, d);
+            // only a step between two legs that run the same way
+            if (ux * vx + uz * vz < 0.95) continue;
+            var run = Math.Min(4.0, Math.Min(Dist(a, b), Dist(c, d)) - 0.5);
+            (double x, double z) b2 = (b.x - ux * run / 2, b.z - uz * run / 2), c2 = (c.x + vx * run / 2, c.z + vz * run / 2);
+            if (!SegmentClear(b2.x, b2.z, c2.x, c2.z, HalfWidth * 0.8)) continue;
+            simple[i] = b2; simple[i + 1] = c2;
+        }
+        // a loop (the route runs past a turn and comes back round to it): cut it off where the line crosses itself
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            for (var i = 0; i + 3 < simple.Count && !changed; i++)
+                for (var j = i + 2; j <= i + 5 && j + 1 < simple.Count && !changed; j++)
+                {
+                    if (Cross(simple[i], simple[i + 1], simple[j], simple[j + 1]) is not { } p) continue;
+                    if (!SegmentClear(simple[i].x, simple[i].z, p.x, p.z, HalfWidth * 0.8) || !SegmentClear(p.x, p.z, simple[j + 1].x, simple[j + 1].z, HalfWidth * 0.8)) continue;
+                    simple.RemoveRange(i + 1, j - i);
+                    simple.Insert(i + 1, p);
+                    changed = true;
+                }
+        }
+        // zigzags: a corner between two short legs goes when the straight line past it is clear
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            for (var i = 1; i + 1 < simple.Count; i++)
+            {
+                var a = simple[i - 1]; var b = simple[i]; var c = simple[i + 1];
+                if (Dist(a, b) > 2.6 || Dist(b, c) > 2.6) continue;
+                if (!SegmentClear(a.x, a.z, c.x, c.z, HalfWidth * 0.8)) continue;
+                simple.RemoveAt(i); changed = true; break;
+            }
+        }
         return simple;
+    }
+
+    /// <summary>Where segment a-b crosses segment c-d (not at their very ends), or null.</summary>
+    static (double x, double z)? Cross((double x, double z) a, (double x, double z) b, (double x, double z) c, (double x, double z) d)
+    {
+        double rx = b.x - a.x, rz = b.z - a.z, sx = d.x - c.x, sz = d.z - c.z;
+        var den = rx * sz - rz * sx;
+        if (Math.Abs(den) < 1e-9) return null;
+        var t = ((c.x - a.x) * sz - (c.z - a.z) * sx) / den;
+        var u = ((c.x - a.x) * rz - (c.z - a.z) * rx) / den;
+        if (t <= 1e-6 || t >= 1 - 1e-6 || u <= 1e-6 || u >= 1 - 1e-6) return null;
+        return (a.x + rx * t, a.z + rz * t);
+    }
+
+    static double Dist((double x, double z) a, (double x, double z) b) => Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+
+    /// <summary>
+    /// A vehicle may stand here: on paving a truck may use on the plot, or on the public road beyond its south edge.
+    /// </summary>
+    public bool Drivable(double x, double z)
+    {
+        Rebuild();
+        int cx = (int)Math.Floor(x), cz = (int)Math.Floor(z);
+        if (_s.InPlot(cx, cz)) return _truck[cz * _n + cx];
+        return z >= _n;
+    }
+
+    /// <summary>The middle of a vehicle and both its sides (<paramref name="margin"/> across the direction hx, hz) are drivable.</summary>
+    public bool Clear(double x, double z, double hx, double hz, double margin) =>
+        Drivable(x, z) && (margin <= 0 || Drivable(x - hz * margin, z + hx * margin) && Drivable(x + hz * margin, z - hx * margin));
+
+    /// <summary>A straight drive from a to b keeps the vehicle (half its width <paramref name="margin"/>) on drivable ground.</summary>
+    public bool SegmentClear(double ax, double az, double bx, double bz, double margin)
+    {
+        var len = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
+        if (len < 1e-9) return Clear(ax, az, 0, 1, 0);
+        double hx = (bx - ax) / len, hz = (bz - az) / len;
+        for (var d = 0.0; d <= len + 1e-9; d += 0.3)
+        {
+            var t = Math.Min(d, len);
+            if (!Clear(ax + hx * t, az + hz * t, hx, hz, margin)) return false;
+        }
+        return Clear(bx, bz, hx, hz, margin);
+    }
+
+    /// <summary>
+    /// The arc that rounds the corner p of a drive from a over p to b with radius r, as points with their direction of
+    /// travel (tangent at the ends to both straight legs). Null when the bend is too slight to round, or a U-turn.
+    /// </summary>
+    public static List<(double x, double z, double hx, double hz)> Arc((double x, double z) a, (double x, double z) p, (double x, double z) b, double r)
+    {
+        double lin = Dist(a, p), lout = Dist(p, b);
+        if (lin < 1e-6 || lout < 1e-6 || r <= 0) return null;
+        double ux = (p.x - a.x) / lin, uz = (p.z - a.z) / lin, vx = (b.x - p.x) / lout, vz = (b.z - p.z) / lout;
+        var cos = Math.Clamp(ux * vx + uz * vz, -1, 1);
+        var theta = Math.Acos(cos);
+        if (theta < 0.03 || theta > Math.PI * 0.94) return null;
+        var t = r * Math.Tan(theta / 2);
+        // the normal of the incoming leg on the inside of the bend
+        double nx = -uz, nz = ux;
+        if (nx * vx + nz * vz < 0) { nx = -nx; nz = -nz; }
+        double t1x = p.x - ux * t, t1z = p.z - uz * t;
+        double cx = t1x + nx * r, cz = t1z + nz * r;
+        var steps = Math.Max(2, (int)Math.Ceiling(theta * r / 0.5));
+        var res = new List<(double, double, double, double)>(steps + 1);
+        for (var j = 0; j <= steps; j++)
+        {
+            var phi = theta * j / steps;
+            double c = Math.Cos(phi), s = Math.Sin(phi);
+            // direction turns from u towards the inside normal; the normal turns from n towards -u
+            double hx = ux * c + nx * s, hz = uz * c + nz * s;
+            double mx = nx * c - ux * s, mz = nz * c - uz * s;
+            res.Add((cx - mx * r, cz - mz * r, hx, hz));
+        }
+        return res;
+    }
+
+    /// <summary>How far before (and after) the corner the arc of radius r starts, for the bend a, p, b.</summary>
+    public static double ArcReach((double x, double z) a, (double x, double z) p, (double x, double z) b, double r)
+    {
+        double lin = Dist(a, p), lout = Dist(p, b);
+        if (lin < 1e-6 || lout < 1e-6) return 0;
+        var cos = Math.Clamp(((p.x - a.x) * (b.x - p.x) + (p.z - a.z) * (b.z - p.z)) / lin / lout, -1, 1);
+        return r * Math.Tan(Math.Acos(cos) / 2);
+    }
+
+    /// <summary>
+    /// Rounds every corner of a drive into an arc, as a driver steers through a bend: as wide as <paramref name="radius"/>
+    /// where the paving allows, tighter where it does not (the vehicle, half its width <paramref name="margin"/>, stays on
+    /// drivable ground all through the arc), and a plain corner only where even a tight arc does not fit.
+    /// </summary>
+    public List<(double x, double z)> Round(IReadOnlyList<(double x, double z)> pts, double radius, double margin)
+    {
+        Rebuild();
+        var clean = new List<(double x, double z)>();
+        foreach (var q in pts)
+            if (clean.Count == 0 || Dist(clean[^1], q) > 1e-3) clean.Add(q);
+        // a tiny leg between two corners (a small sideways step) folds into one point, so it bends once instead of jogging
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            for (var i = 1; i + 2 < clean.Count; i++)
+            {
+                var p = clean[i]; var q = clean[i + 1];
+                if (Dist(p, q) > 0.9 || Dist(clean[i - 1], p) < Dist(p, q) || Dist(q, clean[i + 2]) < Dist(p, q)) continue;
+                (double x, double z) m = ((p.x + q.x) / 2, (p.z + q.z) / 2);
+                if (!SegmentClear(clean[i - 1].x, clean[i - 1].z, m.x, m.z, margin * 0.7) || !SegmentClear(m.x, m.z, clean[i + 2].x, clean[i + 2].z, margin * 0.7)) continue;
+                clean[i] = m; clean.RemoveAt(i + 1); changed = true; break;
+            }
+        }
+        // a spike (the line runs on and then straight back over itself) goes, where the short cut is clear
+        for (var changed = true; changed;)
+        {
+            changed = false;
+            for (var i = 1; i + 1 < clean.Count; i++)
+            {
+                var a = clean[i - 1]; var p = clean[i]; var b = clean[i + 1];
+                double l1 = Dist(a, p), l2 = Dist(p, b);
+                if (l1 > 2.5 && l2 > 2.5) continue;
+                var cos = ((p.x - a.x) * (b.x - p.x) + (p.z - a.z) * (b.z - p.z)) / Math.Max(1e-9, l1 * l2);
+                if (cos > -0.35 || !SegmentClear(a.x, a.z, b.x, b.z, margin * 0.6)) continue;
+                clean.RemoveAt(i); changed = true; break;
+            }
+        }
+        if (clean.Count < 3) return clean;
+        var res = new List<(double x, double z)> { clean[0] };
+        for (var i = 1; i + 1 < clean.Count; i++)
+        {
+            var a = clean[i - 1]; var p = clean[i]; var b = clean[i + 1];
+            // an arc may use half of a leg between two corners, all of the first and the last
+            var room = Math.Min(Dist(a, p) * (i == 1 ? 0.95 : 0.5), Dist(p, b) * (i + 2 == clean.Count ? 0.95 : 0.5));
+            var reach = ArcReach(a, p, b, 1);
+            List<(double x, double z, double hx, double hz)> arc = null;
+            if (reach > 0.02)
+                for (var r = Math.Min(radius, room / reach); r >= 0.9; r *= 0.8)
+                {
+                    var cand = Arc(a, p, b, r);
+                    if (cand == null) break;
+                    if (cand.All(c => Clear(c.x, c.z, c.hx, c.hz, margin))) { arc = cand; break; }
+                }
+            if (arc == null) res.Add(p);
+            else res.AddRange(arc.Select(c => (c.x, c.z)));
+        }
+        res.Add(clean[^1]);
+        return Relax(res, margin * 0.7);
+    }
+
+    /// <summary>
+    /// Evens out what is left of kinks (two bends close together, a small sideways step) the way a driver's steering
+    /// would: the line is cut into half-metre steps and each point is drawn a little towards the middle of its
+    /// neighbours, a few rounds over, only where the vehicle stays on drivable ground. The ends stay where they are.
+    /// </summary>
+    List<(double x, double z)> Relax(List<(double x, double z)> pts, double margin)
+    {
+        if (pts.Count < 3) return pts;
+        var dense = new List<(double x, double z)> { pts[0] };
+        for (var i = 1; i < pts.Count; i++)
+        {
+            var a = pts[i - 1]; var b = pts[i];
+            var len = Dist(a, b);
+            var n = Math.Max(1, (int)Math.Ceiling(len / 0.5));
+            for (var j = 1; j <= n; j++) dense.Add((a.x + (b.x - a.x) * j / n, a.z + (b.z - a.z) * j / n));
+        }
+        // the first and last metre stay put, so the vehicle sets off and arrives in the direction it was given
+        for (var round = 0; round < 8; round++)
+            for (var i = 3; i + 3 < dense.Count; i++)
+            {
+                var p = dense[i]; var a = dense[i - 1]; var b = dense[i + 1];
+                (double x, double z) q = (p.x + ((a.x + b.x) / 2 - p.x) * 0.5, p.z + ((a.z + b.z) / 2 - p.z) * 0.5);
+                if (Math.Abs(q.x - p.x) + Math.Abs(q.z - p.z) < 1e-4) continue;
+                var hl = Dist(a, b);
+                if (hl < 1e-6 || !Clear(q.x, q.z, (b.x - a.x) / hl, (b.z - a.z) / hl, margin)) continue;
+                dense[i] = q;
+            }
+        // drop points on a straight line again, so long straights stay a single leg
+        var res = new List<(double x, double z)> { dense[0] };
+        for (var i = 1; i + 1 < dense.Count; i++)
+        {
+            var a = res[^1]; var p = dense[i]; var b = dense[i + 1];
+            var cross = (p.x - a.x) * (b.z - a.z) - (p.z - a.z) * (b.x - a.x);
+            if (Math.Abs(cross) < 1e-4 && Dist(a, p) < 30) continue;
+            res.Add(p);
+        }
+        res.Add(dense[^1]);
+        return res;
     }
 
     public bool Walkable(int x, int z, int f)

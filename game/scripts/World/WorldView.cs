@@ -1502,7 +1502,18 @@ public partial class WorldView : Node3D
         var kp = new Vector2(n.Position.X, n.Position.Z);
         var reversing = a.ReverseFrom >= 0 && a.WayI >= a.ReverseFrom;
         var rel = tr.Rotation.Y;
-        if (reversing || !a.Moving && trail.Count < 2)
+        if (reversing)
+        {
+            // backing up the trailer leads: its rear runs along the way still to go, the cab follows round
+            trail.Clear();
+            var (rx, rz) = Simulation.AheadOnWay(a, Models.TrailerLength - 1.3f);
+            var back = kp - new Vector2((float)rx, (float)rz);
+            var lead = back.LengthSquared() < 1e-4f ? 0f : Mathf.Clamp(Mathf.Wrap(Mathf.Atan2(back.X, back.Y) - n.Rotation.Y, -Mathf.Pi, Mathf.Pi), -1.2f, 1.2f);
+            if (!a.Moving) lead = 0;
+            tr.Rotation = new Vector3(0, Mathf.LerpAngle(rel, lead, Mathf.Min(1, (float)delta * 4)), 0);
+            return;
+        }
+        if (!a.Moving && trail.Count < 2)
         {
             trail.Clear();
             tr.Rotation = new Vector3(0, Mathf.LerpAngle(rel, 0, Mathf.Min(1, (float)delta * 2)), 0);

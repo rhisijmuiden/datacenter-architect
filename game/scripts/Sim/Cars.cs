@@ -61,7 +61,9 @@ public partial class Simulation
     {
         var taken = Parked.Keys.ToHashSet();
         foreach (var a in Agents.Where(a => a.Car && a.Bay != 0)) taken.Add(a.Bay);
-        var free = Bays.Where(b => !taken.Contains(BayKey(b)) && Nav.TruckCell(CellOf(b).x, CellOf(b).z)).ToList();
+        // a bay a car fits in: nothing standing in it from front to back
+        bool Fits(ParkingLayout.Bay b) => Nav.Drivable(b.X, b.Z) && Nav.Drivable(b.X + Math.Sin(b.Yaw) * 1.6, b.Z + Math.Cos(b.Yaw) * 1.6) && Nav.Drivable(b.X - Math.Sin(b.Yaw) * 1.6, b.Z - Math.Cos(b.Yaw) * 1.6);
+        var free = Bays.Where(b => !taken.Contains(BayKey(b)) && Nav.TruckCell(CellOf(b).x, CellOf(b).z) && Fits(b)).ToList();
         if (free.Count == 0) return null;
         var pref = free.Where(b => b.Ev == electric).ToList();
         if (pref.Count == 0) pref = free;
@@ -97,7 +99,10 @@ public partial class Simulation
         var (cx, cz) = CellOf(bay);
         var entries = Entries();
         if (entries.Count == 0) return false;
-        var path = Nav.FindOnFloor(entries, 0, (x, z) => x == cx && z == cz, NavMode.Truck);
+        // drive to the aisle in front of the bay, then steer in
+        var mouth = BayMouth(bay);
+        var (gx, gz) = mouth is { } mo ? ((int)Math.Floor(mo.x), (int)Math.Floor(mo.z)) : (cx, cz);
+        var path = Nav.FindOnFloor(entries, 0, (x, z) => x == gx && z == gz, NavMode.Truck);
         if (path == null)
         {
             // a car park that no road leads to: the car is just there, and its driver walks from it
@@ -114,13 +119,27 @@ public partial class Simulation
         a.Way.Clear(); a.WayI = 0; a.ReverseFrom = -1;
         // join the street behind any car still on its way in there, never on top of it
         var queue = Agents.Where(o => o.Car && o.Phase == 30 && o.WayI == 0).Select(o => o.X).DefaultIfEmpty(-14).Min();
-        a.X = Math.Min(-20, queue - 7) - _rng.NextDouble() * 3; a.Z = lane; a.Floor = 0;
-        a.Way.Add((ex0, lane, 0));
-        a.Way.Add((ex0, S.PlotSize + 0.5, 0));
-        a.Way.Add((ex0, entry.z + 0.5, 0));
-        // stay on the lane until the bay's own cell, then pull into the bay
-        foreach (var (px, pz) in lanePath.Take(Math.Max(0, lanePath.Count - 1))) a.Way.Add((px, pz, 0));
-        a.Way.Add((bay.X, bay.Z, 0));
+        a.X = Math.Min(-20, queue - 7) - _rng.NextDouble() * 3; a.Z = lane; a.Floor = 0; a.Heading = Math.PI / 2; a.Speed = -1;
+        var pts = new List<(double x, double z)> { (a.X, a.Z), (ex0, lane), (ex0, S.PlotSize + 0.5), (ex0, entry.z + 0.5) };
+        // stay on the lane until the bay's own cell, then steer into the bay
+        pts.AddRange(lanePath);
+        // turn in where the aisle passes the bay: cut the lane off at the point level with the bay, then steer in
+        double ux = Math.Sin(bay.Yaw), uz = Math.Cos(bay.Yaw);
+        for (var j = pts.Count - 2; j >= Math.Max(3, pts.Count - 5); j--)
+        {
+            double ex = pts[j + 1].x - pts[j].x, ez = pts[j + 1].z - pts[j].z; var el = Math.Sqrt(ex * ex + ez * ez);
+            if (el < 1e-6) continue;
+            ex /= el; ez /= el;
+            if (Math.Abs(ex * ux + ez * uz) > 0.3) continue;
+            var k = (bay.X - pts[j].x) * ex + (bay.Z - pts[j].z) * ez;
+            (double x, double z) level = (pts[j].x + ex * k, pts[j].z + ez * k);
+            if (k < 0.5 || k > el + 2.5 || !Nav.SegmentClear(pts[j].x, pts[j].z, level.x, level.z, CarMargin * 0.6)) continue;
+            pts.RemoveRange(j + 1, pts.Count - j - 1);
+            pts.Add(level);
+            break;
+        }
+        pts.Add((bay.X, bay.Z));
+        a.Way.AddRange(Smooth(pts, false).Skip(1));
         a.Route = new List<Pt> { new(entry.x, entry.z, 0) };
         a.Route.AddRange(path);
         a.Car = true; a.Bay = BayKey(bay); a.Phase = 30; a.Goal = (cx, cz); a.ReverseTo = 0;
@@ -170,16 +189,42 @@ public partial class Simulation
         if (path == null) { a.Gone = true; return; }
         a.Car = true; a.X = car.X; a.Z = car.Z; a.Floor = 0; a.Heading = car.Heading;
         a.Way.Clear(); a.WayI = 0; a.ReverseFrom = -1;
-        // back out of the bay first, then drive forwards along the road
-        double fx = Math.Sin(car.Heading), fz = Math.Cos(car.Heading);
-        a.Way.Add((car.X - fx * 2.6, car.Z - fz * 2.6, 0));
-        a.ReverseTo = 1;
-        var lane = Nav.CenterLane(path);
-        var exit = lane.Count > 0 ? lane[^1].x : cell.Item1 + 0.5;
-        foreach (var (px, pz) in lane) a.Way.Add((px, pz, 0));
-        a.Way.Add((exit, S.PlotSize + 0.5, 0));
-        a.Way.Add((exit, S.PlotSize + 3.2, 0));
-        a.Way.Add((S.PlotSize + 40, S.PlotSize + 3.2, 0));
+        // parked nose out (towards the aisle), or no aisle found: just drive off forwards
+        var mouth = Bays.FirstOrDefault(b => BayKey(b) == a.Bay) is var bay && bay != default ? BayMouth(bay) : null;
+        if (mouth is not { } m || (m.dx * Math.Sin(car.Heading) + m.dz * Math.Cos(car.Heading)) > 0)
+        {
+            a.ReverseTo = 0; a.Way.AddRange(WayOut(a, false)); a.Phase = 33; return;
+        }
+        // nose in: back out in a curve onto the aisle, so the car ends up pointing towards the way out
+        var exitPath = Nav.FindOnFloor(new[] { ((int)Math.Floor(m.x), (int)Math.Floor(m.z)) }, 0, (x, z) => entries.Contains((x, z)), NavMode.Truck);
+        var lane = exitPath == null ? null : Nav.CenterLane(exitPath);
+        // the aisle runs across the bay: which way along it leads out
+        double px = -m.dz, pz = m.dx;
+        var far = lane?.Skip(1).FirstOrDefault(p => Math.Abs(p.x - m.x) + Math.Abs(p.z - m.z) > 3) ?? default;
+        var sgn = far == default || (far.x - m.x) * px + (far.z - m.z) * pz >= 0 ? 1 : -1;
+        var backed = false;
+        foreach (var dir in new[] { sgn, -sgn })
+        {
+            double ex = px * dir, ez = pz * dir;
+            (double x, double z) end = (m.x - ex * 3.6, m.z - ez * 3.6);
+            for (var r = 3.4; r >= 1.6 && !backed; r -= 0.3)
+            {
+                var arc = Nav.Arc((car.X, car.Z), (m.x, m.z), end, r);
+                if (arc == null || !arc.All(p => Nav.Clear(p.x, p.z, p.hx, p.hz, CarMargin * 0.6)) || !Nav.SegmentClear(arc[^1].x, arc[^1].z, end.x, end.z, CarMargin * 0.6)) continue;
+                foreach (var p in arc) a.Way.Add((p.x, p.z, 0));
+                a.Way.Add((end.x, end.z, 0));
+                a.ReverseTo = a.Way.Count;
+                a.Way.AddRange(WayOut(new Agent { X = end.x, Z = end.z, Heading = Math.Atan2(ex, ez), Role = Role.Staff }, false));
+                backed = true;
+            }
+            if (backed) break;
+        }
+        if (!backed)
+        {
+            a.Way.Add((m.x, m.z, 0));
+            a.ReverseTo = 1;
+            a.Way.AddRange(WayOut(new Agent { X = m.x, Z = m.z, Heading = Math.Atan2(px * sgn, pz * sgn), Role = Role.Staff }, false));
+        }
         a.Phase = 33;
     }
 
