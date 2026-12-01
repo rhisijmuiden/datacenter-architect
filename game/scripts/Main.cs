@@ -1927,6 +1927,27 @@ public partial class Main : Node3D
                     break;
             }
         }
+        else if (args.Contains("--facade-demo"))
+        {
+            // building exteriors: an office in each facade (brick, precast concrete, curtain wall), a datacenter and a warehouse
+            var g = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+            g.AddBuilding(BuildingKind.Office, 4, 6, 16, 10, 2, Facade.Brick);
+            g.AddBuilding(BuildingKind.Office, 24, 6, 14, 10, 3, Facade.Concrete);
+            g.AddBuilding(BuildingKind.Office, 42, 6, 16, 10, 4, Facade.Glass);
+            g.AddBuilding(BuildingKind.Datacenter, 4, 24, 30, 14, 1);
+            g.AddBuilding(BuildingKind.Warehouse, 40, 24, 16, 12, 1);
+            g.AddDoor(DoorType.Double, 11, 16, 1, 0); g.AddDoor(DoorType.Double, 30, 16, 1, 0); g.AddDoor(DoorType.Double, 49, 16, 1, 0);
+            g.AddDoor(DoorType.BadgeDouble, 10, 38, 1, 0); g.AddDoor(DoorType.Single, 26, 38, 1, 0);
+            g.AddDoor(DoorType.Single, 44, 36, 1, 0);
+            g.PaintSurface(0, 17, 62, 5, Surface.Asphalt, out _);
+            g.PaintSurface(0, 39, 62, 4, Surface.Asphalt, out _);
+            StartGame(g, false);
+            SetView(0, true);
+            _speed = 0;
+            _cam.SetView(0.35f, 0.42f, 78, new Vector3(31, 0, 22));
+            if (args.Contains("--close")) _cam.SetView(0.2f, 0.18f, 28, new Vector3(30, 4, 16));
+            if (args.Contains("--dc")) _cam.SetView(-0.3f, 0.22f, 32, new Vector3(22, 2, 38));
+        }
         else if (args.Contains("--showcase"))
         {
             // playtest batch 1: a big building site with several cranes, an excavator, a parking lot with bays and the three trucks

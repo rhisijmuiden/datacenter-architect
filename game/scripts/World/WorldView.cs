@@ -357,6 +357,7 @@ public partial class WorldView : Node3D
         Animate(delta);
         UpdateSky(delta);
         IndoorLights(delta);
+        WindowDaylight(delta);
         Overlay.Sync(_state, delta);
     }
 
@@ -371,60 +372,6 @@ public partial class WorldView : Node3D
         Facade.Cladding => new Color("#b8c2c9"),
         _ => b.Kind == BuildingKind.Office ? new Color("#cfcac2") : new Color("#cfd4d8"),
     };
-
-    /// <summary>Facade detail on one floor: windows for offices, panel joints for a concrete datacenter, ribs for cladding.</summary>
-    void FacadeDetail(Node3D root, Building b, int f)
-    {
-        var y = Base(f);
-        var faces = new[]
-        {
-            (new Vector3(b.X + b.W / 2f, 0, b.Z + b.D + 0.135f), (float)b.W, 0f),
-            (new Vector3(b.X + b.W / 2f, 0, b.Z - 0.135f), (float)b.W, 180f),
-            (new Vector3(b.X + b.W + 0.135f, 0, b.Z + b.D / 2f), (float)b.D, 90f),
-            (new Vector3(b.X - 0.135f, 0, b.Z + b.D / 2f), (float)b.D, -90f),
-        };
-        var glass = new Color("#34536e");
-        var brickWin = Assets.Mesh("made/window_brick.glb", Models.MadeMat);
-        var officeWin = Assets.Mesh("made/window_office.glb", Models.MadeMat);
-        foreach (var (c, len, rot) in faces)
-        {
-            var n = new Node3D { Position = c, RotationDegrees = new Vector3(0, rot, 0) };
-            root.AddChild(n);
-            var wins = new List<Transform3D>();
-            switch (b.Facade)
-            {
-                case Facade.Brick:
-                    for (var yy = 0.45f; yy < FloorH; yy += 0.45f) Box(n, new Vector3(0, y + yy, 0), new Vector3(len, 0.03f, 0.01f), new Color("#8f4a36"));
-                    for (var x = -len / 2 + 1.5f; x < len / 2 - 1; x += 2.5f)
-                    {
-                        if (brickWin != null) { wins.Add(new Transform3D(Basis.Identity, new Vector3(x, y + 1.7f, 0))); continue; }
-                        Box(n, new Vector3(x, y + 1.7f, 0.005f), new Vector3(1.5f, 1.5f, 0.02f), glass, 0.2f).MaterialOverride = WindowMat;
-                        Box(n, new Vector3(x, y + 0.92f, 0.03f), new Vector3(1.7f, 0.1f, 0.06f), new Color("#e9e3d8"));
-                    }
-                    Assets.Many(n, brickWin, wins);
-                    break;
-                case Facade.Glass:
-                    for (var x = -len / 2 + 1; x < len / 2; x += 1.5f) Box(n, new Vector3(x, y + FloorH / 2, 0.005f), new Vector3(0.06f, FloorH, 0.03f), new Color("#3a4652"));
-                    Box(n, new Vector3(0, y + 0.02f, 0.005f), new Vector3(len, 0.1f, 0.03f), new Color("#3a4652"));
-                    break;
-                case Facade.Concrete when b.Kind == BuildingKind.Office:
-                    for (var x = -len / 2 + 1.5f; x < len / 2 - 1; x += 2.2f)
-                        if (officeWin != null) wins.Add(new Transform3D(Basis.Identity, new Vector3(x, y + 1.7f, 0)));
-                        else Box(n, new Vector3(x, y + 1.7f, 0.005f), new Vector3(1.6f, 1.7f, 0.02f), glass, 0.2f).MaterialOverride = WindowMat;
-                    Assets.Many(n, officeWin, wins);
-                    Box(n, new Vector3(0, y + 0.05f, 0.005f), new Vector3(len, 0.04f, 0.01f), new Color("#b3ada4"));
-                    break;
-                case Facade.Concrete:
-                    for (var x = -len / 2 + 3; x < len / 2; x += 3) Box(n, new Vector3(x, y + FloorH / 2, 0.005f), new Vector3(0.04f, FloorH, 0.01f), new Color("#b4babf"));
-                    if (f == 0) FacadeLights(n, len, y);
-                    Box(n, new Vector3(0, y + FloorH - 0.05f, 0.005f), new Vector3(len, 0.04f, 0.01f), new Color("#b4babf"));
-                    break;
-                case Facade.Cladding:
-                    for (var x = -len / 2 + 0.5f; x < len / 2; x += 0.5f) Box(n, new Vector3(x, y + FloorH / 2, 0.01f), new Vector3(0.05f, FloorH, 0.03f), new Color("#a3adb4"));
-                    break;
-            }
-        }
-    }
 
     /// <summary>
     /// Lighting is placed automatically: LED strips across data halls every 3 m, square panels in other rooms.
@@ -478,8 +425,10 @@ public partial class WorldView : Node3D
             mm.SetInstanceTransform(i, xf[i]);
             md.SetInstanceTransform(i, xf[i].Translated(new Vector3(0, -0.032f, 0)));
         }
-        root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(new Color("#3b434b"), 0.5f, 0.5f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        root.AddChild(new MultiMeshInstance3D { Multimesh = md, MaterialOverride = HallLook.Diffuser, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        // in the overview the office panels are seen from above: no dark housing, just the glowing panel
+        if (hall || _fullWalls)
+            root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(new Color("#3b434b"), 0.5f, 0.5f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        root.AddChild(new MultiMeshInstance3D { Multimesh = md, MaterialOverride = hall ? HallLook.Diffuser : OfficeDiffuser, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         // hangers for the hall strips in first person
         if (hall && _fullWalls)
         {
@@ -499,6 +448,8 @@ public partial class WorldView : Node3D
         foreach (var c in _layout.GetChildren()) c.QueueFree();
         _doorLeaves.Clear();
         _fixtures.Clear();
+        _innerWindows.Clear();
+        _roomGlows = 0;
         PlaceGrid();
         var under = Underground;
         foreach (var c in _static.GetChildren().OfType<Node3D>()) if (c != _grid) c.Visible = !under;
@@ -871,6 +822,7 @@ public partial class WorldView : Node3D
         if (!under) Box(root, new Vector3(b.X + b.W / 2f, Slab / 2, b.Z + b.D / 2f), new Vector3(b.W + 0.2f, Slab, b.D + 0.2f), Brand.Concrete, 0.95f).MaterialOverride = SurfaceMat(Brand.Concrete, 0.95f);
         var top = open ? _viewFloor : b.Floors - 1;
         var levels = under ? new[] { GameState.BasementFloor } : Enumerable.Range(0, top + 1).ToArray();
+        var parts = new FacadeParts();
         foreach (var f in levels)
         {
             var cut = open && f == _viewFloor;
@@ -898,19 +850,23 @@ public partial class WorldView : Node3D
                 DoorModel(root, d, Base(f), h, _doorLeaves, d.Edges().Any(perimeter.Contains) ? 0.25f : 0.14f,
                     cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null, cut && _fullWalls);
             if (cut && _fullWalls) ExitSigns(root, doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))), Base(f), h);
-            if (!cut) FacadeDetail(root, b, f);
+            if (!cut) FacadeDetail(root, b, f, parts);
+            else if (_fullWalls) InnerWindows(root, b, f);
             if (cut)
                 foreach (var r in _state.Rooms.Where(r => r.BuildingId == b.Id && r.Floor == f))
                 {
                     RoomFloor(root, r, Base(f));
                     if (r.Stage == Stage.Done) RoomLights(root, r, Base(f));
+                    if (r.Stage == Stage.Done && !_fullWalls) RoomGlow(root, r, Base(f));
                     if (r.Type == RoomType.DataHall) HallSigns(root, r, Base(f), h);
                 }
         }
+        if (!under) BuildingShell(root, b, open ? Base(_viewFloor) + (_fullWalls ? FloorH : CutH) : Base(b.Floors - 1) + FloorH, !open, parts);
+        FlushFacade(root, b, parts);
         if (!open)
         {
             var roofY = Base(b.Floors - 1) + FloorH;
-            Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.12f, b.Z + b.D / 2f), new Vector3(b.W + 0.3f, 0.24f, b.D + 0.3f), new Color("#6f7a83")).MaterialOverride = RoofMat;
+            Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.12f, b.Z + b.D / 2f), new Vector3(b.W, 0.24f, b.D), new Color("#6f7a83")).MaterialOverride = RoofMat;
             Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.27f, b.Z + b.D / 2f), new Vector3(b.W - 0.6f, 0.08f, b.D - 0.6f), new Color("#8a949c")).MaterialOverride = RoofTopMat;
             if (b.Kind == BuildingKind.Datacenter) Box(root, new Vector3(b.X + b.W / 2f, roofY - 0.25f, b.Z + b.D + 0.16f), new Vector3(b.W, 0.25f, 0.06f), Brand.Power);
             if (_state.Logo.OnBuildings) BuildingSign(root, b, roofY);
@@ -919,21 +875,6 @@ public partial class WorldView : Node3D
             for (var i = 0; i < (roofPlant || b.Raising ? 0 : Math.Min(4, b.W / 6)); i++)
                 if (Assets.Place(root, "made/roof_unit.glb", new Vector3(b.X + 3 + i * 5, roofY + 0.25f, b.Z + 2.5f), 1, 0, Models.MadeMat) == null)
                     Box(root, new Vector3(b.X + 3 + i * 5, roofY + 0.75f, b.Z + 2.5f), new Vector3(2.5f, 1f, 1.6f), new Color("#e3e7ea"));
-        }
-    }
-
-    /// <summary>Wall lamps along a closed datacenter facade: they glow at night and every other one lights the wall and ground.</summary>
-    static void FacadeLights(Node3D n, float len, float y)
-    {
-        var i = 0;
-        for (var x = -len / 2 + 4.5f; x < len / 2 - 2; x += 9, i++)
-        {
-            Box(n, new Vector3(x, y + 3.1f, 0.08f), new Vector3(0.36f, 0.12f, 0.16f), new Color("#3a4652"));
-            Box(n, new Vector3(x, y + 3.03f, 0.1f), new Vector3(0.3f, 0.02f, 0.12f), new Color("#fff2c4"), glow: true).MaterialOverride = LampMat;
-            if (i % 2 != 0) continue;
-            var l = new OmniLight3D { Position = new Vector3(x, y + 2.8f, 0.6f), OmniRange = 6, LightColor = new Color("#ffd9a0"), LightEnergy = 0, ShadowEnabled = false, Visible = false };
-            l.AddToGroup(NightLightGroup);
-            n.AddChild(l);
         }
     }
 
@@ -973,7 +914,7 @@ public partial class WorldView : Node3D
                     var th = isOuter ? 0.25f : 0.14f;
                     var wall = dir == 0 ? Box(root, new Vector3(g.Key, y + h / 2, start + len / 2f), new Vector3(th, h, len + (isOuter ? 0.25f : 0)), c)
                         : Box(root, new Vector3(start + len / 2f, y + h / 2, g.Key), new Vector3(len + (isOuter ? 0.25f : 0), h, th), c);
-                    if (isOuter && WallMat(c) is { } wm) wall.MaterialOverride = wm;
+                    if (isOuter && (b.Facade == Facade.Glass && c == WallColor(b) ? WindowLook.Curtain : WallMat(c)) is { } wm) wall.MaterialOverride = wm;
                     if (paint != null && !isOuter) wall.MaterialOverride = paint;
                     if (paint != null && isOuter && _fullWalls)
                     {
