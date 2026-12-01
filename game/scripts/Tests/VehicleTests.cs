@@ -15,6 +15,7 @@ public static partial class TestRunner
     /// </summary>
     static void VehicleTests()
     {
+        LaneOverYardTest();
         var s = Quiet();
         // a car park behind a 4 m wide access road off the driveway: room for a truck to swing in and back up to the dock
         s.PaintSurface(10, 50, 18, 8, Surface.Parking, out _);
@@ -105,5 +106,39 @@ public static partial class TestRunner
         Check(jumps == 0, $"vehicles steer round corners instead of snapping ({jumps} jumps)");
         Check(backTurn.Values.Any(v => v.most > 1.0), $"a truck swings in from the side road and backs round to the dock ({string.Join(",", backTurn.Values.Select(v => v.most.ToString("0.00")))})");
         Check(cornerSpeeds.Count > 0 && cornerSpeeds.Average() < straightSpeeds.Average() * 0.8, "vehicles slow down for a bend");
+    }
+    
+    /// <summary>
+    /// Playtest (Reinder's save): from an open yard through a fenced 6 m driveway with a large sliding gate. Measured
+    /// across the yard, a short run of the route asked for a lane metres aside, so leaving cars cut over the grass and
+    /// through the fence beside the gate. Every lane line and corner must stay on the paving.
+    /// </summary>
+    static void LaneOverYardTest()
+    {
+        var s = GameState.New(new NewGameOptions { Company = "Lane", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true } });
+        s.PaintSurface(4, 20, 40, 10, Surface.Asphalt, out _);
+        s.PaintSurface(30, 30, 6, 34, Surface.Asphalt, out _);
+        s.PlaceFence(29, 31, 1, 33, FenceType.Palisade, out _);
+        s.PlaceFence(36, 31, 1, 33, FenceType.Palisade, out _);
+        s.PlaceFence(0, 31, 29, 1, FenceType.Palisade, out _);
+        s.PlaceFence(37, 31, 27, 1, FenceType.Palisade, out _);
+        s.PlaceFence(30, 31, 6, 1, FenceType.Palisade, out _);
+        var gate = s.AddObject(ObjKind.SlidingGateLarge, 30, 31, 0, 0);
+        var sim = new Simulation(s);
+        var nav = new Nav(s);
+        var entries = sim.Entries().ToHashSet();
+        var bad = new List<string>();
+        foreach (var start in new[] { (24, 23), (26, 20), (20, 28), (33, 22), (40, 25) })
+        {
+            var path = nav.FindOnFloor(new[] { start }, 0, (x, z) => entries.Contains((x, z)), NavMode.Truck);
+            if (path == null) { bad.Add($"{start}: no route"); continue; }
+            var lane = nav.CenterLane(path);
+            for (var i = 0; i + 1 < lane.Count; i++)
+                if (!nav.SegmentClear(lane[i].x, lane[i].z, lane[i + 1].x, lane[i + 1].z, 0.3))
+                    bad.Add($"{start}: {lane[i].x:0.0},{lane[i].z:0.0} > {lane[i + 1].x:0.0},{lane[i + 1].z:0.0}");
+        }
+        foreach (var b in bad.Take(4)) Godot.GD.Print($"    off the paving: {b}");
+        Check(gate != null && entries.Count > 0, "test layout: a fenced driveway with a large sliding gate");
+        Check(bad.Count == 0, $"lanes from an open yard through a fenced gate stay on the paving ({bad.Count} bad legs)");
     }
 }

@@ -179,6 +179,22 @@ public class Nav
             offsets[k] = lo > hi ? (lo + hi) / 2 : Math.Clamp(want, lo, hi);
         }
         (double x, double z) On(int k, int i) => (path[i].X + 0.5 - runs[k].dz * offsets[k], path[i].Z + 0.5 + runs[k].dx * offsets[k]);
+        // every lane line and the corner where two of them meet must lie on the paving: a run measured across an open
+        // yard can ask for a lane metres aside, past a fence or over the grass. Such runs move back toward their cells.
+        for (var pass = 0; pass < 8; pass++)
+        {
+            var bad = false;
+            for (var k = 0; k + 1 < runs.Count; k++)
+            {
+                var inc = On(k, runs[k].to); var outg = On(k + 1, runs[k + 1].from);
+                (double x, double z) corner = runs[k].dz == 0 ? (outg.x, inc.z) : (inc.x, outg.z);
+                var a = On(k, runs[k].from); var b = On(k + 1, runs[k + 1].to);
+                if (SegmentClear(a.x, a.z, corner.x, corner.z, 0.3) && SegmentClear(corner.x, corner.z, b.x, b.z, 0.3)) continue;
+                bad = true;
+                foreach (var j in new[] { k, k + 1 }) offsets[j] = pass >= 5 || Math.Abs(offsets[j]) < 0.3 ? 0 : offsets[j] * 0.5;
+            }
+            if (!bad) break;
+        }
         // a single sideways step between two runs going the same way is a lane change, not a road of its own
         bool Step(int k) => k > 0 && k + 1 < runs.Count && runs[k].to - runs[k].from == 1
             && runs[k - 1].dx == runs[k + 1].dx && runs[k - 1].dz == runs[k + 1].dz;
