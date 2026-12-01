@@ -56,6 +56,8 @@ public partial class WorldView : Node3D
             // lighting quality: bounce light from walls and ground (SSIL), and full global illumination (SDFGI) on Ultra
             _env.Environment.SsilEnabled = s.Lighting >= 1;
             _env.Environment.SdfgiEnabled = s.Lighting >= 2;
+            _lighting = s.Lighting;
+            _poolTimer = 0;
         }
         GrassOn = s.Grass;
         if (IsInsideTree()) foreach (var n in GetTree().GetNodesInGroup(MeadowGroup)) if (n is Node3D m) m.Visible = GrassOn;
@@ -64,6 +66,7 @@ public partial class WorldView : Node3D
         MovingParts = s.MovingParts;
         DayNight = s.DayNight; WeatherFx = s.Weather; Seasons = s.Seasons;
         _lastSeason = (Season)(-1);
+        GraphicsQuality(s);
         if (IsInsideTree()) GetViewport().Msaa3D = s.Msaa switch { 2 => Viewport.Msaa.Msaa2X, 4 => Viewport.Msaa.Msaa4X, 8 => Viewport.Msaa.Msaa8X, _ => Viewport.Msaa.Disabled };
     }
 
@@ -107,8 +110,8 @@ public partial class WorldView : Node3D
                 TonemapMode = Godot.Environment.ToneMapper.Agx,
                 TonemapExposure = 1.06f,
                 AdjustmentEnabled = true,
-                AdjustmentSaturation = 1.22f,
-                AdjustmentContrast = 1.12f,
+                AdjustmentSaturation = 1.14f,
+                AdjustmentContrast = 1.08f,
                 AdjustmentColorCorrection = Look.Grade(),
                 GlowEnabled = true,
                 GlowIntensity = 0.45f,
@@ -353,6 +356,7 @@ public partial class WorldView : Node3D
         SyncBikes();
         Animate(delta);
         UpdateSky(delta);
+        IndoorLights(delta);
         Overlay.Sync(_state, delta);
     }
 
@@ -422,38 +426,79 @@ public partial class WorldView : Node3D
         }
     }
 
-    /// <summary>Lighting is placed automatically: strips above the rack rows in halls, panels in other rooms.</summary>
+    /// <summary>
+    /// Lighting is placed automatically: LED strips across data halls every 3 m, square panels in other rooms.
+    /// In first person the strips hang just under the services and the panels sit in the tile ceiling; every fixture
+    /// is remembered so the walker's light pool (WorldView.Indoor) can light the nearest ones for real.
+    /// </summary>
     void RoomLights(Node3D root, Room r, float y)
     {
         var xf = new List<Transform3D>();
-        if (r.Type == RoomType.DataHall)
+        var hall = r.Type == RoomType.DataHall;
+        var hang = _fullWalls ? (hall ? 3.05f : FloorH - 0.135f) : 2.9f;
+        if (hall)
         {
             for (var z = r.Z + 1; z < r.Z + r.D - 1; z += 3)
-            {
-                // painted halls of any shape: one strip per run of cells in this row
-                var xs = Enumerable.Range(r.X, r.W).Where(x => r.Contains(x, z)).ToList();
-                if (xs.Count == 0) continue;
-                var x0 = xs.Min(); var x1 = xs.Max();
-                xf.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(Math.Max(0.6f, x1 - x0 + 1 - 1.2f), 1, 1)), new Vector3((x0 + x1 + 1) / 2f, y + 2.9f, z + 0.5f)));
-            }
+                foreach (var (x0, x1) in Spans(Enumerable.Range(r.X, r.W).Where(x => r.Contains(x, z))))
+                {
+                    var len = Math.Max(0.6f, x1 - x0 + 1 - 1.2f);
+                    var mid = new Vector3((x0 + x1 + 1) / 2f, y + hang, z + 0.5f);
+                    xf.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(len, 1, 1)), mid));
+                    var n = Math.Max(1, (int)Math.Round(len / 3.5f));
+                    for (var i = 0; i < n; i++) _fixtures.Add((mid + new Vector3(-len / 2 + len * (i + 0.5f) / n, 0, 0), r.Floor, true));
+                }
         }
         else
         {
             for (var x = r.X + 1; x < r.X + r.W; x += 3)
                 for (var z = r.Z + 1; z < r.Z + r.D; z += 3)
-                    if (r.Contains(x, z)) xf.Add(new Transform3D(Basis.Identity, new Vector3(x + 0.5f, y + 2.9f, z + 0.5f)));
+                    if (r.Contains(x, z))
+                    {
+                        var at = new Vector3(x + 0.5f, y + hang, z + 0.5f);
+                        xf.Add(new Transform3D(Basis.Identity, at));
+                        _fixtures.Add((at, r.Floor, false));
+                    }
         }
         if (xf.Count == 0) return;
-        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new BoxMesh { Size = new Vector3(1, 0.03f, 0.07f) }, InstanceCount = xf.Count };
-        if (r.Type != RoomType.DataHall) mm.Mesh = new CylinderMesh { TopRadius = 0.22f, BottomRadius = 0.28f, Height = 0.06f, RadialSegments = 10 };
-        for (var i = 0; i < xf.Count; i++) mm.SetInstanceTransform(i, xf[i]);
-        root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(new Color("#fff3d6"), 1f, 0, false), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        Mesh housing, diffuser;
+        if (hall)
+        {
+            housing = new BoxMesh { Size = new Vector3(1, 0.06f, 0.16f) };
+            diffuser = new BoxMesh { Size = new Vector3(0.98f, 0.012f, 0.1f) };
+        }
+        else
+        {
+            housing = new BoxMesh { Size = new Vector3(0.62f, 0.02f, 0.62f) };
+            diffuser = new BoxMesh { Size = new Vector3(0.56f, 0.012f, 0.56f) };
+        }
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = housing, InstanceCount = xf.Count };
+        var md = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = diffuser, InstanceCount = xf.Count };
+        for (var i = 0; i < xf.Count; i++)
+        {
+            mm.SetInstanceTransform(i, xf[i]);
+            md.SetInstanceTransform(i, xf[i].Translated(new Vector3(0, -0.032f, 0)));
+        }
+        root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(new Color("#3b434b"), 0.5f, 0.5f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        root.AddChild(new MultiMeshInstance3D { Multimesh = md, MaterialOverride = HallLook.Diffuser, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        // hangers for the hall strips in first person
+        if (hall && _fullWalls)
+        {
+            var rods = new List<Transform3D>();
+            foreach (var t in xf)
+            {
+                var half = t.Basis.Scale.X / 2 - 0.2f;
+                foreach (var sx in new[] { -half, half })
+                    rods.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(1, FloorH - 0.12f - hang, 1)), t.Origin + new Vector3(sx, (FloorH - 0.12f - hang) / 2, 0)));
+            }
+            Multi(root, new CylinderMesh { TopRadius = 0.006f, BottomRadius = 0.006f, Height = 1f, RadialSegments = 4 }, rods, new Color("#9aa2a8"), false);
+        }
     }
 
     void RebuildLayout()
     {
         foreach (var c in _layout.GetChildren()) c.QueueFree();
         _doorLeaves.Clear();
+        _fixtures.Clear();
         PlaceGrid();
         var under = Underground;
         foreach (var c in _static.GetChildren().OfType<Node3D>()) if (c != _grid) c.Visible = !under;
@@ -830,7 +875,7 @@ public partial class WorldView : Node3D
         {
             var cut = open && f == _viewFloor;
             var h = cut && !_fullWalls ? CutH : FloorH;
-            if (cut && _fullWalls) Box(root, new Vector3(b.X + b.W / 2f, Base(f) + FloorH - 0.06f, b.Z + b.D / 2f), new Vector3(b.W, 0.12f, b.D), new Color("#dfe3e6"), 0.95f);
+            if (cut && _fullWalls) InteriorCeiling(root, b, f);
             if (f != 0) Box(root, new Vector3(b.X + b.W / 2f, Base(f) - 0.1f, b.Z + b.D / 2f), new Vector3(b.W, 0.2f, b.D), Brand.Concrete, 0.95f);
             if (cut) Box(root, new Vector3(b.X + b.W / 2f, Base(f) + 0.005f, b.Z + b.D / 2f), new Vector3(b.W - 0.1f, 0.01f, b.D - 0.1f), new Color("#c4c9cd"), 0.95f);
             var edges = GameState.Perimeter(b.X, b.Z, b.W, b.D).ToHashSet();
@@ -845,9 +890,11 @@ public partial class WorldView : Node3D
             }
             var doors = _state.Doors.Where(d => d.Floor == f).ToList();
             var doorEdges = doors.SelectMany(d => d.Edges()).ToHashSet();
-            Walls(root, edges.Where(e => !doorEdges.Contains(e)), Base(f), h, f == GameState.BasementFloor ? BasementWall : col, cut ? new Color("#e4e8eb") : col, b);
+            Walls(root, edges.Where(e => !doorEdges.Contains(e)), Base(f), h, f == GameState.BasementFloor ? BasementWall : col, cut ? new Color("#e4e8eb") : col, b,
+                cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null);
             if (glass.Count > 0) GlassWalls(root, glass.Where(e => !doorEdges.Contains(e) && !edges.Contains(e)), Base(f), h);
             foreach (var d in doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e)))) DoorModel(root, d, Base(f), h, _doorLeaves);
+            if (cut && _fullWalls) ExitSigns(root, doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))), Base(f), h);
             if (!cut) FacadeDetail(root, b, f);
             if (cut)
                 foreach (var r in _state.Rooms.Where(r => r.BuildingId == b.Id && r.Floor == f))
@@ -904,7 +951,7 @@ public partial class WorldView : Node3D
     }
 
     /// <summary>Draw wall edges as merged runs so a long wall is one mesh.</summary>
-    void Walls(Node3D root, IEnumerable<(int x, int z, int dir)> edges, float y, float h, Color outer, Color inner, Building b)
+    void Walls(Node3D root, IEnumerable<(int x, int z, int dir)> edges, float y, float h, Color outer, Color inner, Building b, Material paint = null)
     {
         var list = edges.ToList();
         foreach (var dir in new[] { 0, 1 })
@@ -924,6 +971,17 @@ public partial class WorldView : Node3D
                     var wall = dir == 0 ? Box(root, new Vector3(g.Key, y + h / 2, start + len / 2f), new Vector3(th, h, len + (isOuter ? 0.25f : 0)), c)
                         : Box(root, new Vector3(start + len / 2f, y + h / 2, g.Key), new Vector3(len + (isOuter ? 0.25f : 0), h, th), c);
                     if (isOuter && WallMat(c) is { } wm) wall.MaterialOverride = wm;
+                    if (paint != null && !isOuter) wall.MaterialOverride = paint;
+                    if (paint != null && isOuter && _fullWalls)
+                    {
+                        // first person: the inside face of the facade gets the same paint as the inner walls
+                        var inSide = dir == 0 ? (g.Key == b.X ? 1 : -1) : (g.Key == b.Z ? 1 : -1);
+                        var off = th / 2 + 0.012f;
+                        var lining = dir == 0 ? Box(root, new Vector3(g.Key + inSide * off, y + h / 2, start + len / 2f), new Vector3(0.02f, h, len), c)
+                            : Box(root, new Vector3(start + len / 2f, y + h / 2, g.Key + inSide * off), new Vector3(len, h, 0.02f), c);
+                        lining.MaterialOverride = paint;
+                        lining.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+                    }
                     if (i < along.Count) { start = along[i]; prev = start; }
                 }
             }
@@ -1327,6 +1385,7 @@ public partial class WorldView : Node3D
             if (o.Def.Chain && o.Status <= ObjStatus.Delivered) Tint(n, Brand.Ink);
             else if (o.Def.Chain && o.Status != ObjStatus.Live) AddMarker(o, pos);
             _objects.AddChild(n);
+            AddPlume(n, o);
         }
         _racks.Update(racks);
     }
@@ -1727,7 +1786,7 @@ public partial class WorldView : Node3D
         Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.1f, 0.1f) }, busB, new Color("#d8dde1"));
         if (fiberTray.Count > 0)
         {
-            var trayMat = new StandardMaterial3D { AlbedoColor = Brand.Fiber, Roughness = 0.45f, EmissionEnabled = true, Emission = Brand.Fiber, EmissionEnergyMultiplier = 0.35f };
+            var trayMat = new StandardMaterial3D { AlbedoColor = Brand.Fiber, Roughness = 0.45f, EmissionEnabled = true, Emission = Brand.Fiber, EmissionEnergyMultiplier = _fullWalls ? 0.08f : 0.35f };
             MultiMat(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.03f, 0.36f) }, fiberTray, trayMat);
             MultiMat(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.12f, 0.025f) }, trayLip, trayMat);
             Multi(_objects, new BoxMesh { Size = new Vector3(1.0f, 0.06f, 0.22f) }, fiberBundle, new Color("#f2c230"));

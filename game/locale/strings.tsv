@@ -432,7 +432,7 @@ opt_section_quality	Quality	Kwaliteit
 opt_preset_low	Performance	Prestaties
 opt_preset_medium	Balanced	Gebalanceerd
 opt_preset_high	Quality	Kwaliteit
-opt_preset_help	Sets shadows, ambient occlusion, fog and anti-aliasing in one go.	Zet schaduwen, ambient occlusion, nevel en anti-aliasing in één keer.
+opt_preset_help	Sets all graphics options below in one go. Ultra is meant for strong graphics cards (RTX 3060 / RX 6700 or better).	Zet alle grafische opties hieronder in één keer. Ultra is bedoeld voor sterke videokaarten (RTX 3060 / RX 6700 of beter).
 opt_section_graphics	Graphics	Graphics
 opt_shadows	Shadows	Schaduwen
 opt_shadows_help	Shadows of buildings, trees and equipment.	Schaduwen van gebouwen, bomen en apparatuur.
@@ -444,7 +444,7 @@ opt_msaa	Anti-aliasing	Anti-aliasing
 opt_msaa_help	Smooths jagged edges. Higher costs more graphics power.	Strijkt kartelranden glad. Hoger vraagt meer van de videokaart.
 opt_off	Off	Uit
 opt_lighting	Lighting quality	Lichtkwaliteit
-opt_lighting_help	High adds light that bounces off walls and ground; Ultra adds full global illumination. Ultra needs a strong graphics card.	Hoog voegt licht toe dat terugkaatst van muren en grond; Ultra voegt volledige globale belichting toe. Ultra vraagt een sterke videokaart.
+opt_lighting_help	High adds light that bounces off walls and ground, more indoor lamps and reflections when you walk around; Ultra adds full global illumination and even more lamps. Ultra needs a strong graphics card.	Hoog voegt licht toe dat terugkaatst van muren en grond, meer lampen binnen en reflecties als je rondloopt; Ultra voegt volledige globale belichting en nog meer lampen toe. Ultra vraagt een sterke videokaart.
 opt_light_standard	Standard	Standaard
 opt_light_high	High	Hoog
 opt_light_ultra	Ultra	Ultra
@@ -2143,3 +2143,17 @@ ptree_route_hall_n	{0}: racks on one feed only. Place a PDU on the other side (o
 ptree_route_hall_partial	{0}: {1} of {2} racks have A and B. Add outlets on the other side for the rest.	{0}: {1} van {2} racks hebben A en B. Zet aan de andere zijde aansluitingen bij voor de rest.
 ptree_route_hall_ab	{0}: A+B, but both sides share a UPS or switchboard. Feed the B side from its own UPS and switchboard for 2N.	{0}: A+B, maar beide zijden delen een UPS of hoofdverdeler. Voed de B-zijde vanuit een eigen UPS en hoofdverdeler voor 2N.
 ptree_route_hall_2n	{0}: 2N, A and B share nothing.	{0}: 2N, A en B delen niets.
+sign_exit	EXIT	NOODUITGANG
+opt_preset_ultra	Ultra	Ultra
+opt_q_low	Low	Laag
+opt_q_medium	Medium	Gemiddeld
+opt_q_high	High	Hoog
+opt_q_normal	Normal	Normaal
+opt_shadow_quality	Shadow quality	Schaduwkwaliteit
+opt_shadow_quality_help	Sharper and softer-edged shadows that reach further. Ultra also gives indoor lamps soft shadows.	Scherpere schaduwen met zachte randen die verder reiken. Ultra geeft ook lampen binnen zachte schaduwen.
+opt_reflections	Reflections	Reflecties
+opt_reflections_help	Lamps and racks reflect in glossy hall floors, puddles and windows.	Lampen en racks spiegelen in glanzende halvloeren, plassen en ramen.
+opt_volumetric	Volumetric haze	Volumetrische nevel
+opt_volumetric_help	A light haze in the air: sun rays outside and a soft glow around the lamps in the halls. Heavy on the graphics card.	Een lichte nevel in de lucht: zonnestralen buiten en een zachte gloed rond de lampen in de hallen. Zwaar voor de videokaart.
+opt_detail	Detail	Detail
+opt_detail_help	How far models keep their full detail, texture sharpness at an angle, the quality of soft shadows in corners, and how far you see servers inside racks.	Hoe ver modellen hun volle detail houden, scherpte van texturen onder een hoek, de kwaliteit van zachte schaduwen in hoeken, en hoe ver je servers in racks ziet.

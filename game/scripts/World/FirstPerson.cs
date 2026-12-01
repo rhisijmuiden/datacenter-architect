@@ -19,14 +19,16 @@ public partial class FirstPerson : Node3D
     public Rect2 Bounds = new(-20, -20, 104, 104);
     GameState _state;
     Nav _nav;
-    float _bob, _y;
+    float _bob, _y, _sway;
+    /// <summary>Walking speed eases in and out, so starting and stopping feel like a person and not a camera on rails.</summary>
+    Vector3 _vel;
     /// <summary>Called when the walker steps through a lift to another floor or walks in or out of a building.</summary>
     public Action Moved;
     public Action Exit;
 
     public override void _Ready()
     {
-        Camera = new Camera3D { Fov = 70, Near = 0.08f, Far = 900 };
+        Camera = new Camera3D { Fov = 74, Near = 0.06f, Far = 900 };
         AddChild(Camera);
     }
 
@@ -116,18 +118,28 @@ public partial class FirstPerson : Node3D
         var k = new Vector2(
             (Input.IsKeyPressed(Key.D) || Input.IsKeyPressed(Key.Right) ? 1 : 0) - (Input.IsKeyPressed(Key.A) || Input.IsKeyPressed(Key.Left) ? 1 : 0),
             (Input.IsKeyPressed(Key.S) || Input.IsKeyPressed(Key.Down) ? 1 : 0) - (Input.IsKeyPressed(Key.W) || Input.IsKeyPressed(Key.Up) ? 1 : 0));
-        var moving = k != Vector2.Zero;
-        if (moving)
+        var run = Input.IsKeyPressed(Key.Shift);
+        var right = new Vector3(Mathf.Cos(Yaw), 0, -Mathf.Sin(Yaw));
+        var fwd = new Vector3(-Mathf.Sin(Yaw), 0, -Mathf.Cos(Yaw));
+        var want = k == Vector2.Zero ? Vector3.Zero : (right * k.Normalized().X - fwd * k.Normalized().Y) * (run ? RunSpeed : WalkSpeed);
+        // ease towards the wanted speed: quick to start, a little slower to stop
+        _vel = _vel.Lerp(want, Mathf.Min(1, dt * (want == Vector3.Zero ? 9 : 7)));
+        if (_vel.LengthSquared() < 0.0004f) _vel = Vector3.Zero;
+        if (_vel != Vector3.Zero)
         {
-            k = k.Normalized() * (Input.IsKeyPressed(Key.Shift) ? RunSpeed : WalkSpeed) * dt;
-            var right = new Vector3(Mathf.Cos(Yaw), 0, -Mathf.Sin(Yaw));
-            var fwd = new Vector3(-Mathf.Sin(Yaw), 0, -Mathf.Cos(Yaw));
-            var step = right * k.X - fwd * k.Y;
+            var step = _vel * dt;
             var wasInside = Inside;
+            var before = Position;
             Step(step.X, 0); Step(0, step.Z);
+            // bumping into a wall stops the speed in that direction
+            var moved = Position - before;
+            if (Mathf.Abs(moved.X) < Mathf.Abs(step.X) * 0.5f) _vel.X = 0;
+            if (Mathf.Abs(moved.Z) < Mathf.Abs(step.Z) * 0.5f) _vel.Z = 0;
             if (Inside != wasInside) Moved?.Invoke();
-            _bob += dt * (Input.IsKeyPressed(Key.Shift) ? 14 : 9);
+            _bob += dt * (run ? 13 : 8.5f) * Mathf.Clamp(_vel.Length() / WalkSpeed, 0, 1.3f);
         }
+        // a small roll into sideways steps
+        _sway = Mathf.Lerp(_sway, -right.Dot(_vel) * 0.006f, Mathf.Min(1, dt * 6));
         Apply(dt);
     }
 
@@ -153,9 +165,14 @@ public partial class FirstPerson : Node3D
     void Apply(float dt)
     {
         _y = dt <= 0 ? Ground() : Mathf.Lerp(_y, Ground(), Mathf.Min(1, dt * 10));
-        var bob = AppSettings.Instance.MovingParts ? Mathf.Sin(_bob) * 0.035f : 0;
-        Camera.Position = new Vector3(0, _y + Eye + bob, 0);
-        Camera.Rotation = new Vector3(Pitch, Yaw, 0);
+        var amp = Mathf.Clamp(_vel.Length() / WalkSpeed, 0, 1.3f);
+        var on = AppSettings.Instance.MovingParts;
+        // the head goes up and down twice per stride and a little side to side once per stride
+        var bob = on ? (Mathf.Abs(Mathf.Sin(_bob)) - 0.5f) * 0.045f * amp : 0;
+        var side = on ? Mathf.Cos(_bob) * 0.018f * amp : 0;
+        var right = new Vector3(Mathf.Cos(Yaw), 0, -Mathf.Sin(Yaw));
+        Camera.Position = new Vector3(0, _y + Eye + bob, 0) + right * side;
+        Camera.Rotation = new Vector3(Pitch, Yaw, on ? _sway : 0);
     }
 
     /// <summary>The point the walker stands on, for sound and the weather.</summary>

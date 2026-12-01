@@ -70,10 +70,12 @@ public partial class WorldView
         [new Color("#cfd4d8")] = ("concrete_wall_008", 4f),
     };
 
-    /// <summary>Outer wall material for a facade colour: brick, ribbed cladding or precast concrete.</summary>
+    /// <summary>Outer wall material for a facade colour: brick, ribbed cladding or precast concrete, weathered (World/FacadeLook.cs).</summary>
     internal static Material WallMat(Color c)
     {
         if (!WallTextures.TryGetValue(c, out var t)) return null;
+        var (a, n) = GroundTexture(t.tex);
+        if (a != null) return FacadeLook.For(t.tex, t.metres, Lift(c), a, n, t.tex == "red_brick" ? 1f : 0.25f);
         if (GrainMats.TryGetValue((c, -100 - t.metres), out var m)) return m;
         return GrainMats[(c, -100 - t.metres)] = Textured(new StandardMaterial3D { AlbedoColor = Lift(c), Roughness = 0.85f }, t.tex, t.metres, 30, 1f);
     }

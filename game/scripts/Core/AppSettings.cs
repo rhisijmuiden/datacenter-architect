@@ -39,6 +39,14 @@ public class AppSettings
     public int Msaa = 2;
     /// <summary>0 = standard, 1 = high (bounce light, SSIL), 2 = ultra (global illumination, SDFGI).</summary>
     public int Lighting = 1;
+    /// <summary>Shadow sharpness and reach: 0 low, 1 medium, 2 high, 3 ultra.</summary>
+    public int ShadowQuality = 2;
+    /// <summary>Screen-space reflections on glossy floors and wet streets.</summary>
+    public bool Reflections = true;
+    /// <summary>Volumetric haze: light shafts and glow around lamps (heavy).</summary>
+    public bool VolumetricFog;
+    /// <summary>Level of detail: 0 low, 1 normal, 2 ultra (model detail at a distance, texture sharpness, AO/bounce quality, server detail range).</summary>
+    public int Detail = 1;
     /// <summary>Grass tufts and flowers on open land.</summary>
     public bool Grass = true;
     public bool BlinkingLights = true;
@@ -96,6 +104,10 @@ public class AppSettings
         s.Msaa = Get("graphics", "msaa", s.Msaa) switch { 0 => 0, 2 => 2, 4 => 4, 8 => 8, _ => 2 };
         s.Lighting = Mathf.Clamp(Get("graphics", "lighting", s.Lighting), 0, 2);
         s.Grass = Get("graphics", "grass", s.Grass);
+        s.ShadowQuality = Mathf.Clamp(Get("graphics", "shadow_quality", s.ShadowQuality), 0, 3);
+        s.Reflections = Get("graphics", "reflections", s.Reflections);
+        s.VolumetricFog = Get("graphics", "volumetric_fog", s.VolumetricFog);
+        s.Detail = Mathf.Clamp(Get("graphics", "detail", s.Detail), 0, 2);
         s.BlinkingLights = Get("graphics", "blinking_lights", s.BlinkingLights);
         s.MovingParts = Get("graphics", "moving_parts", s.MovingParts);
         s.DayNight = Get("graphics", "day_night", s.DayNight);
@@ -139,6 +151,10 @@ public class AppSettings
         cfg.SetValue("graphics", "fog", Fog);
         cfg.SetValue("graphics", "msaa", Msaa);
         cfg.SetValue("graphics", "lighting", Lighting);
+        cfg.SetValue("graphics", "shadow_quality", ShadowQuality);
+        cfg.SetValue("graphics", "reflections", Reflections);
+        cfg.SetValue("graphics", "volumetric_fog", VolumetricFog);
+        cfg.SetValue("graphics", "detail", Detail);
         cfg.SetValue("graphics", "grass", Grass);
         cfg.SetValue("graphics", "blinking_lights", BlinkingLights);
         cfg.SetValue("graphics", "moving_parts", MovingParts);
@@ -167,6 +183,7 @@ public class AppSettings
         var d = new AppSettings();
         WindowMode = d.WindowMode; Resolution = d.Resolution; Monitor = d.Monitor; VSync = d.VSync; MaxFps = d.MaxFps; UiScale = d.UiScale;
         Shadows = d.Shadows; AmbientOcclusion = d.AmbientOcclusion; Fog = d.Fog; Msaa = d.Msaa;
+        Lighting = d.Lighting; Grass = d.Grass; ShadowQuality = d.ShadowQuality; Reflections = d.Reflections; VolumetricFog = d.VolumetricFog; Detail = d.Detail;
         BlinkingLights = d.BlinkingLights; MovingParts = d.MovingParts; SmoothCamera = d.SmoothCamera;
         DayNight = d.DayNight; Weather = d.Weather; Seasons = d.Seasons; MouseSensitivity = d.MouseSensitivity; InvertMouse = d.InvertMouse;
         MasterVolume = d.MasterVolume; AmbienceVolume = d.AmbienceVolume; InterfaceVolume = d.InterfaceVolume;

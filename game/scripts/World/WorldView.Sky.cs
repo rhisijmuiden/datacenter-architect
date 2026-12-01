@@ -185,11 +185,13 @@ public partial class WorldView
             _skyMat.GroundHorizonColor = sky.Lightened(0.22f);
             _skyMat.GroundBottomColor = new Color("#4d6b3c").Lerp(new Color("#0b1016"), night);
             var amb = new Color("#3a4f7a").Lerp(new Color("#b9d6f2"), day); // cool sky fill against the warm sun
-            env.AmbientLightColor = Indoor ? new Color("#f2f6ff") : amb;
+            env.AmbientLightColor = Indoor ? new Color("#dfe8f4") : amb;
             env.AmbientLightSkyContribution = Indoor ? 0f : 0.35f * day;
-            env.AmbientLightEnergy = Indoor ? 0.85f : 0.22f + 0.04f * day + 0.24f * _cloud * day + _flash * 0.9f;
+            env.AmbientLightEnergy = Indoor ? (_lighting >= 1 ? 0.34f : 0.46f) : 0.22f + 0.04f * day + 0.24f * _cloud * day + _flash * 0.9f;
             env.FogLightColor = new Color("#1b2636").Lerp(new Color("#bfe0f4"), day).Lerp(grey, _cloud * 0.5f);
             // fog thins the far view but never hides the site under the camera
+            WalkLook(env);
+            UpdatePlumes();
             env.FogDensity = Indoor ? 0.0006f : 0.0007f + _fogK * 0.0075f + night * 0.0008f;
         }
 
