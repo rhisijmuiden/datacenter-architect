@@ -95,7 +95,6 @@ public static class Demo
         s.AddObject(ObjKind.Vending, 53, 15, 0, 0);
         s.AddObject(ObjKind.Terminal, 47, 13, 0, 0);
         for (var i = 0; i < 3; i++) { s.AddObject(ObjKind.Desk, 39 + i * 2 % 6, 13 + i * 2, 0, 0); s.AddObject(ObjKind.Chair, 39 + i * 2 % 6, 14 + i * 2, 2, 0); }
-        s.AddObject(ObjKind.MeetingTable, 39, 22, 0, 0);
         // a passenger lift in the reception and stairs in the director's office take people upstairs
         s.AddObject(ObjKind.Stairs, 50, 21, 0, 0);
         s.AddObject(ObjKind.PassengerLift, 42, 20, 0, 0);
@@ -134,6 +133,8 @@ public static class Demo
         // chillers on the datacenter roof
         foreach (var x in new[] { 10, 14, 18 }) s.AddObject(ObjKind.Chiller, x, 16, 0, GameState.RoofFloor);
         foreach (var r in s.Rooms) r.Stage = Stage.Done;
+        // the lobby at the office entrance furnishes itself (counter, logo wall, gates, kiosk, waiting corner)
+        foreach (var r in s.Rooms.Where(r => r.Type == RoomType.Reception).ToList()) s.AutoFurnish(r);
         foreach (var x in s.Objects) x.Status = ObjStatus.Live;
         foreach (var r in s.Rooms) r.Temp = 23;
         // a warehouse going up, and a row of racks still on its way

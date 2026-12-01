@@ -264,8 +264,10 @@ public static class Models
         [ObjKind.Spine] = "spine", [ObjKind.EdgeSwitch24] = "spine", [ObjKind.EdgeSwitch48] = "spine", [ObjKind.DistSwitch] = "core_router", [ObjKind.Odf] = "odf", [ObjKind.BatteryContainer] = "battery_container",
         [ObjKind.LampPost] = "lamp_post", [ObjKind.Bench] = "bench", [ObjKind.ParkBench] = "park_bench", [ObjKind.PicnicTable] = "picnic_table", [ObjKind.TerraceSet] = "terrace_set", [ObjKind.BikeRack] = "bike_rack", [ObjKind.BikeShed] = "bike_shed", [ObjKind.EvCharger] = "ev_charger",
         [ObjKind.Bollard] = "bollard", [ObjKind.CameraPole] = "camera_pole",
+        [ObjKind.WasteBin] = "waste_bin", [ObjKind.Planter] = "planter", [ObjKind.Flagpole] = "flagpole", [ObjKind.SmokingShelter] = "smoking_shelter", [ObjKind.SiteSign] = "site_sign",
         [ObjKind.Tree] = "tree_young", [ObjKind.Shrub] = "bush_round",
         [ObjKind.GuardBooth] = "guard_booth", [ObjKind.Intercom] = "intercom", [ObjKind.PedGate] = "ped_gate", [ObjKind.SolarPanel] = "solar_panel",
+        [ObjKind.ReceptionDesk] = "reception_desk", [ObjKind.LogoWall] = "logo_wall", [ObjKind.SpeedGate] = "speed_gate", [ObjKind.CheckInKiosk] = "checkin_kiosk", [ObjKind.GuardPodium] = "guard_podium",
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
     };
 
@@ -281,12 +283,15 @@ public static class Models
         "led_port" => Leds.Port,
         "led_port_amber" => Leds.PortAmber,
         "led_status" => Leds.Status,
-        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" => Screens.For(name),
+        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
         "aisle_glass" => World.WorldView.AisleGlass,
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };
+
+    /// <summary>Whether the object kind has its own model file.</summary>
+    public static bool HasMade(ObjKind k) => MadeModels.TryGetValue(k, out var f) && Assets.Has("made/" + f + ".glb");
 
     static bool Made(ObjKind k, Node3D n)
     {
@@ -322,6 +327,16 @@ public static class Models
                 Assets.Place(n, $"made/gate_posts_{cells}.glb", Vector3.Zero, 1, 0, MadeMat);
                 var leaf = new Node3D { Name = "Leaf" }; n.AddChild(leaf);
                 Assets.Place(leaf, $"made/gate_leaf_{cells}.glb", Vector3.Zero, 1, 0, MadeMat);
+                return true;
+            case ObjKind.SpeedGate:
+                // the lane body and two glass flaps hinged at the cabinets (WorldView.AnimateSpeedGates opens them)
+                if (!Assets.Has("made/speed_gate_flap.glb")) return false;
+                Assets.Place(n, "made/speed_gate.glb", Vector3.Zero, 1, 0, MadeMat);
+                foreach (var (name, x, yaw) in new[] { ("FlapL", -0.37f, 0f), ("FlapR", 0.37f, 180f) })
+                {
+                    var flap = new Node3D { Name = name, Position = new Vector3(x, 0, 0), RotationDegrees = new Vector3(0, yaw, 0) }; n.AddChild(flap);
+                    Assets.Place(flap, "made/speed_gate_flap.glb", Vector3.Zero, 1, 0, MadeMat);
+                }
                 return true;
             case ObjKind.WindTurbine:
                 if (!Assets.Has("made/wind_rotor.glb")) return false;
@@ -598,6 +613,37 @@ public static class Models
         var drop = Mathf.Max(3f, top - 4f);
         var cable = Box(up, new Vector3(0, top - 0.3f - drop / 2, tz), new Vector3(0.03f, drop, 0.03f), new Color("#24282d")); cable.Name = "Cable";
         Assets.Place(up, "made/crane_hook.glb", new Vector3(0, top - 0.3f - drop, tz), 1, 0, Vehicle);
+        return n;
+    }
+
+    /// <summary>
+    /// Flat-top tower crane for big sites (tools/models/blender/construction.py): a cross base with ballast, 3 m lattice
+    /// mast sections up to <paramref name="height"/>, and the slewing "Jib" node with the cab, the jib sections out to
+    /// <paramref name="reach"/>, the counter-jib with its ballast, a trolley and the hook with a load.
+    /// </summary>
+    public static Node3D TowerCrane(float height, float reach)
+    {
+        if (!Assets.Has("made/tower_mast.glb")) return Crane(height, reach);
+        var n = new Node3D { Name = "TowerCrane" };
+        Assets.Place(n, "made/tower_base.glb", Vector3.Zero, 1, 0, Vehicle);
+        var sections = Mathf.Max(2, Mathf.CeilToInt((height - 1.2f) / 3f));
+        var mast = new List<Transform3D>();
+        for (var i = 0; i < sections; i++) mast.Add(new Transform3D(Basis.Identity, new Vector3(0, 1.2f + i * 3f, 0)));
+        Assets.Many(n, Assets.Mesh("made/tower_mast.glb", Vehicle), mast);
+        var top = 1.2f + sections * 3f;
+        var up = new Node3D { Name = "Jib", Position = new Vector3(0, top, 0) }; n.AddChild(up);
+        Assets.Place(up, "made/tower_slew.glb", Vector3.Zero, 1, 0, Vehicle);
+        var jsec = Mathf.Max(4, Mathf.CeilToInt(reach / 2.5f));
+        var jib = new List<Transform3D>();
+        for (var i = 0; i < jsec; i++) jib.Add(new Transform3D(Basis.Identity, new Vector3(0, 1.35f, 1.3f + i * 2.5f)));
+        Assets.Many(up, Assets.Mesh("made/tower_jib.glb", Vehicle), jib);
+        Assets.Place(up, "made/tower_counterjib.glb", new Vector3(0, 1.35f, -1.3f), 1, 0, Vehicle);
+        var jl = jsec * 2.5f;
+        var tz = 1.3f + jl * 0.55f;
+        Assets.Place(up, "made/crane_trolley.glb", new Vector3(0, 1.2f, tz), 1, 0, Vehicle);
+        var drop = Mathf.Max(4f, top - 6f);
+        var cable = Box(up, new Vector3(0, 1.05f - drop / 2, tz), new Vector3(0.03f, drop, 0.03f), new Color("#24282d")); cable.Name = "Cable";
+        Assets.Place(up, "made/crane_hook.glb", new Vector3(0, 1.05f - drop, tz), 1, 0, Vehicle);
         return n;
     }
 

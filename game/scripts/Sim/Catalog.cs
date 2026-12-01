@@ -46,6 +46,10 @@ public enum ObjKind
     // network tree: edge switches in the halls and the distribution switch in the MMR.
     // The values leave room for Pdu75 and Pdu300 of the power tree, so saves keep their kinds whichever lands first.
     EdgeSwitch24 = EvCharger + 3, EdgeSwitch48, DistSwitch,
+    // the lobby at the main entrance (Reinder, 2026-12-01): reception counter, logo wall, speed gates, check-in kiosk, guard podium
+    ReceptionDesk, LogoWall, SpeedGate, CheckInKiosk, GuardPodium,
+    // street furniture (outdoor HD pass). Numbered with a gap after DistSwitch so kinds other branches add in between keep their numbers.
+    WasteBin = DistSwitch + 40, Planter, Flagpole, SmokingShelter, SiteSign,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -145,6 +149,11 @@ public static class Catalog
         [ObjKind.ParkBench] = new(ObjKind.ParkBench, "obj_park_bench", 2, 1, 650, Where.Outside, true),
         [ObjKind.PicnicTable] = new(ObjKind.PicnicTable, "obj_picnic_table", 2, 2, 900, Where.Outside, true),
         [ObjKind.TerraceSet] = new(ObjKind.TerraceSet, "obj_terrace_set", 2, 2, 1800, Where.OutsideOrRoof, true),
+        [ObjKind.WasteBin] = new(ObjKind.WasteBin, "obj_waste_bin", 1, 1, 380, Where.Outside, true),
+        [ObjKind.Planter] = new(ObjKind.Planter, "obj_planter", 2, 1, 1400, Where.OutsideOrRoof, true),
+        [ObjKind.Flagpole] = new(ObjKind.Flagpole, "obj_flagpole", 1, 1, 2600, Where.Outside, true),
+        [ObjKind.SmokingShelter] = new(ObjKind.SmokingShelter, "obj_smoking_shelter", 2, 2, 7800, Where.Outside, true),
+        [ObjKind.SiteSign] = new(ObjKind.SiteSign, "obj_site_sign", 1, 1, 3200, Where.Outside, true),
         [ObjKind.BikeShed] = new(ObjKind.BikeShed, "obj_bikeshed", 4, 2, 9500, Where.Outside, true, PowerKw: 4),
         [ObjKind.EvCharger] = new(ObjKind.EvCharger, "obj_evcharger", 1, 1, 4800, Where.Outside, true, PowerKw: 22),
         [ObjKind.GuardBooth] = new(ObjKind.GuardBooth, "obj_guardbooth", 2, 2, 28000, Where.Outside, true),
@@ -195,6 +204,13 @@ public static class Catalog
         [ObjKind.PalletJack] = new(ObjKind.PalletJack, "obj_pallet_jack", 1, 1, 650, Where.Room, false, Rooms: new[] { RoomType.Warehouse, RoomType.Storage, RoomType.LoadingDock }),
         [ObjKind.Shredder] = new(ObjKind.Shredder, "obj_shredder", 1, 1, 18000, Where.Room, true, PowerKw: 1, Rooms: new[] { RoomType.Warehouse, RoomType.Storage }),
         [ObjKind.SocDesk] = new(ObjKind.SocDesk, "obj_soc_desk", 2, 1, 9000, Where.Room, true, PowerKw: 0.4, Rooms: new[] { RoomType.Soc }),
+        // the lobby: a two-tier counter (receptionist at the front, visitors at the back), the logo wall behind it, speed gates
+        // people walk through (they do not block), a self check-in kiosk with a badge printer and a podium where a guard stands
+        [ObjKind.ReceptionDesk] = new(ObjKind.ReceptionDesk, "obj_reception_desk", 3, 1, 6500, Where.Room, true, PowerKw: 0.2, Rooms: new[] { RoomType.Reception }),
+        [ObjKind.LogoWall] = new(ObjKind.LogoWall, "obj_logo_wall", 3, 1, 9000, Where.Room, true, PowerKw: 0.1, Rooms: new[] { RoomType.Reception }),
+        [ObjKind.SpeedGate] = new(ObjKind.SpeedGate, "obj_speed_gate", 1, 1, 7500, Where.Room, false, PowerKw: 0.1, Rooms: new[] { RoomType.Reception }),
+        [ObjKind.CheckInKiosk] = new(ObjKind.CheckInKiosk, "obj_checkin_kiosk", 1, 1, 4500, Where.Room, true, PowerKw: 0.1, Rooms: new[] { RoomType.Reception }),
+        [ObjKind.GuardPodium] = new(ObjKind.GuardPodium, "obj_guard_podium", 1, 1, 3500, Where.Room, true, PowerKw: 0.05, Rooms: new[] { RoomType.Reception }),
     };
 
     /// <summary>Capacity multiplier per upgrade level for CRAH units, chillers and cooling towers.</summary>

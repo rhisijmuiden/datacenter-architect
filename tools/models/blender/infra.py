@@ -4,7 +4,7 @@
 
 Each model fills its footprint in the game (1 cell = 1 m), stands on the origin and faces -Y in Blender (+Z, the
 front, in Godot). Fan rotors are separate nodes named Fan* so the game can spin them. Materials named glow_* and
-lamp become the game's glowing brand colours.
+lamp become the game's glowing brand colours. Transformers, switchgear, UPSs and batteries are built by power.py.
 """
 import os, sys, math, random
 sys.path.insert(0, os.path.dirname(__file__))
@@ -161,114 +161,6 @@ def generator():
         for y in (-hy + 0.09, hy - 0.09):
             o.append(torus(0.06, 0.015, V((x, y, E1 + 0.12)), 'dark_steel', (math.radians(90), 0, 0), 12, 6))
     save(P('generator'), o)
-
-
-def transformer():
-    reset(); o = []
-    W, D = 1.9, 1.9
-    o.append(box((1.95, 1.95, 0.12), V((0, 0, 0.06)), 'concrete', 0.02))
-    o.append(box((1.1, 1.0, 1.6), V((0, 0, 0.12 + 0.8)), 'paint_grey', 0.04))           # tank
-    o.append(box((1.16, 1.06, 0.06), V((0, 0, 0.12 + 1.62)), 'paint_grey', 0.02))
-    for side in (-1, 1):                                                                    # radiator fins
-        for i in range(9):
-            o.append(box((0.025, 0.36, 1.3), V((-0.42 + i * 0.105, side * 0.7, 0.85)), 'paint_grey', 0.006))
-        o.append(cyl(0.035, 0.95, V((0, side * 0.7, 1.45)), 'paint_grey', 10, (0, math.radians(90), 0)))
-    for i, x in enumerate((-0.35, 0, 0.35)):                                               # HV bushings
-        for k in range(6):
-            o.append(cyl(0.085 if k % 2 == 0 else 0.065, 0.06, V((x, -0.2, 1.8 + k * 0.07)), 'porcelain', 16))
-        o.append(cyl(0.025, 0.12, V((x, -0.2, 2.26)), 'copper', 10))
-    for x in (-0.3, 0, 0.3):                                                                # LV bushings
-        o.append(cyl(0.05, 0.18, V((x, 0.25, 1.85)), 'porcelain', 12))
-    o.append(cyl(0.2, 0.9, V((0, 0.42, 2.05)), 'paint_grey', 20, (0, math.radians(90), 0)))  # conservator
-    o.append(cyl(0.03, 0.4, V((0.2, 0.3, 1.88)), 'paint_grey', 8))
-    o.append(box((0.4, 0.02, 0.3), V((0, -0.51, 1.2)), 'hazard', 0.005))
-    o.append(box((0.3, 0.02, 0.06), V((0, -0.52, 1.0)), 'glow_power', 0.004))
-    # details: lid bolts, lifting lugs, oil drain valve, earthing bar, cable trough, nameplate, warning sign
-    for i in range(10):
-        a = i / 10
-        for y in (-0.52, 0.52):
-            o.append(cyl(0.012, 0.02, V((-0.55 + a * 1.1, y, 1.66)), 'dark_steel', 6))
-    for x in (-0.5, 0.5):
-        o.append(torus(0.045, 0.012, V((x, 0, 1.72)), 'paint_grey', (math.radians(90), 0, math.radians(90)), 12, 6))
-    o.append(cyl(0.035, 0.12, V((0.4, -0.55, 0.3)), 'steel', 10, (math.radians(90), 0, 0)))
-    o.append(cyl(0.05, 0.03, V((0.4, -0.62, 0.3)), 'red_paint', 10, (math.radians(90), 0, 0)))
-    o.append(box((0.5, 0.025, 0.05), V((-0.25, -0.53, 0.25)), 'copper', 0.004))
-    o.append(tube_path([V((-0.25, -0.53, 0.25)), V((-0.25, -0.75, 0.2)), V((-0.6, -0.9, 0.13))], 0.008, 'copper', 6))
-    o.append(box((1.9, 0.3, 0.08), V((0, 0.82, 0.16)), 'concrete', 0.01))
-    for x in (-0.3, 0, 0.3):
-        o.append(tube_path([V((x, 0.25, 1.75)), V((x, 0.55, 1.6)), V((x, 0.8, 0.5)), V((x, 0.82, 0.2))], 0.03, 'cable_dark', 8))
-    o.append(box((0.2, 0.012, 0.12), V((-0.3, -0.51, 0.75)), 'steel', 0.003))
-    save(P('transformer'), o)
-
-
-def cabinets(name, n, w, d, h, body, door, extra):
-    reset(); o = []
-    o.append(box((n * w, d, 0.08), V((0, 0, 0.04)), 'paint_dark', 0.01))
-    for i in range(n):
-        x = -n * w / 2 + w * (i + 0.5)
-        o.append(box((w - 0.01, d, h), V((x, 0, 0.08 + h / 2)), body, 0.015))
-        o.append(box((w - 0.06, 0.015, h - 0.12), V((x, -d / 2 - 0.004, 0.08 + h / 2)), door, 0.008))
-        o.append(box((0.025, 0.03, 0.18), V((x + w / 2 - 0.08, -d / 2 - 0.02, 0.08 + h * 0.55)), 'steel', 0.006))
-        extra(o, i, x, -d / 2 - 0.012, h)
-    o.append(box((n * w + 0.02, d + 0.02, 0.05), V((0, 0, 0.08 + h + 0.025)), 'paint_dark', 0.01))
-    # details: hinge pins, door labels, top cable glands with cables, side vent, kick plate, warning sign
-    for i in range(n):
-        x = -n * w / 2 + w * (i + 0.5)
-        for z in (0.35, h - 0.2):
-            o.append(cyl(0.012, 0.07, V((x - w / 2 + 0.035, -d / 2 - 0.012, 0.08 + z)), 'steel', 6))
-        o.append(box((0.12, 0.008, 0.045), V((x, -d / 2 - 0.015, 0.08 + h - 0.12)), 'paint_white', 0.002))
-        for k in (-1, 1):
-            g = V((x + k * w * 0.2, d * 0.15, 0.08 + h + 0.06))
-            o.append(cyl(0.03, 0.05, g, 'dark_steel', 10))
-            o.append(tube_path([g + V((0, 0, 0.02)), g + V((0, 0.06, 0.06)), g + V((0, d * 0.34, 0.07))], 0.016, 'cable_dark', 6))
-    o.append(box((0.012, 0.35, 0.5), V((n * w / 2 + 0.006, 0, 0.08 + h * 0.75)), 'paint_dark', 0.003))
-    for k in range(6):
-        o.append(box((0.014, 0.3, 0.012), V((n * w / 2 + 0.01, 0, 0.08 + h * 0.75 - 0.2 + k * 0.08)), 'paint_grey', 0))
-    o.append(box((n * w, 0.012, 0.06), V((0, -d / 2 - 0.006, 0.11)), 'dark_steel', 0.003))
-    o.append(box((0.1, 0.012, 0.1), V((-n * w / 2 + w * 0.5, -d / 2 - 0.02, 0.08 + h * 0.8)), 'hazard', 0.002, (0, math.radians(45), 0)))
-    save(P(name), o)
-
-
-def switchgear():
-    def extra(o, i, x, y, h):
-        o.append(box((0.22, 0.02, 0.14), V((x, y - 0.006, 1.55)), 'glass', 0.004))        # meter window
-        for k, c in enumerate(('glow_ok', 'glow_power', 'glow_alert')):
-            o.append(cyl(0.018, 0.02, V((x - 0.08 + k * 0.08, y - 0.01, 1.35)), c, 10, (math.radians(90), 0, 0), 0))
-        o.append(box((0.3, 0.02, 0.06), V((x, y - 0.006, 1.9)), 'accent_power', 0.004))
-        o.append(box((0.12, 0.03, 0.12), V((x, y - 0.01, 1.0)), 'paint_dark', 0.01))   # breaker handle
-        # details: ACB window with its rails of outgoing breakers, padlock hasp, warning sign, feeder label
-        rnd = random.Random('switchgear%d' % i)
-        o.append(box((0.38, 0.01, 0.3), V((x, y - 0.006, 0.6)), 'paint_dark', 0.003))
-        for r in range(2):
-            breaker_row(o, x - 0.162, y - 0.02, 0.52 + r * 0.15, 10, rnd)
-        o.append(box((0.02, 0.02, 0.05), V((x + 0.08, y - 0.03, 1.0)), 'hazard', 0.002))
-        warning_sign(o, V((x - 0.12, y - 0.006, 1.75)), 0.07)
-        o.append(box((0.14, 0.003, 0.04), V((x + 0.08, y - 0.006, 1.75)), 'label', 0))
-    cabinets('switchgear', 4, 0.48, 0.85, 2.1, 'paint_light', 'paint_white', extra)
-
-
-def ups():
-    def extra(o, i, x, y, h):
-        if i == 1:
-            o.append(box((0.26, 0.02, 0.18), V((x, y - 0.008, 1.5)), 'screen', 0.004))
-            o.append(box((0.22, 0.01, 0.12), V((x, y - 0.02, 1.5)), 'glow_cooling', 0.002))
-        for k in range(10):
-            o.append(box((w - 0.16, 0.01, 0.025), V((x, y - 0.006, 0.35 + k * 0.06)), 'paint_dark', 0.0))
-        o.append(box((w - 0.1, 0.012, 0.05), V((x, y - 0.008, 1.95)), 'accent_power', 0.003))
-    w = 0.62
-    cabinets('ups', 3, w, 0.85, 2.0, 'paint_dark', 'paint_grey', extra)
-
-
-def battery():
-    reset(); o = []
-    o.append(box((0.9, 0.8, 2.0), V((0, 0, 1.0)), 'paint_dark', 0.015))
-    o.append(box((0.8, 0.02, 1.85), V((0, -0.395, 1.0)), 'paint_grey', 0.006))
-    for r in range(6):                                                                      # battery strings behind a mesh door
-        for c in range(4):
-            o.append(box((0.17, 0.05, 0.2), V((-0.285 + c * 0.19, -0.42, 0.25 + r * 0.29)), 'rubber', 0.01))
-            o.append(box((0.04, 0.02, 0.02), V((-0.285 + c * 0.19 - 0.05, -0.45, 0.36 + r * 0.29)), 'glow_alert' if c % 2 else 'accent_power', 0.0))
-    o.append(box((0.6, 0.02, 0.05), V((0, -0.43, 1.92)), 'accent_power', 0.003))
-    save(P('battery'), o)
 
 
 def warning_sign(o, loc, size=0.08):
@@ -543,36 +435,10 @@ def lamp_post():
     save(P('lamp_post'), o)
 
 
-def bench():
-    reset(); o = []
-    for x in (-0.75, 0.75):                                                                # cast legs
-        o.append(box((0.07, 0.5, 0.42), V((x, 0, 0.21)), 'dark_steel', 0.02))
-        o.append(box((0.07, 0.08, 0.5), V((x, 0.2, 0.62)), 'dark_steel', 0.02, (math.radians(-12), 0, 0)))
-        o.append(box((0.07, 0.4, 0.05), V((x, -0.05, 0.62)), 'dark_steel', 0.02))
-    for k in range(4):
-        o.append(box((1.85, 0.1, 0.035), V((0, -0.17 + k * 0.115, 0.44)), 'wood', 0.012))
-    for k in range(3):
-        o.append(box((1.85, 0.035, 0.09), V((0, 0.24 + k * 0.012, 0.6 + k * 0.11)), 'wood', 0.012, (math.radians(-12), 0, 0)))
-    save(P('bench'), o)
 
 
-def bike_rack():
-    reset(); o = []
-    o.append(box((1.9, 0.3, 0.04), V((0, 0, 0.02)), 'concrete', 0.01))
-    for k in range(5):
-        x = -0.8 + k * 0.4
-        pts = [V((x, -0.35, 0.0))] + [V((x, -0.35 * math.cos(t), 0.55 + 0.25 * math.sin(t))) for t in [i * math.pi / 8 for i in range(9)]] + [V((x, 0.35, 0.0))]
-        pts[1] = V((x, -0.35, 0.55))
-        o.append(tube_path(pts, 0.022, 'galvanised', 8))
-    save(P('bike_rack'), o)
 
 
-def bollard():
-    reset(); o = []
-    o.append(cyl(0.1, 0.9, V((0, 0, 0.45)), 'dark_steel', 16))
-    o.append(cyl(0.104, 0.08, V((0, 0, 0.75)), 'hazard', 16, bevel=0))
-    o.append(cyl(0.1, 0.04, V((0, 0, 0.92)), 'dark_steel', 16, r2=0.06))
-    save(P('bollard'), o)
 
 
 def camera_pole():
@@ -715,8 +581,8 @@ def fence_electric():
 
 if __name__ == '__main__':
     only = set(os.environ.get('ONLY', '').split(',')) - {''}
-    for f in (generator, transformer, switchgear, ups, battery, pdu, diesel_tank, underground_tank,
-              core_router, spine, odf, battery_container, lamp_post, bench, bike_rack, bollard, camera_pole,
+    for f in (generator, pdu, diesel_tank, underground_tank,
+              core_router, spine, odf, battery_container, lamp_post, camera_pole,
               fence_mesh, fence_welded, fence_palisade, fence_wall, fence_electric):
         if not only or f.__name__ in only:
             f()

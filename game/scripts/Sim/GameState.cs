@@ -49,6 +49,8 @@ public class Room
     public Stage Stage { get; set; } = Stage.Walls;
     /// <summary>Office rooms: interior style (automatic unless the player picks one).</summary>
     public InteriorStyle Style { get; set; }
+    /// <summary>The area a zone was last laid out for by the interior designer (0 = not laid out); a change lays it out again.</summary>
+    public int AutoArea { get; set; }
     public int Priority { get; set; } = 2;
     public int Material { get; set; }
     public double Work { get; set; }
@@ -739,8 +741,10 @@ public partial class GameState
         Doors.Add(door);
         Touch();
         // with instant building the room is finished before it has a door: furnish it once the door is in
-        if (Creative.InstantBuild)
-            foreach (var r in Rooms.Where(r => r.Floor == floor && r.Stage == Stage.Done && Furnishable(r.Type) && DoorsOf(r).Contains(door)).ToList())
+        // a lobby waits for its entrance door, so the counter can face it
+        if (!_zoneDoors && (Creative.InstantBuild || IsEntrance(door)))
+            foreach (var r in Rooms.Where(r => r.Floor == floor && r.Stage == Stage.Done && Furnishable(r.Type) && DoorsOf(r).Contains(door)
+                                               && (Creative.InstantBuild || r.Type == RoomType.Reception)).ToList())
                 RoomFinished(r);
         return door;
     }
