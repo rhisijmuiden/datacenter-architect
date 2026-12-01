@@ -1791,6 +1791,13 @@ public partial class Main : Node3D
                 if (args.Contains("--close")) _cam.SetView(0.6f, 0.7f, 13, new Vector3(10, WorldView.Base(B), 8));
             }
         }
+        else if (args.Contains("--office-life"))
+        {
+            // office model: CEO's office, shared directors' room, open-plan offices with teams, meeting room and canteen (use with --time and --rush-hour)
+            StartGame(Demo.Office(), false);
+            SetView(0, false);
+            _speed = 0;
+        }
         else if (args.Contains("--office-demo"))
         {
             // playtest: an office building whose rooms the interior designer furnished by itself, in the three styles
@@ -2107,6 +2114,12 @@ public partial class Main : Node3D
             if (args.Contains("--close")) _cam.SetView(0.6f, 0.75f, 22, new Vector3(33, 0, 50));
             if (args.Contains("--busy-park")) _cam.SetView(0.7f, 0.85f, 30, new Vector3(22, 0, 48));
             if (args.Contains("--desks")) { SetView(0, false); _cam.SetView(0.3f, 0.95f, 20, new Vector3(45, 0, 19)); }
+        }
+        if (args.Contains("--office-life"))
+        {
+            SetView(0, false);
+            _cam.SetView(0.3f, 1.0f, 30, new Vector3(19, 0, 12));
+            if (args.Contains("--close")) _cam.SetView(0.45f, 0.8f, 14, new Vector3(19, 0, 15));
         }
         var wxi = Array.IndexOf(args, "--weather");
         if (wxi >= 0 && wxi + 1 < args.Length) _world.ForceWeather = Enum.Parse<WeatherKind>(args[wxi + 1], true);

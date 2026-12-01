@@ -353,7 +353,7 @@ public partial class GameState
             Notes.Add(("msg_org_new", null));
         }
         Contracts ??= new(); Peers ??= new();
-        Execs ??= new(); Grandfathered ??= new(); Deals ??= new(); Loans ??= new(); Books ??= new();
+        Execs ??= new(); Teams ??= new(); Grandfathered ??= new(); Deals ??= new(); Loans ??= new(); Books ??= new();
         foreach (var d in Deals) d.RackIds ??= new();
         if (SaveFormat < 6)
         {

@@ -47,6 +47,7 @@ public static partial class TestRunner
             ("hall names and placing", HallNameTests),
             ("add a floor", AddLevelTests),
             ("office life", OfficeLifeTests),
+            ("office model", OfficeModelTests),
             ("parking jam", ParkingJamTests),
             ("help", HelpTests),
             ("power tree", PowerTreeTests),

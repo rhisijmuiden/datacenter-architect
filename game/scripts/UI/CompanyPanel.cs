@@ -128,7 +128,7 @@ public partial class CompanyPanel : Modal
     }
 
     string Signature(GameState s) => _tab == TabBrand ? $"{_tab}|{Loc.Language}|{s.Logo.Version}|{s.Options.Company}" :
-        $"{_tab}|{Loc.Language}|{(int)s.Day}|{s.Money / (_tab == TabFinance ? 1000 : 250000)}|{s.Execs.Count}:{string.Join(",", s.Execs.Select(x => $"{x.Role}{x.Training}{x.TrainingDaysLeft > 0}"))}|{s.Offices}|{s.Workplaces}|{s.SalesReps}|" +
+        $"{_tab}|{Loc.Language}|{(int)s.Day}|{s.Money / (_tab == TabFinance ? 1000 : 250000)}|{s.Execs.Count}:{string.Join(",", s.Execs.Select(x => $"{x.Role}{x.Training}{x.TrainingDaysLeft > 0}"))}|{s.Offices}|{s.Workplaces}|{s.SalesReps}|{s.TeamCount}:{s.TeamWaiting}|" +
         string.Join(",", s.Deals.Select(d => $"{d.Id}{d.State}{string.Join("+", d.HallIds)}")) + "|" + string.Join(",", s.Rooms.Where(r => r.Type == RoomType.DataHall).Select(r => $"{r.Name}{r.Band}{r.Zone}{r.ShowLogo}{r.Stage}{r.Clients.Count}")) + $"|{s.Loans.Count}|{s.InvestorShare}|{s.Rooms.Count}|{s.Supplier}|{s.Revision / 50}";
 
     static void Mark(Button b, bool on)
@@ -183,6 +183,8 @@ public partial class CompanyPanel : Modal
         var offices = Plain(Loc.T("org_offices", s.BoardCount, s.Offices) + "\n" + Loc.T("org_manager_desks", s.ManagerCount, s.SalesReps, s.Workplaces), 14,
             s.Offices > s.BoardCount && s.Workplaces > s.ManagerCount + s.SalesReps ? Brand.Ok : Brand.Warning);
         _content.AddChild(offices);
+        if (s.TeamCount > 0 || s.TeamWaiting > 0)
+            _content.AddChild(Plain(Loc.T("org_teams_total", s.TeamCount, Ui.Money(s.TeamSalaries), s.TeamWaiting), 14, s.TeamWaiting > 0 ? Brand.Warning : Brand.InkDim));
         if (s.Creative.AllUnlocks) _content.AddChild(Plain(Loc.T("org_all_unlocked"), 14, Brand.Cooling));
         foreach (var e in Org.Chart)
         {
@@ -208,6 +210,16 @@ public partial class CompanyPanel : Modal
             head.AddChild(Plain(status, 13, hire != null || free ? Brand.Ok : Brand.InkDim));
             v.AddChild(head);
             v.AddChild(Plain(Loc.T(def.Key + "_unlocks"), 13, Brand.InkDim));
+            // office model: the manager's own team, hired by the manager as the company grows
+            if (hire != null && OfficeTeams.Defs.TryGetValue(e, out var team))
+            {
+                int have = s.TeamOf(e), target = s.TeamTarget(e);
+                var title = Loc.T(team.key);
+                var line = have == 0 && target == 0 ? Loc.T("org_team_none")
+                    : target > have ? Loc.T("org_team_waiting", have, title, target - have)
+                    : Loc.T("org_team", have, title, Ui.Money(team.salary * have));
+                v.AddChild(Plain(line, 13, target > have ? Brand.Warning : Brand.Cooling));
+            }
             var acts = Row();
             if (hire == null && !free && !s.Creative.AllUnlocks)
             {

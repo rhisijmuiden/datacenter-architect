@@ -7,7 +7,7 @@ description: De organisatie, klanten, contracten, aanbestedingen en geld in Data
 
 ## De organisatie
 
-Alles begint met een **directiekamer** met een bureau en een stoel. Dan kun je onder **Bedrijf › Organisatie** (<kbd>F2</kbd>) een **CEO** aannemen. Elke directeur en manager ontgrendelt iets en heeft een eigen ingerichte kamer nodig.
+Alles begint met een **directiekamer** met een bureau en een stoel. Dan kun je onder **Bedrijf › Organisatie** (<kbd>F2</kbd>) een **CEO** aannemen. Elke directeur en manager ontgrendelt iets. De CEO heeft de eerste directiekamer alleen; de rest van de directie (CFO, HR, sales en operations) deelt een tweede directiekamer, met elk een bureau. De andere managers werken aan een bureau in een kantoorruimte. Als het bedrijf groeit, bouwt elke manager zelf een klein **kantoorteam** op (financieel medewerkers, HR-adviseurs, accountmanagers, een jurist, inkopers, planners...): die hebben vrije kantoorbureaus nodig en kosten salaris, wat het tabblad Organisatie per manager toont.
 
 | Functie | Eerst nodig | Ontgrendelt |
 |---|---|---|
