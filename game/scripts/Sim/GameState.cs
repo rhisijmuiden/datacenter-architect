@@ -283,6 +283,17 @@ public partial class GameState
 
     /// <summary>Notifications from the infrastructure (grid ready, hall too hot), drained by the game screen.</summary>
     [JsonIgnore] public readonly List<(string key, string arg)> Notes = new();
+    /// <summary>Where a note happened, by its index in <see cref="Notes"/> (cleared together with it).</summary>
+    [JsonIgnore] public readonly Dictionary<int, NotePlace> NotePlaces = new();
+
+    /// <summary>A note with a place: its toast takes the camera there.</summary>
+    public void Note(string key, string arg, NotePlace at)
+    {
+        NotePlaces[Notes.Count] = at;
+        Notes.Add((key, arg));
+    }
+
+    public void ClearNotes() { Notes.Clear(); NotePlaces.Clear(); }
 
     public static readonly DateTime Epoch = new(2027, 1, 1);
     [JsonIgnore] public DateTime Date => Epoch.AddHours(Hours);
@@ -1134,7 +1145,7 @@ public partial class GameState
     {
         b.Floors++;
         b.Raising = false; b.RaiseLeft = 0;
-        Notes.Add(("msg_level_done", Catalog.Buildings[b.Kind].NameKey));
+        Note("msg_level_done", Catalog.Buildings[b.Kind].NameKey, NotePlace.Of(b));
         Touch();
     }
 
@@ -1198,7 +1209,7 @@ public partial class GameState
             r.UpgradeLeft -= hours;
             if (r.UpgradeLeft <= 0 || Creative.InstantBuild)
             {
-                Notes.Add((r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey));
+                Note(r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey, NotePlace.Of(r));
                 FinishHallUpgrade(r);
             }
         }
@@ -1211,11 +1222,11 @@ public partial class GameState
             r.Temp += (target - r.Temp) * k;
             if (!r.Hot && r.Temp >= Sim.Infra.ShutdownTemp && !Creative.NoCoolingLimit)
             {
-                r.Hot = true; Notes.Add(("msg_hall_hot", null)); InvalidateInfra();
+                r.Hot = true; Note("msg_hall_hot", null, NotePlace.Of(r)); InvalidateInfra();
             }
             else if (r.Hot && (h.CoolRatio <= 1 || Creative.NoCoolingLimit))
             {
-                r.Hot = false; Notes.Add(("msg_hall_cool", null)); InvalidateInfra();
+                r.Hot = false; Note("msg_hall_cool", null, NotePlace.Of(r)); InvalidateInfra();
             }
         }
     }

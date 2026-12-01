@@ -687,6 +687,8 @@ Zonder AI-concurrenten win je aanbestedingen op basis van je eigen prijs en kwal
 - Daken aan/uit (R).
 - Overlay-weergaven voor stroom (P), warmte (H) en netwerk (N).
 - Op een gebouw klikken opent een infopaneel met de gegevens.
+- **Spelsnelheid**: pauze (spatie), normaal (1, een kwart speluur per seconde), snel (2, 1 uur), zeer snel (3, 3 uur) en snelst (4, 10 uur: een speljaar in ongeveer een kwartier). Een lang frame (laden, haperen) duwt nooit meer dan een tiende seconde speltijd door.
+- **Meldingen** rechtsboven (maximaal drie): groen is goed nieuws, rood is een probleem, amber de rest. De kleur hoort vast bij de melding (hele woorden, dus "te weinig koeling" is rood en "nog niet klaar" amber). Dezelfde soort melding schuift in de melding die al in beeld staat ("+3 meer van dit soort", geen extra belletje); de geschiedenis in Overzicht houdt ze allemaal. Meldingen over een plek (gebouw of ruimte klaar, hal te heet of weer koel, storing, reparatie, vervangen apparaat, extra verdieping, hal-upgrade, onbereikbare bouwplek of rack) zijn klikbaar: de camera gaat erheen en de inspector opent.
 
 ## Techniek
 
@@ -950,6 +952,13 @@ Goedgekeurd door Reinder op 19 november 2026; ze komen in de genoemde stap.
 - *Stap 8*: **waterkoeling en immersion cooling** voor AI- en GPU-klanten met racks van 50 kW of meer, en **restwarmte verkopen** aan een stadsverwarming of kas (via research).
 - *Stap 9*: **batterijopslag en een eigen windmolen** om pieken op te vangen en goedkoper stroom in te kopen. **Grote datahallen** (zie hierboven).
 - *Stap 11*: zie *Afwerking en extra's*.
+
+**Tweakronde** (review van 1 december 2026, door Reinder goedgekeurd voor de roadmap; nog te bouwen)
+- **Balans automatisch doorrekenen**: een headless run die elk scenario 5 speljaren speelt met een vaste strategie en de curves van geld, PUE en uptime logt. Het reddingsscenario (verliest bij de start zo'n € 330.000 per maand) is nog nooit echt uitgespeeld. Daarna afstellen.
+- **High-density racks voor AI-klanten**: naast 16 A (3,7 kW) en 32 A (7,4 kW) een product van 30 tot 100 kW per rack, vrijgespeeld met het onderzoek naar vloeistofkoeling. Beantwoordt ook de open vraag over rackvermogen per contract.
+- **Geluid uit de wereld** (3D-geluid): een generator die proefdraait, koelers, remmende vrachtwagens, de slagboom, een bouwplaats die je hoort waar hij staat. Nu is alle geluid algemeen.
+- **Kleurenblindmodus**: stroom (amber) en fiber (oranje) liggen dicht bij elkaar; een modus met andere tinten en patronen in de overlays.
+- **Zelf toetsen instellen** in Opties.
 
 ## Bewust niet in scope
 

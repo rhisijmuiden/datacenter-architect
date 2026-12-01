@@ -84,6 +84,9 @@ hud_speed_0	Pause (Space)	Pauze (spatie)
 hud_speed_1	Normal speed (1)	Normale snelheid (1)
 hud_speed_2	Fast (2)	Snel (2)
 hud_speed_3	Very fast (3)	Zeer snel (3)
+hud_speed_4	Fastest (4)	Snelst (4)
+note_click	Click to go there	Klik om erheen te gaan
+note_more	+{0} more like this	+{0} meer van dit soort
 msg_outside_plot	That is outside your plot.	Dat ligt buiten je terrein.
 msg_occupied	Something is already there.	Daar staat al iets.
 msg_outside_only	This goes outside, not in a building.	Dit hoort buiten, niet in een gebouw.
