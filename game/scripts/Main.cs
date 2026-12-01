@@ -2037,6 +2037,7 @@ public partial class Main : Node3D
             StartGame(rs, false);
             _cam.SetView(0.5f, 0.9f, 55, new Vector3(30, 0, 38));
         }
+        if (args.Contains("--drive-demo")) DriveDemo(args);
         // --drag-demo: an empty demo hall with a smart-drag rack block in progress
         if (args.Contains("--drag-demo"))
         {

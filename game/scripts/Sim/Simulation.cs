@@ -60,6 +60,8 @@ public class Agent
     public double Stay;
     public int LunchDay = -1;
     public bool Moving => WayI < Way.Count;
+    /// <summary>Vehicles: the speed driven now (cells per game hour), so they pick up speed and slow for bends; -1 before the first drive.</summary>
+    public double Speed = -1;
 }
 
 public enum CableKind { None, Power, Fiber }
@@ -663,39 +665,69 @@ public partial class Simulation
         var first = path.Count > 0 ? path[0] : default;
         var entry = path.Count > 0 ? entries.OrderBy(e => Math.Abs(e.x - first.X) + Math.Abs(e.z - first.Z)).First() : entries.First(e => goal(e.x, e.z));
         var lane = S.PlotSize + 3.2;
-        var t = new Agent { Id = _nextAgent++, Role = Role.Truck, Load = load, Carry = material, Items = items ?? new(), X = -20, Z = lane, Phase = 1 };
+        var t = new Agent { Id = _nextAgent++, Role = Role.Truck, Load = load, Carry = material, Items = items ?? new(), X = -20, Z = lane, Phase = 1, Heading = Math.PI / 2 };
+        // at a loading bay: drive past it and back up in a curve, as a lorry driver does, where there is room for that
+        var docking = load is TruckLoad.Equipment or TruckLoad.Customer && path.Count > 0 ? DockApproach((path[^1].X, path[^1].Z), entries) : null;
+        var apron = path.Count > 0 ? path[^1] : default;
+        if (docking is { } dk)
+        {
+            path = dk.path;
+            first = path[0];
+            entry = entries.OrderBy(e => Math.Abs(e.x - first.X) + Math.Abs(e.z - first.Z)).First();
+        }
         // drive in the middle of the road, not along the kerb or the fence; turn in from the road onto that line too
-        var lanePath = Nav.CenterLane(path);
+        var lanePath = docking?.lane ?? Nav.CenterLane(path);
         t.Route = new List<Pt> { new(entry.x, entry.z, 0) };
         t.Route.AddRange(path);
+        // the bay this truck is heading for stays the last cell of its route (see FreeBays)
+        if (docking != null) t.Route.Add(apron);
         var ex0 = lanePath.Count > 0 && Math.Abs(lanePath[0].x - (entry.x + 0.5)) <= 4 ? lanePath[0].x : entry.x + 0.5;
-        t.Way.Add((ex0, lane, 0));
-        t.Way.Add((ex0, S.PlotSize + 0.5, 0));
-        t.Way.Add((ex0, entry.z + 0.5, 0));
-        foreach (var (px, pz) in lanePath) t.Way.Add((px, pz, 0));
-        // at a dock the truck stops short of the door instead of driving into the building
-        if (load is TruckLoad.Equipment or TruckLoad.Customer && t.Way.Count > 0)
+        var pts = new List<(double x, double z)> { (t.X, t.Z), (ex0, lane), (ex0, S.PlotSize + 0.5), (ex0, entry.z + 0.5) };
+        pts.AddRange(lanePath);
+        if (docking is { } d2)
         {
-            var (lx, lz, _) = t.Way[^1];
+            t.Way.AddRange(Smooth(pts, true).Skip(1));
+            t.ReverseFrom = t.Way.Count;
+            foreach (var (bx, bz) in d2.back.Skip(1)) t.Way.Add((bx, bz, 0));
+            Agents.Add(t);
+            return true;
+        }
+        // at a dock without room to swing round, the truck stops short of the door, turns and backs up to it
+        if (load is TruckLoad.Equipment or TruckLoad.Customer && pts.Count > 0)
+        {
+            var (lx, lz) = pts[^1];
             if (ParkSpot(((int)Math.Floor(lx), (int)Math.Floor(lz))) is { } spot)
             {
-                // drop the last cells that lie between the parking spot and the door
+                // drop the last points that lie between the parking spot and the door
                 double ox = Math.Sin(spot.heading), oz = Math.Cos(spot.heading);
                 double ex = spot.x - ox * (TruckRear + 0.1), ez = spot.z - oz * (TruckRear + 0.1);
-                t.Way.RemoveAt(t.Way.Count - 1);
-                while (t.Way.Count > 3)
+                pts.RemoveAt(pts.Count - 1);
+                while (pts.Count > 4)
                 {
-                    var (wx, wz, _) = t.Way[^1];
+                    var (wx, wz) = pts[^1];
                     var along = (wx - ex) * ox + (wz - ez) * oz;
                     var side = Math.Abs((wx - ex) * oz - (wz - ez) * ox);
-                    if (along < TruckRear + 0.1 && side < 1.5) t.Way.RemoveAt(t.Way.Count - 1); else break;
+                    if (along < TruckRear + 0.1 && side < 1.5) pts.RemoveAt(pts.Count - 1); else break;
                 }
-                // turn round a few metres out and back up to the door
-                t.Way.Add((spot.x + ox * 3, spot.z + oz * 3, 0));
+                pts.Add((spot.x + ox * 3, spot.z + oz * 3));
+                t.Way.AddRange(Smooth(pts, true).Skip(1));
                 t.ReverseFrom = t.Way.Count;
                 t.Way.Add((spot.x, spot.z, 0));
+                Agents.Add(t);
+                return true;
             }
         }
+        // the material yard: drive on a little into it, so the truck does not block the way in
+        if (load == TruckLoad.Material && pts.Count >= 2)
+        {
+            var (px, pz) = pts[^1]; var (qx, qz) = pts[^2];
+            var l = Math.Sqrt((px - qx) * (px - qx) + (pz - qz) * (pz - qz));
+            if (l > 1e-6)
+                for (var ahead = 4.0; ahead >= 1; ahead -= 1)
+                    if (Nav.SegmentClear(px, pz, px + (px - qx) / l * ahead, pz + (pz - qz) / l * ahead, TruckMargin))
+                    { pts[^1] = (px + (px - qx) / l * ahead, pz + (pz - qz) / l * ahead); break; }
+        }
+        t.Way.AddRange(Smooth(pts, true).Skip(1));
         Agents.Add(t);
         return true;
     }
@@ -728,41 +760,15 @@ public partial class Simulation
                 }
                 a.Carry = a.Load == TruckLoad.Customer && a.Out ? 1 : 0; a.Items.Clear();
                 // drive back the same way and off along the road
-                var back = a.Route is { Count: > 0 } ? WayBack(a) : a.Way.Take(a.Way.Count - 1).Reverse().ToList();
+                var back = WayOut(a, true);
                 a.Way.Clear(); a.WayI = 0; a.ReverseFrom = -1;
                 a.Way.AddRange(back);
-                a.Way.Add((S.PlotSize + 40, S.PlotSize + 3.2, 0));
                 a.Phase = 3;
                 return;
             case 3:
                 if (Drive(a, dt)) a.Gone = true;
                 return;
         }
-    }
-
-    /// <summary>
-    /// The way off the plot for a truck: its route in reverse, in the lane on its right-hand side, then out onto the
-    /// street. A truck backed up to a dock first pulls away forwards, so points behind its cab are skipped.
-    /// </summary>
-    List<(double x, double z, int f)> WayBack(Agent a)
-    {
-        var rev = Enumerable.Reverse(a.Route).ToList();
-        var lane = Nav.CenterLane(rev);
-        if (a.ReverseFrom >= 0)
-        {
-            double fx = Math.Sin(a.Heading), fz = Math.Cos(a.Heading);
-            while (lane.Count > 1)
-            {
-                var (px, pz) = lane[0];
-                var along = (px - a.X) * fx + (pz - a.Z) * fz;
-                if (along < 1.0 && Math.Abs(px - a.X) + Math.Abs(pz - a.Z) < TruckRear + 2) lane.RemoveAt(0); else break;
-            }
-        }
-        var res = lane.Select(p => (p.x, p.z, 0)).ToList();
-        var exit = lane.Count > 0 ? lane[^1].x : a.Route[0].X + 0.5;
-        res.Add((exit, S.PlotSize + 0.5, 0));
-        res.Add((exit, S.PlotSize + 3.2, 0));
-        return res;
     }
 
     /// <summary>Two people of a moving customer walk from the loading dock to their racks with boxes, and back.</summary>
@@ -894,9 +900,8 @@ public partial class Simulation
             if (held && allowed <= 0.05) a.Blocked += dt; else a.Blocked = Math.Max(0, a.Blocked - dt);
             if (a.Blocked > 0.25) { a.Blocked = 0; a.Squeeze = 0.12; allowed = stop == double.MaxValue ? double.MaxValue : Math.Max(0, stop - TruckNose); }
         }
-        if (allowed == double.MaxValue) return Move(a, dt, speed);
-        if (allowed <= 1e-6) return false;
-        return Move(a, dt, Math.Min(speed, allowed / dt));
+        if (allowed <= 1e-6) { a.Speed = 0; return false; }
+        return Move(a, dt, Throttle(a, speed, allowed == double.MaxValue ? double.MaxValue : allowed / dt, dt));
     }
 
     /// <summary>A truck at a loading dock turns round and backs up to the roll-up door, so it never pokes into the building.</summary>

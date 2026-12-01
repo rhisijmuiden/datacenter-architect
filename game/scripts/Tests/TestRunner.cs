@@ -61,6 +61,7 @@ public static partial class TestRunner
             ("hall card", HallReportTests),
             ("blueprints", BlueprintTests),
             ("building management", LevelUpTests),
+            ("vehicles on the road", VehicleTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -1174,7 +1175,9 @@ public static partial class TestRunner
         for (var i = 0; i < 200; i++) s.Deals.Add(new Deal { Id = s.NextId++, Product = Product.Rack, State = DealState.Active, RackIds = new List<int> { rack.Id }, Racks = 1, Monthly = 100, EndDay = 9999 });
         s.Hours = 24 * 20 + 9;
         for (var i = 0; i < 24 * 20; i++) sim.Tick(0.05);
-        Check(sim.Agents.Count(x => x.Role == Role.Visitor) <= sim.MaxVisitors && sim.MaxVisitors <= 40, "customers on site stay a small share of the rented racks");
+        // (movers of a customer migration come on top: they arrive with the moving truck, not as a visit)
+        var visitors = sim.Agents.Count(x => x.Role == Role.Visitor && x.Carry == 0);
+        Check(visitors <= sim.MaxVisitors && sim.MaxVisitors <= 40, $"customers on site stay a small share of the rented racks ({visitors} of at most {sim.MaxVisitors})");
     }
 
     static void LegacyTests()
@@ -2107,7 +2110,7 @@ public static partial class TestRunner
         s.Hours = Math.Floor(s.Hours / 24) * 24 + 9;
         sim.MoveQueue.RemoveAll(j => j.DealId != d.Id);
         var sawTruck = false; var sawMover = false;
-        for (var i = 0; i < 400 && !(sawTruck && sawMover); i++)
+        for (var i = 0; i < 800 && !(sawTruck && sawMover); i++)
         {
             sim.Tick(0.05); s.Hours += 0.05;
             sawTruck |= sim.Agents.Any(a => a.Role == Role.Truck && a.Load == TruckLoad.Customer);
