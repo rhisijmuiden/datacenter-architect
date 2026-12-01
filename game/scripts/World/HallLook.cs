@@ -90,7 +90,7 @@ void fragment() {
     vec2 g = vec2(uv.x * 92.0, uv.y * 200.0);
     g.x += mod(floor(g.y), 2.0) * 0.5;
     float d = length(fract(g) - 0.5);
-    float hole = 1.0 - smoothstep(0.36, 0.43, d);
+    float hole = 1.0 - smoothstep(0.4, 0.46, d);
     float solid = clamp(frame + strip, 0.0, 1.0);
     vec3 metal = vec3(0.075, 0.08, 0.09);
     ALBEDO = metal;
@@ -98,7 +98,7 @@ void fragment() {
     METALLIC = 0.35;
     // far away the holes average out to a see-through grey
     float far = smoothstep(14.0, 40.0, length(VERTEX));
-    float open = mix(hole * 0.9, 0.5, far);
+    float open = mix(hole * 0.92, 0.58, far);
     ALPHA = mix(1.0 - open, 1.0, solid);
 }
 ";

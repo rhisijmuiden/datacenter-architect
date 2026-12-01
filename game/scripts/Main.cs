@@ -2334,6 +2334,17 @@ public partial class Main : Node3D
             _fp.Yaw = v[3]; _fp.Pitch = v.Length > 4 ? v[4] : -0.1f;
             if (args.Contains("--badged")) { _world.Sync(0); _world.Badge(_fp.Feet, _fp.Floor); }
         }
+        if (args.Contains("--rack-closeup") && _state != null)
+        {
+            // first person in front of a rack that stands with its front door open (cold aisle side), looking at the servers
+            var open = _state.Objects.FirstOrDefault(o => o.Kind == ObjKind.Rack && o.Rot == 0 && o.Status == ObjStatus.Live && World.RackRenderer.DoorOpen(o.Id))
+                ?? _state.Objects.First(o => o.Kind == ObjKind.Rack && o.Rot == 0);
+            SetView(open.Floor, open.Floor == 0);
+            _cam.SetView(0.6f, 0.8f, 20, new Vector3(open.X + 1.5f, 0, open.Z + 1.5f));
+            StartWalk();
+            _fp.Position = new Vector3(open.X + 1.35f, _fp.Position.Y, open.Z + 1.6f);
+            _fp.Yaw = 0.62f; _fp.Pitch = -0.14f;
+        }
         if (args.Contains("--staff-demo"))
         {
             // a few days of automatic hiring, then a broken CRAH with a technician on the way and a city power cut

@@ -191,7 +191,7 @@ public partial class WorldView
         var q = _detail switch { 0 => RenderingServer.EnvironmentSsaoQuality.Low, 1 => RenderingServer.EnvironmentSsaoQuality.Medium, _ => RenderingServer.EnvironmentSsaoQuality.Ultra };
         RenderingServer.EnvironmentSetSsaoQuality(q, _detail < 2, 0.5f, 2, 50, 300);
         RenderingServer.EnvironmentSetSsilQuality((RenderingServer.EnvironmentSsilQuality)(int)q, _detail < 2, 0.5f, 4, 50, 300);
-        RackRenderer.ServerRange = _detail switch { 0 => 70f, 1 => 95f, _ => 150f };
+        if (RackRenderer.SetDetail(_detail) && _racks != null) { _racks.Clear(); _objRev = -1; }
         SetPlantDetail(_detail);
         GrassFieldLevel(_detail);
         CablingQuality();
