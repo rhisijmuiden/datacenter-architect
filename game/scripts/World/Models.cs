@@ -304,7 +304,7 @@ public static class Models
         if (k == ObjKind.LampPost)
         {
             // a light cone straight down from the head: a warm pool on the paving (World/WorldView.Night.cs)
-            n.AddChild(World.WorldView.LampCone(new Vector3(0, 4.65f, 0.65f), 14, 60));
+            n.AddChild(World.WorldView.LampCone(new Vector3(0, 4.65f, 0.65f), 15, 68));
         }
         return true;
     }

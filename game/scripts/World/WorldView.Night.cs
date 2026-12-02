@@ -90,7 +90,8 @@ public partial class WorldView
         _skyMat.SetShaderParameter("moon_dir", moonDir);
         _skyMat.SetShaderParameter("moon_phase", phase);
         _skyMat.SetShaderParameter("twinkle", _twinkle);
-        _moon.LightEnergy *= 0.55f + 0.45f * (1 - Mathf.Abs(phase * 2 - 1)) * 2 / 1.45f; // full moon brighter, new moon darker
+        // full moon a little brighter, new moon a little darker; nights must stay readable
+        _moon.LightEnergy *= 0.88f + 0.3f * (1 - Mathf.Abs(phase * 2 - 1));
         // morning mist in the low parts of spring and autumn mornings after a clear night
         var w = Now;
         var mistT = 0f;
@@ -123,7 +124,7 @@ public partial class WorldView
     }
 
     /// <summary>A downward light cone for a lamp head: a warm pool on the ground, on at dusk with the other night lights.</summary>
-    public static SpotLight3D LampCone(Vector3 at, float range, float angle, float gain = 2.4f)
+    public static SpotLight3D LampCone(Vector3 at, float range, float angle, float gain = 3.2f)
     {
         var l = new SpotLight3D
         {
