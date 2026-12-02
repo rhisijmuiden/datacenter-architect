@@ -89,20 +89,66 @@ public static class DisplaySettings
                 size = new Vector2I(Math.Min(size.X, usable.Size.X), Math.Min(size.Y, usable.Size.Y));
                 DisplayServer.WindowSetSize(size);
                 DisplayServer.WindowSetPosition(usable.Position + (usable.Size - size) / 2);
-                vp.Scaling3DScale = 1f;
                 break;
             }
             case WindowModeSetting.Borderless:
                 DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
-                vp.Scaling3DScale = RenderScaleFor(s.Resolution, screenSize);
                 break;
             case WindowModeSetting.Fullscreen:
                 DisplayServer.WindowSetMode(DisplayServer.WindowMode.ExclusiveFullscreen);
-                vp.Scaling3DScale = RenderScaleFor(s.Resolution, screenSize);
                 break;
         }
-        // FSR keeps a lowered 3D resolution crisp; at full size plain bilinear is free
-        vp.Scaling3DMode = vp.Scaling3DScale < 0.99f ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+        ApplyRendering(s, vp);
+    }
+
+    /// <summary>3D render size from the window mode and chosen resolution (fullscreen keeps the monitor's own size).</summary>
+    public static float BaseScale(AppSettings s)
+    {
+        if (Headless || s.WindowMode == WindowModeSetting.Windowed) return 1f;
+        return RenderScaleFor(s.Resolution, ScreenSize(CurrentScreen(s)));
+    }
+
+    /// <summary>FSR 2 render share per upscale setting: native, quality, balanced, performance.</summary>
+    public static readonly float[] UpscaleShare = { 1f, 0.77f, 0.67f, 0.5f };
+
+    /// <summary>How the 3D world is drawn and smoothed: render scale, upscaler, MSAA, FXAA/TAA/FSR 2 and sharpening.</summary>
+    public struct Render
+    {
+        public float Scale;
+        public Viewport.Scaling3DModeEnum Mode;
+        public Viewport.Msaa Msaa;
+        public bool Fxaa, Taa;
+        public float FsrSharpness;
+    }
+
+    /// <summary>Pure decision from the settings, so it can be tested without a window.</summary>
+    public static Render RenderFor(AppSettings s, float baseScale)
+    {
+        var r = new Render { Scale = Mathf.Clamp(baseScale * UpscaleShare[Math.Clamp(s.Upscale, 0, 3)], 0.25f, 1f) };
+        var fsr2 = s.Smoothing == 3 || s.Upscale > 0;
+        // FSR 2 is temporal: it smooths edges, cables and fences by itself (also at full size), so MSAA and TAA stay off
+        r.Mode = fsr2 ? Viewport.Scaling3DModeEnum.Fsr2 : r.Scale < 0.99f ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+        if (fsr2) r.Scale = Math.Min(r.Scale, 1f);
+        r.Msaa = fsr2 ? Viewport.Msaa.Disabled : s.Msaa switch { 2 => Viewport.Msaa.Msaa2X, 4 => Viewport.Msaa.Msaa4X, 8 => Viewport.Msaa.Msaa8X, _ => Viewport.Msaa.Disabled };
+        r.Fxaa = !fsr2 && s.Smoothing == 1;
+        r.Taa = !fsr2 && s.Smoothing == 2;
+        // Godot: 0 = sharpest, every whole step halves it
+        r.FsrSharpness = (1f - Math.Clamp(s.Sharpness, 0, 100) / 100f) * 2f;
+        return r;
+    }
+
+    public static void ApplyRendering(AppSettings s, Viewport vp)
+    {
+        if (vp == null) return;
+        var r = RenderFor(s, BaseScale(s));
+        vp.Scaling3DMode = r.Mode;
+        vp.Scaling3DScale = r.Scale;
+        vp.Msaa3D = r.Msaa;
+        vp.ScreenSpaceAA = r.Fxaa ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
+        vp.UseTaa = r.Taa;
+        vp.FsrSharpness = r.FsrSharpness;
+        // smooth gradients in the sky, fog and dark halls (no colour banding)
+        vp.UseDebanding = s.Detail >= 1;
     }
 
     /// <summary>Switch between windowed and borderless fullscreen (Alt+Enter / F11).</summary>

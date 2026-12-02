@@ -23,7 +23,7 @@ public partial class GrowthPanel : Modal
     readonly Action<string> _fail;
     readonly List<Button> _tabBtns = new();
     readonly VBoxContainer _content;
-    readonly ScrollContainer _scroll;
+    readonly StableScroll _scroll;
     readonly List<(Label l, Func<GameState, string> f)> _dyn = new();
     int _tab;
     string _sig;
@@ -62,7 +62,7 @@ public partial class GrowthPanel : Modal
         var tabLine = new VSeparator();
         split.AddChild(tabLine);
         OwnTabs(tabs, tabLine);
-        _scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 620), SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _scroll = new StableScroll { CustomMinimumSize = new Vector2(0, 620), SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _content.AddThemeConstantOverride("separation", 8);
         var pad = Ui.Pad(_content, 0, 0, 14, 0); pad.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -102,7 +102,6 @@ public partial class GrowthPanel : Modal
         var sig = Signature(s);
         if (!force && sig == _sig) return;
         _sig = sig;
-        var scroll = _scroll.ScrollVertical;
         for (var i = 0; i < _tabBtns.Count; i++) Mark(_tabBtns[i], i == _tab);
         foreach (var c in _content.GetChildren()) c.QueueFree();
         switch (_tab)
@@ -116,7 +115,6 @@ public partial class GrowthPanel : Modal
             default: PeopleTab(s); break;
         }
         NoWrapInRows(_content);
-        _scroll.SetDeferred("scroll_vertical", scroll);
     }
 
     static void NoWrapInRows(Node n)
@@ -131,7 +129,7 @@ public partial class GrowthPanel : Modal
     string Signature(GameState s) =>
         $"{_tab}|{_country}|{Loc.Language}|{(int)s.Day}|{s.Money / 10000}|{s.PlotSize}|{s.Sites.Count}:{string.Join(",", s.Sites.Select(x => $"{x.Occupied}{x.Built}{x.Linked}{x.UpgradeTo}"))}|{string.Join(",", s.OpenCountries)}|" +
         $"{s.Offers.Count}|{s.Leases.Count}|{s.TenantPolicy}|{s.Hosting.Started}{s.Hosting.TotalCustomers}{s.Hosting.Stock}{s.Hosting.BigDeals.Count}{s.Hosting.Campaign}|{string.Join(",", s.Hosting.PriceLevel.Values)}|" +
-        $"{s.Listed}|{s.News.Count}:{s.News.FirstOrDefault()?.Day}|{s.Insurance}{s.Soc247}{s.BatteryTrading}|{s.KeyPeople.Count}:{string.Join(",", s.KeyPeople.Select(k => $"{k.Candidate}{k.PoachedBy}"))}|{s.Execs.Count}|{s.Revision / 50}";
+        $"{s.Listed}|{s.News.Count}:{s.News.FirstOrDefault()?.Day}|{s.Insurance}{s.Soc247}{s.BatteryUse}|{s.KeyPeople.Count}:{string.Join(",", s.KeyPeople.Select(k => $"{k.Candidate}{k.PoachedBy}"))}|{s.Execs.Count}|{s.Revision / 50}";
 
     static void Mark(Button b, bool on)
     {
@@ -387,7 +385,7 @@ public partial class GrowthPanel : Modal
             foreach (var r in rooms.Where(r => r.BuildingId == b.Id).OrderBy(r => r.Floor).ThenBy(r => r.Id))
             {
                 var row = Row(10);
-                var n = Plain(Loc.T("off_room", Ui.FloorName(r.Floor), r.W * r.D), 13); n.CustomMinimumSize = new Vector2(220, 0);
+                var n = Plain(Loc.T("off_room", Ui.FloorName(r.Floor), r.Area), 13); n.CustomMinimumSize = new Vector2(220, 0);
                 row.AddChild(n);
                 var l = s.LeaseOf(r);
                 if (l == null) { var f = Plain(Loc.T("off_free"), 13, Brand.InkDim); f.SizeFlagsHorizontal = SizeFlags.ExpandFill; row.AddChild(f); }
@@ -601,8 +599,8 @@ public partial class GrowthPanel : Modal
         var flow = Stats();
         Stat(flow, "en_now", "€ " + N(s.SpotNow, "0.000"), Brand.Power);
         Stat(flow, "en_index", Pct(s.EnergyIndex), s.EnergyIndex > 1.2 ? Brand.Critical : Brand.Ink);
-        Stat(flow, "en_solar", N(s.SolarKwh(s.Date.Month), "0") + " kWh", Brand.Amber);
-        Stat(flow, "en_wind", N(s.WindKwh(s.Date.Month), "0") + " kWh", Brand.Cooling);
+        Stat(flow, "en_solar", N(s.SolarKwhDay, "0") + " kWh", Brand.Amber);
+        Stat(flow, "en_wind", N(s.WindKwhDay, "0") + " kWh", Brand.Cooling);
         Stat(flow, "en_battery", Ui.Money((long)Math.Round(s.BatteryProfit() * 30)), Brand.Ok);
         Stat(flow, "en_renewable", Pct(s.RenewableShare), s.GreenPower ? Brand.Ok : Brand.Ink);
         _content.AddChild(flow);
@@ -613,9 +611,7 @@ public partial class GrowthPanel : Modal
             _content.AddChild(Ui.Heading("en_history", 12));
             _content.AddChild(new MiniChart(s.EnergyHistory, Brand.Amber, true) { CustomMinimumSize = new Vector2(0, 70), SizeFlagsHorizontal = SizeFlags.ExpandFill });
         }
-        var cb = new CheckButton { Text = Loc.T("en_trading"), ButtonPressed = s.BatteryTrading, AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-        cb.Toggled += b => { _state().BatteryTrading = b; _sig = null; };
-        _content.AddChild(cb);
+        _content.AddChild(Wrapped(Loc.T("en_battery_mode", Loc.T("own_mode_" + s.BatteryUse.ToString().ToLowerInvariant()))));
         _content.AddChild(Wrapped(Loc.T("en_trading_help", N(s.TradeKwh, "0"))));
         _content.AddChild(Plain(Loc.T("en_objects", s.SolarPanels, s.WindTurbines, s.Objects.Count(o => o.Kind == ObjKind.BatteryContainer)), 13, Brand.InkDim));
 

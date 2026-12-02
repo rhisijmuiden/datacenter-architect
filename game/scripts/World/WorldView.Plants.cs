@@ -74,7 +74,59 @@ public partial class WorldView
             g.col.Add(Shade(rng));
         }
         foreach (var (key, g) in groups)
-            Assets.Many(root, Assets.Mesh(kinds[key.k].File, kinds[key.k].Mats), g.xf, g.col);
+            Lodded(root, kinds[key.k].File, kinds[key.k].Mats, g.xf, g.col);
+    }
+
+    // ---------------- HD plants near the camera ----------------
+    /// <summary>Pairs of (HD leaf-card model, plain model) MultiMeshes: the HD one draws up to <see cref="HdPlantRange"/>
+    /// metres from the camera, the plain one beyond it, with a dithered cross-fade between them.</summary>
+    static readonly List<(MultiMeshInstance3D hd, MultiMeshInstance3D far)> PlantLods = new();
+    /// <summary>How far the HD trees and shrubs reach, per detail level (Options › Graphics › Detail).</summary>
+    static readonly float[] HdPlantReach = { 0, 85, 160 };
+    static float HdPlantRange = 85;
+
+    /// <summary>Draws a model at many spots; when an HD version ("_hd") exists it is used near the camera.</summary>
+    static void Lodded(Node3D root, string file, Func<string, Material, Material> mats, List<Transform3D> xf, List<Color> col)
+    {
+        if (!Assets.Has(file.Replace(".glb", "_hd.glb"))) { Assets.Many(root, Assets.Mesh(file, mats), xf, col); return; }
+        // split into 48 m tiles: the visibility range of a MultiMesh is measured to its whole box
+        var tiles = new Dictionary<(int, int), (List<Transform3D> xf, List<Color> col)>();
+        for (var i = 0; i < xf.Count; i++)
+        {
+            var key = ((int)Mathf.Floor(xf[i].Origin.X / 48), (int)Mathf.Floor(xf[i].Origin.Z / 48));
+            if (!tiles.TryGetValue(key, out var t)) tiles[key] = t = (new(), new());
+            t.xf.Add(xf[i]); t.col.Add(col[i]);
+        }
+        foreach (var t in tiles.Values) LoddedTile(root, file, mats, t.xf, t.col);
+    }
+
+    static void LoddedTile(Node3D root, string file, Func<string, Material, Material> mats, List<Transform3D> xf, List<Color> col)
+    {
+        var far = Assets.Many(root, Assets.Mesh(file, mats), xf, col);
+        var hdFile = file.Replace(".glb", "_hd.glb");
+        if (far == null || !Assets.Has(hdFile)) return;
+        var hd = Assets.Many(root, Assets.Mesh(hdFile, mats), xf, col);
+        if (hd == null) return;
+        PlantLods.Add((hd, far));
+        PlantRange(hd, far, HdPlantRange);
+    }
+
+    static void PlantRange(MultiMeshInstance3D hd, MultiMeshInstance3D far, float r)
+    {
+        // a MultiMesh's visibility range is measured to its whole box, so the tiles are kept small (Forest: 48 m)
+        hd.Visible = r > 0;
+        hd.VisibilityRangeEnd = r; hd.VisibilityRangeEndMargin = 12;
+        hd.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self;
+        far.VisibilityRangeBegin = r; far.VisibilityRangeBeginMargin = 12;
+        far.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self;
+    }
+
+    /// <summary>Sets how far the HD plants reach (0 = never, plain models only).</summary>
+    static void SetPlantDetail(int detail)
+    {
+        HdPlantRange = HdPlantReach[Math.Clamp(detail, 0, HdPlantReach.Length - 1)];
+        PlantLods.RemoveAll(p => !GodotObject.IsInstanceValid(p.hd) || !GodotObject.IsInstanceValid(p.far));
+        foreach (var (hd, far) in PlantLods) PlantRange(hd, far, HdPlantRange);
     }
 
     /// <summary>
@@ -95,7 +147,7 @@ public partial class WorldView
             if (rng.NextDouble() < 0.12) { var w = xf; w.Origin = new Vector3(x, 0, z + 3); weeping.Add(w); wc.Add(Shade(rng)); }
             else { pollard.Add(xf); pc.Add(Shade(rng)); }
         }
-        Assets.Many(root, Assets.Mesh("made/tree_pollard.glb", Foliage.ByName), pollard, pc);
+        Lodded(root, "made/tree_pollard.glb", Foliage.ByName, pollard, pc);
         Assets.Many(root, Assets.Mesh("made/tree_willow.glb", Foliage.ByName), weeping, wc);
     }
 
@@ -156,64 +208,27 @@ public partial class WorldView
             Assets.Centered(root, far[i % far.Length], new Vector3(-150 + i * 26 + (float)rng.NextDouble() * 10, 0, s + 135 + (float)rng.NextDouble() * 25), 11, rng.Next(4) * 90);
     }
 
-    /// <summary>Cars that park at the charging points.</summary>
-    static readonly string[] EvCars = { "sedan-sports", "hatchback-sports", "suv-luxury", "sedan" };
-
-    static readonly string[] Cars = { "sedan", "sedan-sports", "suv", "suv-luxury", "hatchback-sports", "van", "sedan", "suv" };
-
     /// <summary>
-    /// Staff and customer cars in the parking bays (CC0 Kenney Car Kit). About two thirds of the bays are taken,
-    /// always the same bays for the same layout so cars do not jump around when something else is built.
+    /// The paint of the EV bays next to charging points (green with an "EV" mark). The cars themselves come and go with
+    /// the staff on site (<see cref="SyncCars"/>), so a new car park starts empty.
     /// </summary>
-    static void ParkedCars(Node3D root, List<ParkingLayout.Line> lines, List<Vector3> chargers = null)
+    static void EvBays(Node3D root, List<ParkingLayout.Bay> bays)
     {
         var evPaint = new List<Transform3D>();
-        var rows = new Dictionary<(bool, double, double), List<ParkingLayout.Line>>();
-        foreach (var l in lines)
+        foreach (var b in bays.Where(b => b.Ev))
         {
-            var vertical = Math.Abs(l.Ax - l.Bx) < 1e-6;
-            var key = vertical ? (true, Math.Round(l.Az, 2), Math.Round(l.Bz, 2)) : (false, Math.Round(l.Ax, 2), Math.Round(l.Bx, 2));
-            if (!rows.TryGetValue(key, out var list)) rows[key] = list = new();
-            list.Add(l);
-        }
-        var xf = new Dictionary<string, List<Transform3D>>();
-        foreach (var (key, row) in rows)
-        {
-            // dividers along z sit side by side in x, and the other way round
-            var sorted = key.Item1 ? row.OrderBy(l => l.Ax).ToList() : row.OrderBy(l => l.Az).ToList();
-            for (var i = 0; i + 1 < sorted.Count; i++)
+            var yaw = (float)b.Yaw;
+            var centre = new Vector3((float)b.X, 0, (float)b.Z);
+            var along = b.Yaw == 0;
+            var size = along ? new Vector3((float)b.Width - 0.15f, 1, (float)b.Depth - 0.1f) : new Vector3((float)b.Depth - 0.1f, 1, (float)b.Width - 0.15f);
+            evPaint.Add(new Transform3D(Basis.FromScale(size), centre + new Vector3(0, 0.022f, 0)));
+            root.AddChild(new Label3D
             {
-                var a = sorted[i]; var b = sorted[i + 1];
-                var cx = (float)(a.Ax + a.Bx + b.Ax + b.Bx) / 4; var cz = (float)(a.Az + a.Bz + b.Az + b.Bz) / 4;
-                var h = (uint)(Mathf.RoundToInt(cx * 10) * 73856093) ^ (uint)(Mathf.RoundToInt(cz * 10) * 19349663);
-                var yaw = (key.Item1 ? 0 : Mathf.Pi / 2) + (h / 7 % 2 == 0 ? 0 : Mathf.Pi);
-                // bays next to a charging point are for electric cars: green paint and an EV mark, and they are nearly always in use
-                var centre = new Vector3(cx, 0, cz);
-                if (chargers != null && chargers.Any(c => c.DistanceTo(centre) < 3.2f))
-                {
-                    var bw = key.Item1 ? Mathf.Abs((float)(b.Ax - a.Ax)) : Mathf.Abs((float)(b.Az - a.Az));
-                    var bd = key.Item1 ? Mathf.Abs((float)(a.Bz - a.Az)) : Mathf.Abs((float)(a.Bx - a.Ax));
-                    var size = key.Item1 ? new Vector3(bw - 0.15f, 1, bd - 0.1f) : new Vector3(bd - 0.1f, 1, bw - 0.15f);
-                    evPaint.Add(new Transform3D(Basis.FromScale(size), centre + new Vector3(0, 0.022f, 0)));
-                    root.AddChild(new Label3D
-                    {
-                        Text = "EV", FontSize = 120, PixelSize = 0.008f, Modulate = new Color("#f4f6f2"), OutlineSize = 0, DoubleSided = true, Shaded = true,
-                        Position = centre + new Vector3(0, 0.03f, 0) + new Basis(Vector3.Up, yaw) * new Vector3(0, 0, -bd * 0.3f),
-                        Rotation = new Vector3(-Mathf.Pi / 2, yaw, 0),
-                    });
-                    if (h % 5 == 0) continue;
-                    var ev = EvCars[h / 3 % (uint)EvCars.Length];
-                    if (!xf.TryGetValue(ev, out var el)) xf[ev] = el = new();
-                    el.Add(new Transform3D(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * 1.3f), centre + new Basis(Vector3.Up, yaw) * new Vector3(0, 0, 0.25f)));
-                    continue;
-                }
-                if (h % 3 == 0) continue;
-                var car = Cars[h / 3 % (uint)Cars.Length];
-                if (!xf.TryGetValue(car, out var list)) xf[car] = list = new();
-                list.Add(new Transform3D(new Basis(Vector3.Up, yaw).Scaled(Vector3.One * 1.3f), new Vector3(cx, 0, cz)));
-            }
+                Text = "EV", FontSize = 120, PixelSize = 0.008f, Modulate = new Color("#f4f6f2"), OutlineSize = 0, DoubleSided = true, Shaded = true,
+                Position = centre + new Vector3(0, 0.03f, 0) + new Basis(Vector3.Up, yaw) * new Vector3(0, 0, -(float)b.Depth * 0.3f),
+                Rotation = new Vector3(-Mathf.Pi / 2, yaw, 0),
+            });
         }
-        foreach (var (car, list) in xf) Assets.Many(root, Assets.Mesh("vehicles/" + car + ".glb"), list);
         if (evPaint.Count > 0) Multi(root, new PlaneMesh { Size = new Vector2(1, 1) }, evPaint, new Color("#2f9e5b"), false);
     }
 

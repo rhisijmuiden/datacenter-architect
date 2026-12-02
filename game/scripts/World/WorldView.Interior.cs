@@ -33,6 +33,7 @@ public partial class WorldView
         var frames = new List<Transform3D>(); var gold = new List<Transform3D>(); var canvases = new List<(Transform3D, Color)>();
         var screens = new List<Transform3D>(); var glow = new List<(Transform3D, Color)>(); var rugs = new List<Transform3D>(); var strips = new List<(Transform3D, Color)>();
         var h = _fullWalls ? FloorH - 0.05f : CutH;
+        var lampBases = new List<Transform3D>(); var lampArms = new List<Transform3D>(); var brassShades = new List<Transform3D>(); var whiteShades = new List<Transform3D>(); var bulbs = new List<Transform3D>();
         foreach (var r in _state.Rooms.Where(r => GameState.Furnishable(r.Type) && r.Stage == Stage.Done && r.Floor == _viewFloor))
         {
             var b = _state.BuildingOf(r);
@@ -46,7 +47,7 @@ public partial class WorldView
             var free = new List<int>();
             for (var x = r.X; x < r.X + r.W; x++)
             {
-                if (doorEdges.Contains((x, r.Z, 1))) continue;
+                if (doorEdges.Contains((x, r.Z, 1)) || !r.Contains(x, r.Z)) continue;
                 free.Add(x);
                 wl.Add(new Transform3D(Basis.FromScale(new Vector3(1.0f, h - 0.02f, 0.03f)), new Vector3(x + 0.5f, y + (h - 0.02f) / 2, r.Z + 0.1f)));
                 if (style == InteriorStyle.Tech) strips.Add((new Transform3D(Basis.FromScale(new Vector3(1.0f, 0.025f, 0.02f)), new Vector3(x + 0.5f, y + 0.08f, r.Z + 0.12f)), accent));
@@ -58,6 +59,7 @@ public partial class WorldView
             {
                 if (free[i + 1] != free[i] + 1) continue;
                 var c = new Vector3(free[i] + 1f, artY, r.Z + 0.14f);
+                if (_fullWalls && r.Z == b.Z && OverWindow(b, r.Floor, c, 0.8f)) continue;
                 var hsh = (uint)(r.Id * 7919 + free[i] * 104729);
                 if (style == InteriorStyle.Tech)
                 {
@@ -99,11 +101,26 @@ public partial class WorldView
                     screens.Add(new Transform3D(basis * Basis.FromScale(new Vector3(0.55f, 0.34f, 0.03f)), p));
                     glow.Add((new Transform3D(basis * Basis.FromScale(new Vector3(0.5f, 0.29f, 0.005f)), p + basis * new Vector3(0, 0, 0.018f)), style == InteriorStyle.Tech ? new Color("#5ad1f2") : new Color("#cfe4f2")));
                 }
+                // a desk lamp on the far corner: brass in a formal room, white elsewhere; Tech rooms have screens enough
+                if (style != InteriorStyle.Tech)
+                {
+                    var foot = centre + basis * new Vector3(o.Rot % 2 == 0 ? 0.72f : 0.32f, 0.76f, -0.25f);
+                    lampBases.Add(new Transform3D(basis, foot));
+                    lampArms.Add(new Transform3D(basis * new Basis(Vector3.Right, 0.35f), foot + basis * new Vector3(0, 0.2f, 0.035f)));
+                    (style == InteriorStyle.Formal ? brassShades : whiteShades).Add(new Transform3D(basis, foot + basis * new Vector3(0, 0.39f, 0.12f)));
+                    bulbs.Add(new Transform3D(basis, foot + basis * new Vector3(0, 0.335f, 0.12f)));
+                }
                 if (style == InteriorStyle.Formal && r.Type == RoomType.Executive)
                     rugs.Add(new Transform3D(basis * Basis.FromScale(new Vector3(3.2f, 1, 2.4f)), centre + basis * new Vector3(0, 0.022f, 0.4f)));
             }
         }
         foreach (var (c, list) in wall) Multi(_objects, new BoxMesh { Size = Vector3.One }, list, c, false);
+        Multi(_objects, new CylinderMesh { TopRadius = 0.06f, BottomRadius = 0.075f, Height = 0.025f, RadialSegments = 12 }, lampBases, new Color("#2b3036"), false);
+        Multi(_objects, new CylinderMesh { TopRadius = 0.01f, BottomRadius = 0.01f, Height = 0.42f, RadialSegments = 6 }, lampArms, new Color("#2b3036"), false);
+        var shade = new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.11f, Height = 0.12f, RadialSegments = 14, CapBottom = false };
+        Multi(_objects, shade, brassShades, new Color("#b8954f"), false);
+        Multi(_objects, shade, whiteShades, new Color("#eeece6"), false);
+        MultiMat(_objects, new SphereMesh { Radius = 0.035f, Height = 0.06f, RadialSegments = 8, Rings = 4 }, bulbs, Models.LampMat);
         Multi(_objects, new BoxMesh { Size = Vector3.One }, frames, new Color("#2b3036"), false);
         Multi(_objects, new BoxMesh { Size = Vector3.One }, gold, new Color("#b8954f"), false);
         Multi(_objects, new BoxMesh { Size = Vector3.One }, screens, new Color("#15191e"), false);

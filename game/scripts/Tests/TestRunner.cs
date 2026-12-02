@@ -29,7 +29,7 @@ public static partial class TestRunner
             ("rack chain", RackChainTests), ("gates", GateTests), ("curves", CurveTests), ("navigation", NavTests), ("stairs and lifts", StairsTests), ("undo", UndoTests), ("smart drag", SmartDragTests), ("rack access", RackAccessTests), ("creative", CreativeTests), ("demo", DemoTests),
             ("power chain", PowerTests), ("backup power", BackupTests), ("grid and suppliers", GridTests),
             ("cooling", CoolingTests), ("roof and underground", RoofTests), ("overlay rows", OverlayTests),
-            ("options", OptionsTests), ("thumbnails", ThumbnailTests), ("network", NetworkTests), ("network money", NetworkMoneyTests), ("peering", PeeringTests),
+            ("options", OptionsTests), ("walker doors", WalkerDoorTests), ("thumbnails", ThumbnailTests), ("network", NetworkTests), ("network money", NetworkMoneyTests), ("peering", PeeringTests),
             ("organisation", OrgTests), ("customers", CustomerTests), ("tenders", TenderTests), ("finance", FinanceTests), ("old saves get customers", LegacyTests), ("customer visits", VisitTests),
             ("servers in racks", ServerTests), ("large halls", LargeHallTests),
             ("staff", StaffTests), ("faults and repairs", FaultTests), ("maintenance and parts", MaintenanceTests), ("events", EventTests), ("old saves get staff", StaffMigrationTests),
@@ -44,7 +44,30 @@ public static partial class TestRunner
             ("playtest round 3", Playtest3Tests),
             ("basement", BasementTests),
             ("customers per hall", HallClientTests),
+            ("hall names and placing", HallNameTests),
             ("add a floor", AddLevelTests),
+            ("office life", OfficeLifeTests),
+            ("office model", OfficeModelTests),
+            ("parking jam", ParkingJamTests),
+            ("help", HelpTests),
+            ("notes", NoteTests),
+            ("gensets", GensetTests),
+            ("power tree", PowerTreeTests),
+            ("network tree", NetTreeTests),
+            ("fiber ducts", DuctTests),
+            ("door swaps and badge readers", DoorSwapTests),
+            ("walls and painted rooms", WallPaintTests),
+            ("build bar room help", RoomHintTests),
+            ("outages", OutageTests),
+            ("own energy", OwnEnergyTests),
+            ("hall card", HallReportTests),
+            ("blueprints", BlueprintTests),
+            ("building management", LevelUpTests),
+            ("vehicles on the road", VehicleTests),
+            ("natural walking", NaturalWalkTests),
+            ("people looks", PeopleLookTests),
+            ("lobby", LobbyTests),
+            ("office zones", OfficeZoneTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -78,7 +101,11 @@ public static partial class TestRunner
     const string Releases = $$"""
     [
       {"tag_name":"v0.3.0-test.2","prerelease":true,"draft":false,"html_url":"{{Gh}}/tag/v0.3.0-test.2","body":"",
-       "assets":[{"name":"DatacenterArchitect-0.3.0-test.2-Setup.exe","browser_download_url":"{{Gh}}/download/v0.3.0-test.2/DatacenterArchitect-0.3.0-test.2-Setup.exe","size":10,"digest":"{{Sha}}"}]},
+       "assets":[{"name":"DatacenterArchitect-0.3.0-test.2-Setup.exe","browser_download_url":"{{Gh}}/download/v0.3.0-test.2/DatacenterArchitect-0.3.0-test.2-Setup.exe","size":10,"digest":"{{Sha}}"},
+                 {"name":"DatacenterArchitect-0.3.0-test.2-macOS.zip","browser_download_url":"{{Gh}}/download/v0.3.0-test.2/DatacenterArchitect-0.3.0-test.2-macOS.zip","size":20},
+                 {"name":"DatacenterArchitect-0.3.0-test.2-macOS.zip.sha256","browser_download_url":"{{Gh}}/download/v0.3.0-test.2/DatacenterArchitect-0.3.0-test.2-macOS.zip.sha256","size":100},
+                 {"name":"DatacenterArchitect-0.3.0-test.2-Linux-x86_64.tar.gz","browser_download_url":"{{Gh}}/download/v0.3.0-test.2/DatacenterArchitect-0.3.0-test.2-Linux-x86_64.tar.gz","size":30},
+                 {"name":"DatacenterArchitect-0.3.0-test.2-Linux-x86_64.tar.gz.sha256","browser_download_url":"{{Gh}}/download/v0.3.0-test.2/DatacenterArchitect-0.3.0-test.2-Linux-x86_64.tar.gz.sha256","size":100}]},
       {"tag_name":"v0.2.0","prerelease":false,"draft":false,"html_url":"{{Gh}}/tag/v0.2.0","body":"",
        "assets":[{"name":"DatacenterArchitect-0.2.0-Setup.exe","browser_download_url":"{{Gh}}/download/v0.2.0/DatacenterArchitect-0.2.0-Setup.exe","size":10},
                  {"name":"DatacenterArchitect-0.2.0-Setup.exe.sha256","browser_download_url":"{{Gh}}/download/v0.2.0/DatacenterArchitect-0.2.0-Setup.exe.sha256","size":100}]},
@@ -94,7 +121,7 @@ public static partial class TestRunner
 
     static void UpdateTests()
     {
-        var list = UpdateService.ParseReleases(Releases);
+        var list = UpdateService.ParseReleases(Releases, UpdatePlatform.Windows);
         Check(list.Count == 5, "drafts skipped");
         var stable = UpdateService.Decide(list, "stable", V("0.1.0"), "stable");
         Check(stable.Verdict == UpdateVerdict.NewerAvailable && stable.Release.Tag == "v0.2.0", "stable picks newest release");
@@ -121,6 +148,34 @@ public static partial class TestRunner
         try { UpdateService.DownloadAsync(list.First(r => r.Tag == "v9.0.0"), null).GetAwaiter().GetResult(); }
         catch (InvalidOperationException) { refused = true; }
         Check(refused, "download of an untrusted release refused");
+
+        // macOS: its own zip package, never the Windows installer; releases without a Mac build are not offered
+        var mac = UpdateService.ParseReleases(Releases, UpdatePlatform.MacOS);
+        var macTest = mac.First(r => r.Tag == "v0.3.0-test.2");
+        Check(macTest.InstallerName == "DatacenterArchitect-0.3.0-test.2-macOS.zip" && macTest.InstallerSize == 20, "mac picks the macOS zip");
+        Check(macTest.Sha256 == null && macTest.ChecksumUrl.EndsWith("-macOS.zip.sha256"), "mac zip checksum file found");
+        Check(list.First(r => r.Tag == "v0.3.0-test.2").InstallerName.EndsWith("-Setup.exe"), "windows still picks the installer");
+        Check(mac.First(r => r.Tag == "v0.2.0").InstallerUrl == null, "release without a Mac build has no mac package");
+        Check(UpdateService.Decide(mac, "stable", V("0.1.0"), "stable").Verdict == UpdateVerdict.NoReleases, "mac stable waits for a Mac build");
+        Check(UpdateService.Decide(mac, "test", V("0.2.0"), "test").Release?.Tag == "v0.3.0-test.2", "mac test channel finds the Mac build");
+        Check(UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-macOS.zip", UpdatePlatform.MacOS) && !UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-macOS.zip", UpdatePlatform.Windows)
+            && !UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-Setup.exe", UpdatePlatform.MacOS) && !UpdateService.IsInstallerName("../DatacenterArchitect-1.0.0-macOS.zip", UpdatePlatform.MacOS), "package names per platform");
+        Check(UpdateService.MacBundle("/Applications/Datacenter Architect.app/Contents/MacOS/Datacenter Architect") == "/Applications/Datacenter Architect.app", "mac bundle found from the executable");
+        Check(UpdateService.MacBundle("/private/var/folders/x/AppTranslocation/ABC/d/Datacenter Architect.app/Contents/MacOS/Datacenter Architect") == null, "translocated bundle is not replaced");
+        Check(UpdateService.MacBundle("/home/me/godot/Godot") == null, "no bundle outside an .app");
+
+        // Linux: its own tar.gz of the game folder
+        var lin = UpdateService.ParseReleases(Releases, UpdatePlatform.Linux);
+        var linTest = lin.First(r => r.Tag == "v0.3.0-test.2");
+        Check(linTest.InstallerName == "DatacenterArchitect-0.3.0-test.2-Linux-x86_64.tar.gz" && linTest.InstallerSize == 30, "linux picks the Linux tar.gz");
+        Check(linTest.ChecksumUrl.EndsWith("-Linux-x86_64.tar.gz.sha256"), "linux checksum file found");
+        Check(lin.First(r => r.Tag == "v0.2.0").InstallerUrl == null && UpdateService.Decide(lin, "stable", V("0.1.0"), "stable").Verdict == UpdateVerdict.NoReleases, "linux stable waits for a Linux build");
+        Check(UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-Linux-x86_64.tar.gz", UpdatePlatform.Linux) && !UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-Linux-x86_64.tar.gz", UpdatePlatform.MacOS)
+            && !UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-macOS.zip", UpdatePlatform.Linux) && !UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-Linux-x86_64.tar.gz.sh", UpdatePlatform.Linux)
+            && UpdateService.IsInstallerName("DatacenterArchitect-1.0.0-Linux-x86_64.tar.gz"), "linux package name");
+        Check(UpdateService.LinuxFolder("/home/me/Games/DatacenterArchitect/DatacenterArchitect.x86_64") == "/home/me/Games/DatacenterArchitect", "linux game folder found from the executable");
+        Check(UpdateService.LinuxFolder("/home/me/godot/Godot_v4.5.1-stable_mono_linux.x86_64") == null && UpdateService.LinuxFolder("/tmp/.mount_DcaXyz/DatacenterArchitect.x86_64") == null
+            && UpdateService.LinuxFolder("/usr/lib/dca/DatacenterArchitect.x86_64") == null && UpdateService.LinuxFolder("DatacenterArchitect.x86_64") == null, "linux folder only for our own unpacked game");
     }
 
     static void TranslationTests()
@@ -203,6 +258,33 @@ public static partial class TestRunner
         Check(World.Thumbnails.Scene(UI.BuildItem.Select) == null, "select tool has no picture");
     }
 
+    /// <summary>First person: a closed (secure) door stops the walker, but never traps someone who stands in the doorway.</summary>
+    static void WalkerDoorTests()
+    {
+        var g = GameState.New(new NewGameOptions { Company = "Test BV", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+        g.AddBuilding(BuildingKind.Office, 4, 4, 12, 10, 1);
+        g.AddRoom(RoomType.Office, 4, 4, 12, 5, 0); g.AddRoom(RoomType.Corridor, 4, 9, 12, 5, 0);
+        g.AddDoor(DoorType.Mantrap, 8, 9, 1, 0);
+        var nav = new Simulation(g).Nav;
+        var fp = new World.FirstPerson { Shut = (cx, cz, tx, tz, f) => (cz == 8 && tz == 9) || (cz == 9 && tz == 8) };
+        // in front of the closed door: walking into it stops at the door
+        fp.Place(g, nav, new Vector3(8.5f, 0, 9.5f), 0);
+        fp.Step(0, -0.4f);
+        Check(Mathf.IsEqualApprox(fp.Position.Z, 9.5f), "closed mantrap stops the walker");
+        // the door shut while the walker stood in the doorway: they can always step out, both ways
+        fp.Place(g, nav, new Vector3(8.5f, 0, 9.1f), 0);
+        fp.Step(0, 0.3f);
+        Check(fp.Position.Z > 9.3f, "walker in the doorway can step back out");
+        fp.Place(g, nav, new Vector3(8.5f, 0, 9.1f), 0);
+        fp.Step(0.2f, 0);
+        Check(fp.Position.X > 8.6f, "walker in the doorway can move sideways");
+        // the view rebuilt (and closed the door) just after the walker's middle crossed the line: small steps onward still work
+        fp.Place(g, nav, new Vector3(8.5f, 0, 8.9f), 0);
+        for (var i = 0; i < 10; i++) fp.Step(0, -0.04f);
+        Check(fp.Position.Z < 8.6f, "walker half through a closing door walks on");
+        fp.Free();
+    }
+
     static void OptionsTests()
     {
         // settings survive a save and load
@@ -214,6 +296,7 @@ public static partial class TestRunner
             MasterVolume = 55, AmbienceVolume = 10, InterfaceVolume = 0, AmbienceSound = false, ClickSounds = false, NotificationSounds = false, MuteInBackground = false,
             Language = "nl", AutosaveMinutes = 15,
             DayNight = false, Weather = false, Seasons = false, MouseSensitivity = 150, InvertMouse = true,
+            Smoothing = 2, Upscale = 1, Sharpness = 80, EyeAdaptation = false,
         };
         a.Save(path);
         var b = AppSettings.Load(path);
@@ -223,6 +306,7 @@ public static partial class TestRunner
         Check(b.MasterVolume == 55 && b.AmbienceVolume == 10 && b.InterfaceVolume == 0 && !b.AmbienceSound && !b.ClickSounds && !b.NotificationSounds && !b.MuteInBackground, "audio round-trip");
         Check(b.Language == "nl" && b.AutosaveMinutes == 15, "general settings round-trip");
         Check(!b.DayNight && !b.Weather && !b.Seasons && b.MouseSensitivity == 150 && b.InvertMouse, "day/night, weather and walking settings round-trip");
+        Check(b.Smoothing == 2 && b.Upscale == 1 && b.Sharpness == 80 && !b.EyeAdaptation, "smoothing, upscaling and eye adaptation round-trip");
 
         // broken values fall back to something safe
         var cfg = new ConfigFile();
@@ -269,6 +353,18 @@ public static partial class TestRunner
         Check(!p.Shadows && !p.AmbientOcclusion && p.Msaa == 0, "performance preset");
         UI.OptionsDialog.ApplyPreset(p, 2);
         Check(p.Shadows && p.AmbientOcclusion && p.Fog && p.Msaa == 4, "quality preset");
+        UI.OptionsDialog.ApplyPreset(p, 3);
+        var ru = DisplaySettings.RenderFor(p, 1f);
+        Check(p.Smoothing == 3 && ru.Mode == Viewport.Scaling3DModeEnum.Fsr2 && Mathf.IsEqualApprox(ru.Scale, 1f) && ru.Msaa == Viewport.Msaa.Disabled && !ru.Taa && !ru.Fxaa, "ultra preset: FSR 2 at native size, no MSAA");
+        UI.OptionsDialog.ApplyPreset(p, 0);
+        var rl = DisplaySettings.RenderFor(p, 1f);
+        Check(rl.Fxaa && rl.Mode == Viewport.Scaling3DModeEnum.Bilinear && rl.Msaa == Viewport.Msaa.Disabled, "performance preset: FXAA only");
+        var up = new AppSettings { Upscale = 3, Msaa = 4 };
+        var ro = DisplaySettings.RenderFor(up, 0.5f);
+        Check(ro.Mode == Viewport.Scaling3DModeEnum.Fsr2 && Mathf.IsEqualApprox(ro.Scale, 0.25f) && ro.Msaa == Viewport.Msaa.Disabled, "FSR 2 performance on top of a lower resolution");
+        var lowres = DisplaySettings.RenderFor(new AppSettings(), 0.5f);
+        Check(lowres.Mode == Viewport.Scaling3DModeEnum.Fsr && Mathf.IsEqualApprox(lowres.Scale, 0.5f) && lowres.Msaa == Viewport.Msaa.Msaa2X, "lower resolution in fullscreen keeps FSR 1 and MSAA");
+        Check(DisplaySettings.RenderFor(new AppSettings { Sharpness = 100 }, 1).FsrSharpness < 0.01f && DisplaySettings.RenderFor(new AppSettings { Sharpness = 0 }, 1).FsrSharpness > 1.9f, "sharpness maps to FSR stops");
 
         // the generated interface sounds are real audio
         var tone = World.UiSounds.Tone(new[] { 880f, 1320f }, 0.3f, 0.2f);
@@ -338,7 +434,7 @@ public static partial class TestRunner
         Check(s.BackupCapacityKw == 0, "one generator gives no N+1 capacity");
         s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 30, Z = 34, Id = 91 });
         Check(Math.Abs(s.BackupCapacityKw - 1000) < 1e-6, "two generators give N+1 1000 kW");
-        Check(GameState.Footprint(new PlacedObject { Kind = ObjKind.Generator, Rot = 1 }) == (2, 3), "rotation swaps footprint");
+        Check(GameState.Footprint(new PlacedObject { Kind = ObjKind.Generator, Rot = 1 }) == (3, 6), "rotation swaps footprint");
         var fence = GameState.FenceCells(0, 0, 4, 3).ToList();
         Check(fence.Count == 10 && fence.Distinct().Count() == 10, "fence drag makes an outline");
         Check(s.Erase(4, 4, 1, 1, 0) && !s.Objects.Any(o => o.Kind == ObjKind.Rack), "erase removes the rack");
@@ -399,16 +495,18 @@ public static partial class TestRunner
         hall.Stage = dock.Stage = Stage.Done;
         s.PaintSurface(30, 36, 3, 4, Surface.Asphalt, out _);
         s.AddDoor(DoorType.RollUp, 30, 36, 1, 0);
-        s.AddDoor(DoorType.Single, 30, 30, 0, 0);
+        // a mantrap is a one-person sluice: no rack fits through it
+        var trap = new Door { Id = s.NextId++, Type = DoorType.Mantrap, X = 30, Z = 30, Dir = 0, Floor = 0 };
+        s.Doors.Add(trap); s.Touch();
         var racks = Enumerable.Range(0, 4).Select(i => s.AddObject(ObjKind.Rack, 24 + i, 28, 0, 0)).ToList();
         Check(sim.Docks().Count == 1, "a roll-up door makes one loading bay");
         Run(sim, 60, () => racks.All(r => r.Status == ObjStatus.Delivered));
         Check(racks.All(r => r.Status == ObjStatus.Delivered), "truck delivers racks to the dock");
         Run(sim, 20);
-        Check(racks.All(r => r.Status == ObjStatus.Delivered), "racks do not fit through a single door");
-        Check(sim.Messages.Any(m => m.key == "msg_hall_needs_wide_door"), "player is told a wide door is needed");
-        s.Erase(30, 30, 1, 1, 0);
-        s.AddDoor(DoorType.Double, 30, 30, 0, 0);
+        Check(racks.All(r => r.Status == ObjStatus.Delivered), "racks do not fit through a mantrap");
+        Check(sim.Messages.Any(m => m.key == "msg_hall_needs_wide_door"), "player is told the racks cannot get in");
+        // a plain single door is enough for a rack trolley now
+        Check(s.SwapDoor(trap, DoorType.Single) == null, "the mantrap is swapped for a single door on the spot");
         Run(sim, 120, () => racks.All(r => r.Status == ObjStatus.Live));
         Check(racks.All(r => r.Status == ObjStatus.Live), "fitters place racks, engineer connects power and fiber");
         Check(s.LiveRacks == 4 && s.PowerDemandKw >= 24, "live racks draw power");
@@ -424,7 +522,7 @@ public static partial class TestRunner
         Check(inside == null, "closed building cannot be entered");
         s.AddDoor(DoorType.Single, 12, 18, 1, 0);
         Check(nav.Find(new Pt(5, 5, 0), 0, (x, z) => x == 12 && z == 12, NavMode.Walk) != null, "door lets people in");
-        Check(nav.Find(new Pt(5, 5, 0), 0, (x, z) => x == 12 && z == 12, NavMode.Carry) == null, "single door is too narrow for a rack");
+        Check(nav.Find(new Pt(5, 5, 0), 0, (x, z) => x == 12 && z == 12, NavMode.Carry) != null, "a rack trolley fits through a single door");
         Check(nav.Find(new Pt(5, 5, 0), 1, (x, z) => x == 12 && z == 12, NavMode.Walk) == null, "upper floor needs a lift");
         s.AddObject(ObjKind.Lift, 14, 14, 0, 0);
         var up = nav.Find(new Pt(5, 5, 0), 1, (x, z) => x == 12 && z == 12, NavMode.Walk);
@@ -442,7 +540,7 @@ public static partial class TestRunner
         Check(!nav2.Connected(5, 5, 12, 12, 0, NavMode.Walk) && nav2.Find(new Pt(5, 5, 0), 0, (x, z) => x == 12 && z == 12, NavMode.Walk, (12, 12)) == null, "a closed room is not connected");
         s2.AddDoor(DoorType.Single, 12, 18, 1, 0);
         Check(nav2.Connected(5, 5, 12, 12, 0, NavMode.Walk) && nav2.Find(new Pt(5, 5, 0), 0, (x, z) => x == 12 && z == 12, NavMode.Walk, (12, 12)) != null, "a door joins the areas");
-        Check(!nav2.Connected(5, 5, 12, 12, 0, NavMode.Carry), "a single door does not join them for carried racks");
+        Check(nav2.Connected(5, 5, 12, 12, 0, NavMode.Carry), "a single door joins them for carried racks too");
     }
 
     static void UndoTests()
@@ -768,20 +866,29 @@ public static partial class TestRunner
         Check(s.CanPlace(new PlacedObject { Kind = ObjKind.Spine, X = 25, Z = 10 }) == "msg_needs_hall", "a spine switch goes in a hall");
         Check(s.CanOrderCarrier(1, 10) == "msg_needs_mmr", "a carrier needs the MMR first");
         Live(s, ObjKind.Odf, 25, 10);
-        Check(s.CanOrderCarrier(1, 10) == "msg_needs_pit", "and a fiber pit near its street pit");
+        Check(s.CanOrderCarrier(1, 10) == "msg_needs_entry", "and a cable entry on the plot border");
+        Check(s.CanPlace(new PlacedObject { Kind = ObjKind.FiberPit, X = 30, Z = 40 }) == "msg_entry_border", "a cable entry stands on the plot border");
         var pit = Live(s, ObjKind.FiberPit, 30, 62);
-        Check(Network.NearestStreetPit(s, pit) == 1, "a pit connects to the nearest street pit");
-        Check(s.CanOrderCarrier(0, 10) == "msg_needs_pit", "a carrier at another street pit is out of reach");
+        Check(pit != null && s.Net.Entries.Count == 1 && s.Net.Entries[0].Side == 2, "an entry on the road side faces south");
+        Check(s.CanOrderCarrier(1, 10) == "msg_needs_duct", "without a duct to the MMR there is no route");
+        var stub = FiberDuct.L(30, 61, 30, 50, false, 4);
+        Check(s.AddDuct(stub) == null && stub.Length == 12 && stub.Handholes().Count == 2, "a straight 4-way duct of 12 m with two handholes");
+        Check(s.CanOrderCarrier(1, 10) == "msg_needs_duct", "a duct that stops short of the building is no route");
+        var leg = FiberDuct.L(30, 49, 33, 24, false, 4);
+        Check(leg.Corners == 1 && leg.Handholes().Count == 3 && leg.Length == 29, $"an L-shaped duct has one corner and three handholes ({leg.Length})");
+        Check(s.CanDuct(FiberDuct.L(30, 49, 20, 20, true, 4)) == "msg_duct_building", "a duct never runs through a building");
+        Check(s.AddDuct(leg) == null && s.Net.Entries[0].Connected && s.Net.Entries[0].Ways == 4, "joined ducts reach the building with the MMR");
+        Check(s.CanBuild(BuildingKind.Office, 31, 30, 6, 6, 1) == "msg_duct_in_way", "no building on top of a duct");
         Check(s.OrderCarrier(1, 10) == null && s.ContractOf(1).Active, "order NordFiber with a 10G port (instant build)");
         Check(s.OrderCarrier(1, 10) == "msg_carrier_exists", "one port per carrier");
         n = s.Net;
         Check(n.Upstream && n.OnlineRacks == 0, "no core router and no spine: still offline");
         Live(s, ObjKind.CoreRouter, 27, 10);
-        var sp = Live(s, ObjKind.Spine, 5, 20);
+        var sp = Live(s, ObjKind.EdgeSwitch48, 5, 20);
         n = s.Net;
-        Check(n.OnlineRacks == 48 && n.OfflineRacks == 2, $"one spine has 48 ports: 48 online ({n.OnlineRacks})");
+        Check(n.OnlineRacks == 48 && n.OfflineRacks == 2, $"one Edge 48 has 48 ports: 48 online ({n.OnlineRacks})");
         Check(n.Halls[0].Spines == 1 && n.Spofs.Contains("spof_spine") && n.Spofs.Contains("spof_core"), "single spine and core are flagged");
-        Live(s, ObjKind.Spine, 6, 20);
+        Live(s, ObjKind.EdgeSwitch48, 6, 20);
         n = s.Net;
         Check(n.OnlineRacks == 50 && n.Link(NetLink.Spine).Redundancy == "N" && !n.Spofs.Contains("spof_spine"), "a second spine brings all racks online");
         // traffic: 50 racks × 0.25 Gbit/s × time of day
@@ -795,15 +902,27 @@ public static partial class TestRunner
         Check(NetworkPanel.Advice(s, n).Contains("net_advice_congested"), "advice says the network is full");
         Check(s.CanUpgradePort(s.ContractOf(1)) == null && s.UpgradePort(s.ContractOf(1)) == null && s.ContractOf(1).PortGbps == 10, "port upgrade 1G to 10G");
         // the IX takes a share for free
-        var pitC = Live(s, ObjKind.FiberPit, 52, 62);
-        Check(s.OrderCarrier(4, 10) == null, "order a port on the IX at street pit C");
+        var pitC = Live(s, ObjKind.FiberPit, 62, 40);
+        Check(s.OrderCarrier(4, 10) == null, "order a port on the IX");
         n = s.Net;
-        Check(n.IxGbps > 0 && Math.Abs(n.IxGbps - n.DemandGbps * Network.IxShare(s)) < 1e-6 && n.Routes == 2, "the IX carries its share, two routes now");
-        // ducts: a level 1 pit has 4 subducts, an upgrade gives 8
-        Check(Catalog.Subducts(1) == 4 && Catalog.Subducts(2) == 8 && Catalog.Subducts(3) == 12, "subducts per level");
+        Check(n.IxGbps > 0 && Math.Abs(n.IxGbps - n.DemandGbps * Network.IxShare(s)) < 1e-6 && n.Routes == 1, "the IX carries its share; both share the one duct: one route");
+        Check(n.Spofs.Contains("spof_route"), "one duct route is a single point of failure");
+        // a second entry with its own duct gives a separate route
+        s.AutoDuct(pitC, 7);
+        n = s.Net;
+        Check(n.Routes == 2 && !n.Spofs.Contains("spof_route") && n.Link(NetLink.Ducts).Redundancy == "N+1", $"two entries without a shared duct: two routes ({n.Routes})");
+        // ducts fill up: the 4-way duct takes four connections, upgrading pulls a 7-way through
+        var d0 = s.DuctAt(30, 55);
+        Check(d0.Ways == 4 && s.DuctUpgradeCost(d0) == d0.Length * (Catalog.DuctCostPerM(7) - Catalog.DuctCostPerM(4)) && s.UpgradeDuct(d0) == null && d0.Ways == 7, "upgrade a duct 4 → 7-way");
+        Check(Catalog.DuctWays.SequenceEqual(new[] { 4, 7, 12 }) && Catalog.DuctCostPerM(12) == 180, "4/7/12-way ducts");
         s.Objects.Remove(pitC); s.Touch();
         n = s.Net;
-        Check(n.Carriers.Any(x => x.Def.Ix && !x.Routed) && n.IxGbps == 0, "without its pit the IX has no route");
+        Check(n.Carriers.All(x => x.Routed) && n.Routes == 1, "without the second entry both run over the first again");
+        foreach (var dd in s.Ducts.Where(dd => dd.Cells().Contains((30, 55))).ToList()) s.Ducts.Remove(dd);
+        s.Touch();
+        n = s.Net;
+        Check(n.Carriers.All(x => !x.Routed) && n.OnlineRacks == 0, "without a duct nothing gets out");
+        Check(s.Erase(33, 30, 1, 1, 0) && s.DuctAt(33, 40) == null && s.Ducts.Count == 1, "the bulldozer removes a duct");
         // commit steps never go above the port
         var k = s.ContractOf(1);
         k.Commit = 5; s.StepCommit(k, 1); Check(k.Commit == 10, "commit up one step");
@@ -835,7 +954,7 @@ public static partial class TestRunner
         var b = s.AddBuilding(BuildingKind.Datacenter, 4, 4, 30, 20, 1); b.Stage = Stage.Done;
         s.AddRoom(RoomType.DataHall, 4, 4, 20, 20, 0); s.AddRoom(RoomType.MeetMe, 24, 9, 5, 5, 0);
         foreach (var r in s.Rooms) r.Stage = Stage.Done;
-        Live(s, ObjKind.Odf, 25, 10); Live(s, ObjKind.FiberPit, 30, 62);
+        Live(s, ObjKind.Odf, 25, 10); Entry(s, 30, 62);
         var money = s.Money;
         Check(s.OrderCarrier(1, 10) == null && !s.ContractOf(1).Active && s.ContractOf(1).DaysLeft == Catalog.NewPortDays, "a new port takes 20 days");
         Check(s.Money == money - Catalog.Port(10).SetupFee, "the setup fee is paid");
@@ -856,11 +975,11 @@ public static partial class TestRunner
     static void PeeringTests()
     {
         var (s, _, _) = NetSite(ai: false);
-        Live(s, ObjKind.Odf, 25, 10); Live(s, ObjKind.FiberPit, 30, 62);
+        Live(s, ObjKind.Odf, 25, 10); Entry(s, 30, 62);
         Check(s.CanPeer(0, true) == "msg_no_rivals", "no rivals, no private peering");
         var (a, _, _) = NetSite(ai: true);
         for (var i = 0; i < 20; i++) Live(a, ObjKind.Rack, 6 + i, 6);
-        Live(a, ObjKind.Odf, 25, 10); Live(a, ObjKind.CoreRouter, 27, 10); Live(a, ObjKind.Spine, 5, 20); Live(a, ObjKind.FiberPit, 30, 62);
+        Live(a, ObjKind.Odf, 25, 10); Live(a, ObjKind.CoreRouter, 27, 10); Live(a, ObjKind.Spine, 5, 20); Entry(a, 30, 62);
         a.OrderCarrier(1, 10);
         a.NetworkDay(Catalog.Rivals[0].RequestDay);
         Check(a.PeerOf(0)?.State == PeerState.Requested && a.Notes.Any(x => x.key == "msg_peer_request"), "a rival asks to peer");
@@ -914,6 +1033,8 @@ public static partial class TestRunner
         for (var i = 0; i < 6; i++) { var r = s.AddRoom(RoomType.Executive, 4 + i * 5, 30, 5, 4, 0); r.Stage = Stage.Done; Furnish(s, r, 1); }
         Check(s.Offices == 7, "seven offices");
         Check(s.HireExec(Exec.Sales) == null && s.HireExec(Exec.Hr) == null, "sales director and HR");
+        Check(s.CanHire(Exec.Legal) == "msg_needs_manager_desk", "managers work at a desk in an office room, not in a director's office");
+        Furnish(s, office, Math.Min(office.D, 6));
         Check(s.CanHire(Exec.Legal) == null, "legal counsel unlocks after the sales director");
         Check(s.CanHire(Exec.Facility) == "msg_needs_exec", "the facility manager reports to operations");
         Check(s.HireExec(Exec.Operations) == null && s.CanHire(Exec.Facility) == null, "operations unlocks the facility manager");
@@ -934,10 +1055,10 @@ public static partial class TestRunner
         // network manager for carriers
         Check(fresh.CanOrderCarrier(1, 10) == "msg_needs_netmgr", "carriers need a network manager");
         // sales reps need workplaces
-        Check(s.CanAddRep(1) == "msg_needs_workplace", "a rep needs a desk in an office room");
-        Furnish(s, office, 2);
-        Check(s.ChangeReps(2) == null && s.CanAddRep(1) == "msg_needs_workplace", "two desks, two reps");
-        Check(s.SalariesPerMonth == Org.Execs.Values.Where(e => s.Hire(e.Role) != null).Sum(e => e.Salary) + 2 * Org.SalesRepSalary, "salaries add up");
+        var freeDesks = s.Workplaces - s.ManagerCount;
+        Check(freeDesks >= 2, "the office desks the managers do not use are free for reps");
+        Check(s.ChangeReps(freeDesks) == null && s.CanAddRep(1) == "msg_needs_workplace", "a rep needs a free desk in an office room: reps and managers share them");
+        Check(s.SalariesPerMonth == Org.Execs.Values.Where(e => s.Hire(e.Role) != null).Sum(e => e.Salary) + s.SalesReps * Org.SalesRepSalary, "salaries add up");
         // creative unlocks everything
         var cr = GameState.New(new NewGameOptions { Creative = true, CreativeOptions = CreativeOptions.All() });
         Check(cr.Has(Exec.Legal) && cr.CanRequestGrid(3) == null, "creative: all unlocked");
@@ -959,9 +1080,11 @@ public static partial class TestRunner
         Check(s.Sign(lead) == null && lead.State == DealState.Active && lead.RackIds.Count == 4, "sign: four racks rented");
         Check(s.RackOwners().Count == 4 && s.FreeRacksFor(big, out _).Count == 6, "rented racks are no longer for sale");
         var green = s.MakeLead(0, rng, CustomerType.Smb); green.Product = Product.Rack; green.Racks = 1; green.Green = true; green.AB = green.Amp32 = green.TwoN = false;
-        Check(s.Check(green).Any(r => r.Key == "req_green" && r.Status == ReqStatus.Fail), "green customers need a green energy contract");
+        Check(s.Check(green).Any(r => r.Key == "req_green" && r.Status == ReqStatus.Fail), "green customers need the green datacenter label");
         s.SetSupplier(2);
-        Check(s.Check(green).First(r => r.Key == "req_green").Status == ReqStatus.Ok, "switching to green energy");
+        Check(s.Check(green).First(r => r.Key == "req_green").Status == ReqStatus.Fail, "a green energy contract alone is not the label");
+        s.Certs.Add(new Certificate { Kind = CertKind.Green, Valid = true, ExpiresDay = s.Day + 1000, CheckDay = s.Day + 365 });
+        Check(s.Check(green).First(r => r.Key == "req_green").Status == ReqStatus.Ok, "with the green label green customers can sign");
         // zones
         var peru = s.MakeLead(0, rng, CustomerType.Startup); peru.Product = Product.PerU; peru.Units = 10; peru.Green = false;
         Check(s.FreeUnits() == 0 && !s.Meets(peru), "no per-U hall, no units");
@@ -1099,7 +1222,9 @@ public static partial class TestRunner
         for (var i = 0; i < 200; i++) s.Deals.Add(new Deal { Id = s.NextId++, Product = Product.Rack, State = DealState.Active, RackIds = new List<int> { rack.Id }, Racks = 1, Monthly = 100, EndDay = 9999 });
         s.Hours = 24 * 20 + 9;
         for (var i = 0; i < 24 * 20; i++) sim.Tick(0.05);
-        Check(sim.Agents.Count(x => x.Role == Role.Visitor) <= sim.MaxVisitors && sim.MaxVisitors <= 40, "customers on site stay a small share of the rented racks");
+        // (movers of a customer migration come on top: they arrive with the moving truck, not as a visit)
+        var visitors = sim.Agents.Count(x => x.Role == Role.Visitor && x.Carry == 0);
+        Check(visitors <= sim.MaxVisitors && sim.MaxVisitors <= 40, $"customers on site stay a small share of the rented racks ({visitors} of at most {sim.MaxVisitors})");
     }
 
     static void LegacyTests()
@@ -1136,6 +1261,14 @@ public static partial class TestRunner
         return o;
     }
 
+    /// <summary>A live cable entry with a 12-way duct to the meet-me room.</summary>
+    internal static PlacedObject Entry(GameState s, int x, int z)
+    {
+        var o = Live(s, ObjKind.FiberPit, x, z);
+        Check(o != null && s.AutoDuct(o, 12, pay: false) != null, $"cable entry at {x},{z} with a duct to the MMR");
+        return o;
+    }
+
     static PlacedObject Live(GameState s, ObjKind k, int x, int z, int floor = 0)
     {
         var o = s.AddObject(k, x, z, 0, floor);
@@ -1165,7 +1298,18 @@ public static partial class TestRunner
             if (units.Count < 4 || !units.Any(u => u.Model == World.ServerFill.Model.Switch1U)) ok = false;
         }
         Check(ok, "servers fit in 42U without overlapping, with a switch on top");
-        Check(new[] { 1, 2, 3, 4, 7 }.All(heights.Contains), "servers of 1U, 2U, 3U, 4U and 7U");
+        Check(new[] { 1, 2, 3, 4, 7, 8 }.All(heights.Contains), "servers of 1U, 2U, 3U, 4U, 7U and 8U");
+        Check(World.ServerFill.LabelText(World.ServerFill.LabelChars(7, 2, 0)) == "C-07" && World.ServerFill.LabelText(World.ServerFill.LabelChars(2, 31, 1)) == "C-31",
+            "rack labels name the row and the place in it");
+        var ups = 0; var cordless = true;
+        for (var id = 1; id <= 300; id++)
+            foreach (var u in World.ServerFill.For(id))
+            {
+                if (u.Model == World.ServerFill.Model.Ups2U) { ups++; if (u.U != 0) cordless = false; }
+                if (u.Model is World.ServerFill.Model.Blank or World.ServerFill.Model.CableMgr1U && World.ServerFill.Cords(u, id) != null) cordless = false;
+                if (u.Model is World.ServerFill.Model.Server1U or World.ServerFill.Model.Switch1U && World.ServerFill.Cords(u, id) == null) cordless = false;
+            }
+        Check(ups > 20 && cordless, "rack UPSes sit at the bottom; servers and switches are cabled, blanks are not");
         Check(models.Count == Enum.GetValues<World.ServerFill.Model>().Length, "every server model is used");
         Check(World.ServerFill.For(42).SequenceEqual(World.ServerFill.For(42)), "a rack always holds the same servers");
         Check(!World.ServerFill.For(42).SequenceEqual(World.ServerFill.For(43)), "racks differ from each other");
@@ -1232,10 +1376,10 @@ public static partial class TestRunner
         Live(s, ObjKind.Ups, 31, 4);
         r = Infra.Analyze(s);
         Check(r.Halls[0].AB && r.Link(PowerLink.Ups).Redundancy == "2N", "two PDUs and two UPS units: A/B and 2N");
-        // overload: 40 racks = 240 kW on 2 × 150 kW PDUs is fine, 60 racks = 360 kW is not
+        // overload: two PDU 150s have 24 rack connections each, so 60 racks is too many (48 run, each on one feed)
         for (var i = 0; i < 40; i++) Live(s, ObjKind.Rack, 6 + i % 10, 12 + i / 10 * 2);
         r = Infra.Analyze(s);
-        Check(r.LiveRacks == 60 && r.RunningRacks == 50 && r.DownForPower == 10, $"PDUs limit the hall to 300 kW ({r.RunningRacks})");
+        Check(r.LiveRacks == 60 && r.RunningRacks == 48 && r.DownForPower == 12, $"PDU outlets limit the hall to 48 racks ({r.RunningRacks})");
         Check(r.Down.Contains(s.Objects.Where(o => o.Kind == ObjKind.Rack).Max(o => o.Id)) && !r.Down.Contains(racks[0].Id), "the newest racks go off first");
         hall.Busbar = true; s.Touch();
         r = Infra.Analyze(s);
@@ -1260,7 +1404,7 @@ public static partial class TestRunner
         s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 2, Z = 40, Id = s.NextId++ });
         r = Infra.Analyze(s);
         Check(r.BackupKw == 0 && r.GenRedundancy == "N", "one generator: no N+1 backup");
-        s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 6, Z = 40, Id = s.NextId++ });
+        s.Objects.Add(new PlacedObject { Kind = ObjKind.Generator, X = 2, Z = 44, Id = s.NextId++ });
         r = Infra.Analyze(s);
         Check(r.BackupKw == 1000 && r.GenRedundancy == "2N" && r.Ats, "two 1 MW generators on 396 kW: 2N behind the ATS");
         var fuel = r.FuelHours;
@@ -1658,7 +1802,10 @@ public static partial class TestRunner
         Check(s.SecurityLevel > lvl, "cameras raise the security level");
         lvl = s.SecurityLevel;
         Check(s.AddObject(ObjKind.SecurityWall, 40, 22, 0, 0) == null, "the video wall needs a security room");
-        Check(s.AddObject(ObjKind.GlassLodge, 42, 23, 0, 0) != null && s.SecurityLevel > lvl, "a glass lodge in the reception");
+        // the lobby is furnished: put the lodge in the first free spot
+        var lobbyRoom = s.Lobbies.First();
+        var lodge = lobbyRoom.CellList().Select(c => s.AddObject(ObjKind.GlassLodge, c.Item1, c.Item2, 0, 0)).FirstOrDefault(x => x != null);
+        Check(lodge != null && s.SecurityLevel > lvl, "a glass lodge in the reception");
         // the mantrap door needs research
         var door = new Door { Type = DoorType.Mantrap, X = 44, Z = 26, Dir = 1, Floor = 0 };
         Check(s.CanDoor(door) == "msg_needs_research", $"mantrap needs research ({s.CanDoor(door)})");
@@ -1683,16 +1830,20 @@ public static partial class TestRunner
         var sim = new Simulation(s);
         var rack = s.Objects.First(o => o.Id == s.Deals.First(d => d.State == DealState.Active && d.RackIds.Count > 0).RackIds[0]);
         Check(s.Working(StaffRole.Guard).Any(), "a guard is on duty");
-        var v = sim.StartVisit(rack);
+        // the guard joins the visitor once they have checked in at the lobby
+        Agent v = null;
+        for (var i = 0; i < 20 && (v == null || v.Phase is not (4 or 5)); i++) v = sim.StartVisit(rack);
+        for (var i = 0; i < 300 && v != null && v.Phase is 4 or 5; i++) { s.Hours += 0.02; sim.Tick(0.02); }
         Check(v != null && sim.Agents.Any(a => a.Escort && a.Target == v.Id), "a guard walks along with the visitor");
         for (var i = 0; i < 600 && sim.Agents.Any(a => a.Escort); i++) sim.Tick(0.05);
         Check(!sim.Agents.Any(a => a.Escort), "and leaves again afterwards");
         // office hours: no visitors at night
         s.SetPolicy(2, true);
         s.Hours = Math.Floor(s.Hours / 24) * 24 + 23;
-        var before = sim.Agents.Count(a => a.Role == Role.Visitor);
+        // (movers of a customer migration are visitors too, with a trolley; they are not visits)
+        var before = sim.Agents.Count(a => a.Role == Role.Visitor && a.Carry == 0);
         for (var i = 0; i < 24 * 5; i++) sim.Tick(0.05);
-        Check(sim.Agents.Count(a => a.Role == Role.Visitor) <= before, "no visits outside office hours");
+        Check(sim.Agents.Count(a => a.Role == Role.Visitor && a.Carry == 0) <= before, "no visits outside office hours");
         SaveSystem.Save(s, "unit-test-security");
         var l = SaveSystem.Load("unit-test-security");
         Check(l != null && l.PolicyIdCheck && l.PolicyEscort && l.PolicyOfficeHours, "save roundtrip policies");
@@ -1732,7 +1883,7 @@ public static partial class TestRunner
         Check(!s.HasCert(CertKind.Iso27001) && s.Notes.Any(n => n.key == "msg_cert_withdrawn"), "the yearly check withdraws it when policies lapse");
         // Tier III and the green label check the technical site
         Check(s.CertChecks(CertKind.TierIII).Count >= 4, "Tier III checks UPS, generators, A/B power and carriers");
-        Check(s.CertChecks(CertKind.Green).Any(r => r.Key == "cert_req_green_energy" && r.Status == ReqStatus.Fail), "the green label wants green energy");
+        Check(s.CertChecks(CertKind.Green).Any(r => r.Key == "cert_req_own_energy" && r.Status == ReqStatus.Fail), "the green label wants own energy");
         SaveSystem.Save(s, "unit-test-certs");
         Check(SaveSystem.Load("unit-test-certs") != null, "save roundtrip certificates");
     }
@@ -2024,7 +2175,7 @@ public static partial class TestRunner
         s.Hours = Math.Floor(s.Hours / 24) * 24 + 9;
         sim.MoveQueue.RemoveAll(j => j.DealId != d.Id);
         var sawTruck = false; var sawMover = false;
-        for (var i = 0; i < 400 && !(sawTruck && sawMover); i++)
+        for (var i = 0; i < 800 && !(sawTruck && sawMover); i++)
         {
             sim.Tick(0.05); s.Hours += 0.05;
             sawTruck |= sim.Agents.Any(a => a.Role == Role.Truck && a.Load == TruckLoad.Customer);

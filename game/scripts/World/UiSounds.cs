@@ -11,7 +11,7 @@ namespace DatacenterArchitect.World;
 public partial class UiSounds : Node
 {
     public static UiSounds Instance { get; private set; }
-    AudioStreamPlayer _click, _chime;
+    AudioStreamPlayer _click, _chime, _beep, _alarm;
     ulong _lastChime;
 
     public override void _Ready()
@@ -19,7 +19,11 @@ public partial class UiSounds : Node
         Instance = this;
         _click = new AudioStreamPlayer { Stream = Tone(new[] { 1800f }, 0.035f, 0.35f), Bus = AudioMixer.Interface, MaxPolyphony = 3 };
         _chime = new AudioStreamPlayer { Stream = Tone(new[] { 880f, 1320f }, 0.32f, 0.22f), Bus = AudioMixer.Interface };
-        AddChild(_click); AddChild(_chime);
+        // badge reader: two short high beeps
+        _beep = new AudioStreamPlayer { Stream = Tone(new[] { 2300f, 2300f }, 0.18f, 0.18f), Bus = AudioMixer.Interface };
+        // grid failure alarm: a falling two-tone, three times
+        _alarm = new AudioStreamPlayer { Stream = Tone(new[] { 988f, 698f, 988f, 698f, 988f, 698f }, 1.5f, 0.24f), Bus = AudioMixer.Interface };
+        AddChild(_click); AddChild(_chime); AddChild(_beep); AddChild(_alarm);
         // every button in the game clicks, including the ones created later
         GetTree().NodeAdded += OnNodeAdded;
     }
@@ -39,6 +43,19 @@ public partial class UiSounds : Node
     public void Click()
     {
         if (AppSettings.Instance.ClickSounds && IsInsideTree()) _click.Play();
+    }
+
+    public void Beep()
+    {
+        if (IsInsideTree()) _beep.Play();
+    }
+
+    /// <summary>The grid failure alarm (with notification sounds on).</summary>
+    public void Alarm()
+    {
+        if (!AppSettings.Instance.NotificationSounds || !IsInsideTree()) return;
+        _lastChime = Time.GetTicksMsec();
+        _alarm.Play();
     }
 
     public void Chime()

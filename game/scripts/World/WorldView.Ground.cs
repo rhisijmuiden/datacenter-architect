@@ -57,9 +57,13 @@ public partial class WorldView
     /// <summary>The ground material for a paint colour: a photo texture when one belongs to it, otherwise the plain mottle.</summary>
     internal static StandardMaterial3D SurfaceMat(Color c, float rough = 0.9f)
     {
-        if (!SurfaceTextures.TryGetValue(c, out var t)) return GrainMat(c, 14, rough);
-        if (GrainMats.TryGetValue((c, -t.metres), out var m)) return m;
-        return GrainMats[(c, -t.metres)] = Textured(new StandardMaterial3D { AlbedoColor = Lift(c), Roughness = rough }, t.tex, t.metres, 14);
+        StandardMaterial3D m;
+        if (!SurfaceTextures.TryGetValue(c, out var t)) m = GrainMat(c, 14, rough);
+        else if (!GrainMats.TryGetValue((c, -t.metres), out m))
+            m = GrainMats[(c, -t.metres)] = Textured(new StandardMaterial3D { AlbedoColor = Lift(c), Roughness = rough }, t.tex, t.metres, 14);
+        // rain, snow and frost show on paving (World/WeatherCoat.cs); asphalt is ploughed
+        WeatherCoat.Ground(m, c == Brand.Asphalt || c == new Color("#3a3f46"));
+        return m;
     }
 
     static readonly Dictionary<Color, (string tex, float metres)> WallTextures = new()
@@ -70,10 +74,12 @@ public partial class WorldView
         [new Color("#cfd4d8")] = ("concrete_wall_008", 4f),
     };
 
-    /// <summary>Outer wall material for a facade colour: brick, ribbed cladding or precast concrete.</summary>
+    /// <summary>Outer wall material for a facade colour: brick, ribbed cladding or precast concrete, weathered (World/FacadeLook.cs).</summary>
     internal static Material WallMat(Color c)
     {
         if (!WallTextures.TryGetValue(c, out var t)) return null;
+        var (a, n) = GroundTexture(t.tex);
+        if (a != null) return FacadeLook.For(t.tex, t.metres, Lift(c), a, n, t.tex == "red_brick" ? 1f : 0.25f);
         if (GrainMats.TryGetValue((c, -100 - t.metres), out var m)) return m;
         return GrainMats[(c, -100 - t.metres)] = Textured(new StandardMaterial3D { AlbedoColor = Lift(c), Roughness = 0.85f }, t.tex, t.metres, 30, 1f);
     }
@@ -84,6 +90,8 @@ public partial class WorldView
         if (RoofTopMat.AlbedoTexture != null) return;
         Textured(RoofTopMat, "gravel_floor", 2.5f, 20, 0.6f);
         Textured(RoofMat, "concrete_wall_008", 4f, 20, 0.6f);
+        WeatherCoat.Outdoor(RoofTopMat);
+        WeatherCoat.Outdoor(RoofMat);
     }
 
     /// <summary>Grass for the plot and the land around it.</summary>

@@ -22,7 +22,7 @@ De bouwbalk onderin bevat alles wat je in de wereld plaatst:
 | Stroom | Transformatoren, schakelkasten, UPS, accu's, PDU's, generatoren, dieseltanks (boven- of ondergronds), zon, wind, batterijcontainers |
 | Koeling | CRAH-units, koelmachines, koeltorens, dry coolers |
 | Netwerk | Kabelinvoer, hoofdduct, ODF, core-router, distributie- en edge-switches |
-| Buiten | Bomen, struiken, lantaarnpalen, bankjes, picknicktafels, terrassets, fietsenrekken en -schuren, laadpalen |
+| Buiten | Bomen, struiken, lantaarnpalen, bankjes, picknicktafels, terrassets, afvalbakken, plantenbakken, vlaggenmasten, een rookabri, bewegwijzering, fietsenrekken en -schuren, laadpalen |
 
 > **Ongedaan maken is je vriend.** Elke bouwactie draai je terug met <kbd>Ctrl</kbd>+<kbd>Z</kbd> en doe je opnieuw met <kbd>Ctrl</kbd>+<kbd>Y</kbd> (of de knoppen boven de bulldozer). Het geld komt ook terug.
 {: .tip}

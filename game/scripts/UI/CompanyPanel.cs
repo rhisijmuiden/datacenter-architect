@@ -22,7 +22,7 @@ public partial class CompanyPanel : Modal
     readonly Action<string> _fail;
     readonly List<Button> _tabBtns = new();
     readonly VBoxContainer _content;
-    readonly ScrollContainer _scroll;
+    readonly StableScroll _scroll;
     int _tab;
     string _sig;
     double _timer;
@@ -59,7 +59,7 @@ public partial class CompanyPanel : Modal
         var tabLine = new VSeparator();
         split.AddChild(tabLine);
         OwnTabs(tabs, tabLine);
-        _scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 600), SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _scroll = new StableScroll { CustomMinimumSize = new Vector2(0, 600), SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _content.AddThemeConstantOverride("separation", 8);
         var pad = Ui.Pad(_content, 0, 0, 14, 0); pad.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -98,10 +98,11 @@ public partial class CompanyPanel : Modal
         var s = _state();
         if (s == null) return;
         foreach (var (l, f) in _dyn) l.Text = f(s);
+        // keep the list while the player types a hall name
+        if (!force && GetViewport()?.GuiGetFocusOwner() is LineEdit le && _content.IsAncestorOf(le)) return;
         var sig = Signature(s);
         if (!force && sig == _sig) return;
         _sig = sig;
-        var scroll = _scroll.ScrollVertical;
         for (var i = 0; i < _tabBtns.Count; i++) Mark(_tabBtns[i], i == _tab);
         foreach (var c in _content.GetChildren()) c.QueueFree();
         switch (_tab)
@@ -114,7 +115,6 @@ public partial class CompanyPanel : Modal
             default: FinanceTab(s); break;
         }
         NoWrapInRows(_content);
-        _scroll.SetDeferred("scroll_vertical", scroll);
     }
 
     /// <summary>Labels side by side in a row keep their natural width; only the one that fills the row wraps.</summary>
@@ -128,8 +128,8 @@ public partial class CompanyPanel : Modal
     }
 
     string Signature(GameState s) => _tab == TabBrand ? $"{_tab}|{Loc.Language}|{s.Logo.Version}|{s.Options.Company}" :
-        $"{_tab}|{Loc.Language}|{(int)s.Day}|{s.Money / 1000}|{s.Execs.Count}:{string.Join(",", s.Execs.Select(x => $"{x.Role}{x.Training}{x.TrainingDaysLeft > 0}"))}|{s.Offices}|{s.Workplaces}|{s.SalesReps}|" +
-        string.Join(",", s.Deals.Select(d => $"{d.Id}{d.State}")) + $"|{s.Loans.Count}|{s.InvestorShare}|{s.Rooms.Count}|{s.Supplier}|{s.Revision / 50}";
+        $"{_tab}|{Loc.Language}|{(int)s.Day}|{s.Money / (_tab == TabFinance ? 1000 : 250000)}|{s.Execs.Count}:{string.Join(",", s.Execs.Select(x => $"{x.Role}{x.Training}{x.TrainingDaysLeft > 0}"))}|{s.Offices}|{s.Workplaces}|{s.SalesReps}|{s.TeamCount}:{s.TeamWaiting}|" +
+        string.Join(",", s.Deals.Select(d => $"{d.Id}{d.State}{string.Join("+", d.HallIds)}")) + "|" + string.Join(",", s.Rooms.Where(r => r.Type == RoomType.DataHall).Select(r => $"{r.Name}{r.Band}{r.Zone}{r.ShowLogo}{r.Stage}{r.Clients.Count}")) + $"|{s.Loans.Count}|{s.InvestorShare}|{s.Rooms.Count}|{s.Supplier}|{s.Revision / 50}";
 
     static void Mark(Button b, bool on)
     {
@@ -180,8 +180,11 @@ public partial class CompanyPanel : Modal
     {
         _content.AddChild(Ui.Heading("co_tab_org", 16, Brand.Amber));
         _content.AddChild(Plain(Loc.T("org_help"), 13, Brand.InkDim));
-        var offices = Plain(Loc.T("org_offices", s.Execs.Count, s.Offices), 14, s.Offices > s.Execs.Count ? Brand.Ok : Brand.Warning);
+        var offices = Plain(Loc.T("org_offices", s.BoardCount, s.Offices) + "\n" + Loc.T("org_manager_desks", s.ManagerCount, s.SalesReps, s.Workplaces), 14,
+            s.Offices > s.BoardCount && s.Workplaces > s.ManagerCount + s.SalesReps ? Brand.Ok : Brand.Warning);
         _content.AddChild(offices);
+        if (s.TeamCount > 0 || s.TeamWaiting > 0)
+            _content.AddChild(Plain(Loc.T("org_teams_total", s.TeamCount, Ui.Money(s.TeamSalaries), s.TeamWaiting), 14, s.TeamWaiting > 0 ? Brand.Warning : Brand.InkDim));
         if (s.Creative.AllUnlocks) _content.AddChild(Plain(Loc.T("org_all_unlocked"), 14, Brand.Cooling));
         foreach (var e in Org.Chart)
         {
@@ -207,6 +210,16 @@ public partial class CompanyPanel : Modal
             head.AddChild(Plain(status, 13, hire != null || free ? Brand.Ok : Brand.InkDim));
             v.AddChild(head);
             v.AddChild(Plain(Loc.T(def.Key + "_unlocks"), 13, Brand.InkDim));
+            // office model: the manager's own team, hired by the manager as the company grows
+            if (hire != null && OfficeTeams.Defs.TryGetValue(e, out var team))
+            {
+                int have = s.TeamOf(e), target = s.TeamTarget(e);
+                var title = Loc.T(team.key);
+                var line = have == 0 && target == 0 ? Loc.T("org_team_none")
+                    : target > have ? Loc.T("org_team_waiting", have, title, target - have)
+                    : Loc.T("org_team", have, title, Ui.Money(team.salary * have));
+                v.AddChild(Plain(line, 13, target > have ? Brand.Warning : Brand.Cooling));
+            }
             var acts = Row();
             if (hire == null && !free && !s.Creative.AllUnlocks)
             {
@@ -255,29 +268,12 @@ public partial class CompanyPanel : Modal
         }
         _content.AddChild(new HSeparator());
 
-        // hall zones
-        _content.AddChild(Ui.Heading("zones_title", 16, Brand.Ok));
-        _content.AddChild(Plain(Loc.T("zones_help"), 13, Brand.InkDim));
-        var halls = s.Rooms.Where(r => r.Type == RoomType.DataHall).ToList();
-        if (halls.Count == 0) _content.AddChild(Plain(Loc.T("zones_none"), 14, Brand.Warning));
-        var owners = s.RackOwners();
-        var working = s.WorkingRacks();
-        for (var i = 0; i < halls.Count; i++)
-        {
-            var hall = halls[i];
-            var racks = s.Objects.Where(o => o.Kind == ObjKind.Rack && o.Floor == hall.Floor && hall.Contains(o.X, o.Z)).ToList();
-            var row = Row();
-            row.AddChild(Plain(Loc.T("zones_hall", i + 1, racks.Count, racks.Count(o => owners.ContainsKey(o.Id)), racks.Count(o => working.Contains(o.Id) && !owners.ContainsKey(o.Id))), 14));
-            row.GetChild<Label>(0).SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            var opt = new OptionButton { CustomMinimumSize = new Vector2(220, 0), AutoTranslateMode = AutoTranslateModeEnum.Disabled };
-            foreach (var z in Enum.GetValues<HallZone>()) opt.AddItem(Loc.T("zone_" + z.ToString().ToLowerInvariant()), (int)z);
-            opt.Selected = (int)hall.Zone;
-            var room = hall;
-            opt.ItemSelected += idx => { _state().SetZone(room, (HallZone)(int)idx); _sig = null; };
-            row.AddChild(opt);
-            row.AddChild(ClientPicker(_state, room));
-            _content.AddChild(row);
-        }
+        // what each hall is sold as lives under Contracts (sketch board 7: one place for it)
+        var pointer = Row();
+        var pl = Plain(Loc.T("zones_moved"), 13, Brand.InkDim); pl.SizeFlagsHorizontal = SizeFlags.ExpandFill; pl.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        pointer.AddChild(pl);
+        pointer.AddChild(Act(Loc.T("co_tab_contracts"), st => { _tab = TabContracts; return null; }));
+        _content.AddChild(pointer);
         _content.AddChild(new HSeparator());
 
         // leads
@@ -355,7 +351,8 @@ public partial class CompanyPanel : Modal
         if (d.TwoN) parts.Add("2N"); else if (d.AB) parts.Add("A/B");
         if (d.Gbps > 0) parts.Add(N(d.Gbps, d.Gbps >= 10 ? "0" : "0.#") + " Gbit/s");
         if (d.Carriers > 1) parts.Add(Loc.T("deal_carriers", d.Carriers));
-        if (d.Green) parts.Add(Loc.T("deal_green"));
+        if (d.GreenGold) parts.Add(Loc.T("deal_green_gold"));
+        else if (d.Green) parts.Add(Loc.T("deal_green"));
         if (d.Security) parts.Add(Loc.T("deal_security"));
         return string.Join(" · ", parts);
     }
@@ -382,9 +379,17 @@ public partial class CompanyPanel : Modal
         v.AddChild(head);
         v.AddChild(Plain(Product(d) + "  ·  " + Needs(d), 14));
         v.AddChild(Plain(Loc.T("deal_price", Ui.Money(d.Monthly), d.Months, N(Math.Max(0, Math.Ceiling(d.ExpiresDay - s.Day)))), 14, Brand.Ok));
+        if (d.Product != Sim.Product.PerU) v.AddChild(PlaceRow(s, d));
         Reqs(s, d, v);
         var acts = Row();
         acts.AddChild(Act(Loc.T("deal_sign"), st => st.Sign(d), s.CanSign(d) == null, true));
+        if (d.Product is Sim.Product.Cage or Sim.Product.Hall && !s.Meets(d))
+        {
+            var why = s.CanSignAndBuild(d);
+            var b = Act(Loc.T("deal_sign_build", GameState.BuildDays(d)), st => st.SignAndBuild(d), why == null);
+            b.TooltipText = why == null ? Loc.T("deal_sign_build_tip", GameState.BuildDays(d)) : Loc.T(why);
+            acts.AddChild(b);
+        }
         acts.AddChild(Act(Loc.T("deal_decline"), st => { st.Decline(d); return null; }));
         v.AddChild(acts);
         return card;
@@ -393,6 +398,7 @@ public partial class CompanyPanel : Modal
     // ---------------- contracts ----------------
     void ContractsTab(GameState s)
     {
+        HallsSection(s);
         var building = s.Deals.Where(d => d.State == DealState.Building).ToList();
         if (building.Count > 0)
         {
@@ -402,6 +408,7 @@ public partial class CompanyPanel : Modal
                 var card = Card(Brand.Warning, out var v);
                 v.AddChild(Plain(DealName(d) + "  ·  " + Product(d), 16));
                 v.AddChild(Plain(Loc.T("contracts_deadline", N(Math.Max(0, Math.Ceiling(d.DeadlineDay - s.Day))), Ui.Money(d.Monthly)), 14, Brand.Warning));
+                if (d.Product != Sim.Product.PerU) v.AddChild(PlaceRow(s, d));
                 Reqs(s, d, v);
                 _content.AddChild(card);
             }
@@ -421,6 +428,8 @@ public partial class CompanyPanel : Modal
             head.AddChild(Plain(d.Legacy ? "" : Loc.T(Org.Customers[d.Type].Key), 13, Brand.InkDim));
             v.AddChild(head);
             v.AddChild(Plain(Product(d) + (d.Legacy ? "" : "  ·  " + Needs(d)), 13, Brand.InkDim));
+            var where = s.DealHalls(d);
+            if (where.Count > 0) v.AddChild(Plain(Loc.T("contracts_in", string.Join(", ", where.Select(s.HallTitle))), 13, Brand.Cooling));
             var stats = Row(18);
             stats.AddChild(Plain(Loc.T("contracts_monthly", Ui.Money(d.Monthly)), 14, Brand.Ok));
             stats.AddChild(Plain(Loc.T("contracts_served", N(d.Served * 100, "0")), 14, d.Served >= 0.999 ? Brand.Ink : Brand.Critical));

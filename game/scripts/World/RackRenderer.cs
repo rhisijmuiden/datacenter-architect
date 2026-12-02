@@ -16,8 +16,21 @@ namespace DatacenterArchitect.World;
 public partial class RackRenderer : Node3D
 {
     public const int ChunkSize = 16;
-    /// <summary>Servers are drawn up to this camera distance (metres); further away the plain rack front shows.</summary>
-    public const float ServerRange = 95f;
+    /// <summary>Servers inside racks are hidden beyond this distance; Options › Graphics › Detail sets it.</summary>
+    public static float ServerRange = 95f;
+    /// <summary>The detailed cabinet (frame, rails, cable managers, PDUs) is drawn up to this distance, a plain box beyond.</summary>
+    public static float CabinetRange = 40f;
+    /// <summary>Cords behind the servers and patch cords in front of the switches are drawn up to this distance.</summary>
+    public static float CordRange = 22f;
+
+    /// <summary>Sets the detail ranges for a detail level (0 low, 1 normal, 2 ultra); true when they changed and the chunks must be rebuilt.</summary>
+    public static bool SetDetail(int detail)
+    {
+        var (server, cabinet, cords) = detail switch { 0 => (70f, 26f, 12f), 1 => (95f, 40f, 22f), _ => (150f, 70f, 40f) };
+        var changed = server != ServerRange || cabinet != CabinetRange || cords != CordRange;
+        ServerRange = server; CabinetRange = cabinet; CordRange = cords;
+        return changed;
+    }
 
     sealed class Chunk
     {
@@ -32,20 +45,40 @@ public partial class RackRenderer : Node3D
     public int LastRebuilt { get; private set; }
 
     static readonly BoxMesh BodyMesh = new() { Size = new Vector3(0.985f, 2.1f, 0.95f) };
-    static readonly BoxMesh FrontMesh = new() { Size = new Vector3(0.9f, 1.95f, 0.01f) };
+    /// <summary>The dark inside of a detailed cabinet, behind the rails: what shows through an empty U.</summary>
+    static readonly BoxMesh InsideMesh = new() { Size = new Vector3(0.8f, 1.95f, 0.5f) };
     static readonly BoxMesh GhostMesh = new() { Size = new Vector3(0.95f, 2.1f, 0.92f) };
-    /// <summary>Perforated doors front and back (see <see cref="HallLook.Door"/>), with a swing handle on each.</summary>
+    /// <summary>Perforated doors front and back (see <see cref="HallLook.Door"/>); the hinges and handles are part of the cabinet model.</summary>
     static readonly QuadMesh DoorMesh = new() { Size = new Vector2(0.94f, 2.02f) };
-    static readonly BoxMesh HandleMesh = new() { Size = new Vector3(0.035f, 0.2f, 0.03f) };
     static readonly BoxMesh CapMesh = new() { Size = new Vector3(0.99f, 0.03f, 0.955f) };
+    static readonly QuadMesh LabelMesh = new() { Size = new Vector2(0.13f, 0.042f) };
     /// <summary>Step 11: the company logo high on each front door (0 = off). Part of the chunk signature.</summary>
     public static int LogoKey;
     static readonly QuadMesh LogoMesh = new() { Size = new Vector2(0.17f, 0.17f) };
+
+    /// <summary>Own palette materials of the rack models, with the shader for the mounting rails.</summary>
+    internal static Material RackMat(string name, Material m) => name == "rack_rail" ? ServerFill.RailMaterial : Models.MadeMat(name, m);
 
     public void Clear()
     {
         foreach (var c in _chunks.Values) c.Node.QueueFree();
         _chunks.Clear();
+    }
+
+    /// <summary>One rack as its own node (build menu pictures): the detailed cabinet, servers and the front door.</summary>
+    public static Node3D Single(int rackId)
+    {
+        var n = new Node3D();
+        if (Assets.Mesh("made/rack_cabinet.glb", RackMat) is { } cab)
+        {
+            n.AddChild(new MeshInstance3D { Mesh = cab });
+            n.AddChild(new MeshInstance3D { Mesh = InsideMesh, Position = new Vector3(0, 1.075f, 0.02f), MaterialOverride = Models.Mat(new Color("#08090b"), 0.9f) });
+        }
+        else n.AddChild(new MeshInstance3D { Mesh = BodyMesh, Position = new Vector3(0, 1.05f, 0), MaterialOverride = Models.Mat(new Color("#1a1e23"), 0.6f, 0.25f) });
+        n.AddChild(ServerFill.Instance(rackId, true));
+        n.AddChild(new MeshInstance3D { Mesh = DoorMesh, Position = new Vector3(0, 1.05f, 0.494f), MaterialOverride = HallLook.Door });
+        if (Assets.Mesh("made/rack_handle.glb", RackMat) is { } handle) n.AddChild(new MeshInstance3D { Mesh = handle, Position = new Vector3(0.39f, 1.05f, 0.496f) });
+        return n;
     }
 
     /// <summary>Bring the chunks in line with the racks that are visible now; returns how many chunks were rebuilt.</summary>
@@ -83,7 +116,7 @@ public partial class RackRenderer : Node3D
     {
         var h = new HashCode();
         h.Add(list.Count);
-        h.Add(LogoKey);
+        h.Add(LogoKey); h.Add(CabinetRange); h.Add(CordRange); h.Add(ServerRange);
         foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); }
         return h.ToHashCode();
     }
@@ -91,69 +124,132 @@ public partial class RackRenderer : Node3D
     static Node3D Build(List<(PlacedObject o, float y)> list)
     {
         var node = new Node3D();
-        var bodies = new List<Transform3D>(); var fronts = new List<Transform3D>(); var ghosts = new List<Transform3D>();
+        var bodies = new List<Transform3D>(); var ghosts = new List<Transform3D>();
         var logos = new List<Transform3D>();
-        var doors = new List<Transform3D>(); var handles = new List<Transform3D>(); var caps = new List<Transform3D>();
-        var plates = new List<float>();
+        var doors = new List<Transform3D>(); var caps = new List<Transform3D>(); var handles = new List<Transform3D>();
+        var labels = new List<float>(); var labelCount = 0;
+        var plates = new List<float>(); var rears = new List<float>();
         var plateCount = 0;
+        var cords = new Dictionary<string, List<Transform3D>>();
         foreach (var (o, y) in list)
         {
             var pos = new Vector3(o.X + 0.5f, y, o.Z + 0.5f);
             var basis = Basis.Identity.Rotated(Vector3.Up, -Mathf.Pi / 2 * o.Rot);
             if (o.Status <= ObjStatus.Delivered) { ghosts.Add(new Transform3D(basis, pos + new Vector3(0, 1.05f, 0))); continue; }
-            bodies.Add(new Transform3D(basis, pos + new Vector3(0, 1.05f, 0)));
-            fronts.Add(new Transform3D(basis, pos + basis * new Vector3(0, 1.05f, 0.476f)));
+            var rack = new Transform3D(basis, pos);
+            bodies.Add(rack);
             var back = basis.Rotated(Vector3.Up, Mathf.Pi);
-            doors.Add(new Transform3D(basis, pos + basis * new Vector3(0, 1.05f, 0.494f)));
-            doors.Add(new Transform3D(back, pos + basis * new Vector3(0, 1.05f, -0.477f)));
-            handles.Add(new Transform3D(basis, pos + basis * new Vector3(0.39f, 1.05f, 0.51f)));
-            handles.Add(new Transform3D(back, pos + basis * new Vector3(-0.39f, 1.05f, -0.493f)));
+            // a few live racks stand with the front door open, as if an engineer just stepped away
+            var front = new Transform3D(basis, pos + basis * new Vector3(0, 1.05f, 0.494f));
+            if (o.Status == ObjStatus.Live && DoorOpen(o.Id))
+            {
+                var swing = new Basis(Vector3.Up, -1.75f);
+                front = new Transform3D(basis * swing, pos + basis * (new Vector3(-0.47f, 1.05f, 0.494f) + swing * new Vector3(0.47f, 0, 0.012f)));
+                doors.Add(front * new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(0, 0, -0.002f)));
+            }
+            var rear = new Transform3D(back, pos + basis * new Vector3(0, 1.05f, -0.477f));
+            doors.Add(front); doors.Add(rear);
+            handles.Add(front * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
+            handles.Add(rear * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
             caps.Add(new Transform3D(basis, pos + new Vector3(0, 2.115f, 0)));
-            if (LogoKey != 0) logos.Add(new Transform3D(basis, pos + basis * new Vector3(0, 1.9f, 0.505f)));
+            // the rack's printed label high on both doors, and the company logo on the front one
+            var chars = ServerFill.LabelChars(o.X, o.Z, o.Rot);
+            // both ride on their door, so they swing open with it
+            foreach (var door in new[] { front, rear })
+            {
+                Append(labels, door * new Transform3D(Basis.Identity, new Vector3(-0.3f, 0.935f, 0.006f)));
+                labels.Add(chars.R); labels.Add(chars.G); labels.Add(chars.B); labels.Add(chars.A);
+                labelCount++;
+            }
+            if (LogoKey != 0) logos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
             // servers go in once a fitter has installed the rack; their LEDs light up when it is live
             if (o.Status < ObjStatus.Placed) continue;
             var live = o.Status == ObjStatus.Live;
-            var rack = new Transform3D(basis, pos);
             foreach (var u in ServerFill.For(o.Id))
             {
+                var c = ServerFill.Custom(u, o.Id, live);
                 Append(plates, rack * ServerFill.Plate(u));
                 plates.Add(u.Color.R); plates.Add(u.Color.G); plates.Add(u.Color.B); plates.Add(1);
-                var c = ServerFill.Custom(u, o.Id, live);
                 plates.Add(c.R); plates.Add(c.G); plates.Add(c.B); plates.Add(c.A);
+                Append(rears, rack * ServerFill.Rear(u));
+                rears.Add(u.Color.R); rears.Add(u.Color.G); rears.Add(u.Color.B); rears.Add(1);
+                rears.Add(c.R); rears.Add(c.G); rears.Add(c.B); rears.Add(c.A);
                 plateCount++;
+                if (ServerFill.Cords(u, o.Id) is { } model)
+                {
+                    if (!cords.TryGetValue(model, out var at)) cords[model] = at = new List<Transform3D>();
+                    at.Add(rack * ServerFill.CordsAt(u));
+                }
             }
         }
-        Add(node, BodyMesh, bodies, Models.Mat(new Color("#1a1e23"), 0.6f, 0.25f), true);
-        Add(node, FrontMesh, fronts, Models.Mat(new Color("#3a414a"), 0.9f), false);
+        // close by: the detailed cabinet with its dark inside; further away a plain box with a lid
+        var cabinet = Assets.Mesh("made/rack_cabinet.glb", RackMat);
+        var near = cabinet != null ? CabinetRange : 0f;
+        if (cabinet != null)
+        {
+            var inside = new List<Transform3D>(bodies.Count);
+            foreach (var t in bodies) inside.Add(t * new Transform3D(Basis.Identity, new Vector3(0, 1.075f, 0.02f)));
+            Range(Add(node, cabinet, bodies, null, true), 0, near);
+            Range(Add(node, InsideMesh, inside, Models.Mat(new Color("#08090b"), 0.9f), false), 0, near);
+        }
+        var boxes = new List<Transform3D>(bodies.Count);
+        foreach (var t in bodies) boxes.Add(t * new Transform3D(Basis.Identity, new Vector3(0, 1.05f, 0)));
+        Range(Add(node, BodyMesh, boxes, Models.Mat(new Color("#1a1e23"), 0.6f, 0.25f), true), near, 0);
+        Range(Add(node, CapMesh, caps, Models.Mat(new Color("#15181c"), 0.6f, 0.3f), false), near, 0);
         Add(node, GhostMesh, ghosts, Models.Mat(new Color(1, 1, 1, 0.22f), 1f), false);
         Add(node, DoorMesh, doors, HallLook.Door, false);
-        Add(node, HandleMesh, handles, Models.Mat(new Color("#14171a"), 0.4f, 0.6f), false);
-        Add(node, CapMesh, caps, Models.Mat(new Color("#15181c"), 0.6f, 0.3f), false);
+        if (Assets.Mesh("made/rack_handle.glb", RackMat) is { } handle) Range(Add(node, handle, handles, null, false), 0, Math.Max(near, 30f));
         if (logos.Count > 0 && LogoArt.Instance?.Material is { } lm) Add(node, LogoMesh, logos, lm, false);
+        if (labelCount > 0)
+        {
+            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = LabelMesh, InstanceCount = labelCount, Buffer = labels.ToArray() };
+            Range(Mi(node, mm, ServerFill.LabelMaterial, "Labels"), 0, Math.Max(near, 30f));
+        }
         if (plateCount > 0)
         {
-            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = ServerFill.PlateMesh };
-            mm.InstanceCount = plateCount;
-            mm.Buffer = plates.ToArray();
-            node.AddChild(new MultiMeshInstance3D
-            {
-                Name = "Servers", Multimesh = mm, MaterialOverride = ServerFill.Material,
-                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-                VisibilityRangeEnd = ServerRange, VisibilityRangeEndMargin = 12, VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
-            });
+            var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = ServerFill.PlateMesh, InstanceCount = plateCount, Buffer = plates.ToArray() };
+            Range(Mi(node, mm, ServerFill.Material, "Servers"), 0, ServerRange);
+            // the backs only close by; a hot aisle further away shows the doors and the dark inside
+            var rm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = ServerFill.PlateMesh, InstanceCount = plateCount, Buffer = rears.ToArray() };
+            Range(Mi(node, rm, ServerFill.RearMaterial, "Backs"), 0, Math.Max(near, 30f));
         }
+        foreach (var (model, xf) in cords)
+            if (Assets.Mesh("made/" + model + ".glb", RackMat) is { } mesh)
+                Range(Add(node, mesh, xf, null, false), 0, CordRange);
         return node;
     }
 
-    static void Add(Node3D root, Mesh mesh, List<Transform3D> xf, Material mat, bool shadow)
+    /// <summary>About one live rack in twenty stands with its front door open.</summary>
+    public static bool DoorOpen(int rackId) => (uint)(rackId * 2654435761u) % 20u == 7u;
+
+    static MultiMeshInstance3D Mi(Node3D root, MultiMesh mm, Material mat, string name)
     {
-        if (xf.Count == 0) return;
+        var mi = new MultiMeshInstance3D { Name = name, Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        root.AddChild(mi);
+        return mi;
+    }
+
+    /// <summary>Shows an instance only between two camera distances (0 = no limit); no fade, so the switch costs nothing per frame.</summary>
+    static void Range(MultiMeshInstance3D mi, float from, float to)
+    {
+        if (mi == null) return;
+        mi.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled;
+        mi.VisibilityRangeBegin = from;
+        mi.VisibilityRangeEnd = to;
+        if (to > 0) mi.VisibilityRangeEndMargin = 4;
+    }
+
+    static MultiMeshInstance3D Add(Node3D root, Mesh mesh, List<Transform3D> xf, Material mat, bool shadow)
+    {
+        if (xf.Count == 0) return null;
         var buf = new List<float>(xf.Count * 12);
         foreach (var t in xf) Append(buf, t);
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh };
         mm.InstanceCount = xf.Count;
         mm.Buffer = buf.ToArray();
-        root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off });
+        var mi = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
+        root.AddChild(mi);
+        return mi;
     }
 
     /// <summary>MultiMesh buffer layout for a Transform3D: the basis rows with the origin at the end of each.</summary>

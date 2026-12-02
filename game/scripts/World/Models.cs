@@ -144,9 +144,7 @@ public static class Models
         switch (k)
         {
             case ObjKind.Rack:
-                Box(n, new Vector3(0, 1.05f, 0), new Vector3(0.985f, 2.1f, 0.95f), Brand.Rack, 0.5f, 0.4f);
-                Box(n, new Vector3(0, 1.05f, 0.476f), new Vector3(0.9f, 1.95f, 0.01f), new Color("#363c44"), 0.4f, 0.3f);
-                n.AddChild(ServerFill.Instance(3, true));
+                n.AddChild(RackRenderer.Single(3));
                 break;
             case ObjKind.FiberPit:
                 // hand hole with a concrete rim, an orange cover and a marker post
@@ -259,15 +257,18 @@ public static class Models
     /// <summary>The game's own equipment and street models (tools/models/blender/infra.py) per object kind.</summary>
     static readonly Dictionary<ObjKind, string> MadeModels = new()
     {
-        [ObjKind.Generator] = "generator", [ObjKind.Transformer] = "transformer", [ObjKind.Switchgear] = "switchgear",
-        [ObjKind.Ups] = "ups", [ObjKind.Battery] = "battery", [ObjKind.Pdu] = "pdu", [ObjKind.DieselTank] = "diesel_tank",
+        [ObjKind.Generator] = "generator", [ObjKind.NocWall] = "noc_wall", [ObjKind.SecurityWall] = "security_wall", [ObjKind.SocDesk] = "soc_desk", [ObjKind.Transformer] = "transformer", [ObjKind.Switchgear] = "switchgear",
+        [ObjKind.Ups] = "ups", [ObjKind.Battery] = "battery", [ObjKind.Pdu] = "pdu", [ObjKind.Pdu75] = "pdu", [ObjKind.Pdu300] = "pdu", [ObjKind.DieselTank] = "diesel_tank",
         [ObjKind.UndergroundTank] = "underground_tank", [ObjKind.Chiller] = "chiller", [ObjKind.DryCooler] = "dry_cooler",
         [ObjKind.CoolingTower] = "cooling_tower", [ObjKind.Crah] = "crah", [ObjKind.CoreRouter] = "core_router",
-        [ObjKind.Spine] = "spine", [ObjKind.Odf] = "odf", [ObjKind.BatteryContainer] = "battery_container",
+        [ObjKind.Spine] = "spine", [ObjKind.EdgeSwitch24] = "spine", [ObjKind.EdgeSwitch48] = "spine", [ObjKind.DistSwitch] = "core_router", [ObjKind.Odf] = "odf", [ObjKind.BatteryContainer] = "battery_container",
         [ObjKind.LampPost] = "lamp_post", [ObjKind.Bench] = "bench", [ObjKind.ParkBench] = "park_bench", [ObjKind.PicnicTable] = "picnic_table", [ObjKind.TerraceSet] = "terrace_set", [ObjKind.BikeRack] = "bike_rack", [ObjKind.BikeShed] = "bike_shed", [ObjKind.EvCharger] = "ev_charger",
         [ObjKind.Bollard] = "bollard", [ObjKind.CameraPole] = "camera_pole",
+        [ObjKind.WasteBin] = "waste_bin", [ObjKind.Planter] = "planter", [ObjKind.Flagpole] = "flagpole", [ObjKind.SmokingShelter] = "smoking_shelter", [ObjKind.SiteSign] = "site_sign",
         [ObjKind.Tree] = "tree_young", [ObjKind.Shrub] = "bush_round",
         [ObjKind.GuardBooth] = "guard_booth", [ObjKind.Intercom] = "intercom", [ObjKind.PedGate] = "ped_gate", [ObjKind.SolarPanel] = "solar_panel",
+        [ObjKind.ReceptionDesk] = "reception_desk", [ObjKind.LogoWall] = "logo_wall", [ObjKind.SpeedGate] = "speed_gate", [ObjKind.CheckInKiosk] = "checkin_kiosk", [ObjKind.GuardPodium] = "guard_podium",
+        [ObjKind.Printer] = "printer", [ObjKind.Whiteboard] = "whiteboard", [ObjKind.Armchair] = "armchair", [ObjKind.Lockers] = "lockers",
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
     };
 
@@ -280,19 +281,31 @@ public static class Models
         "glow_ok" => Mat(Brand.Ok, 0.4f, 0, true),
         "glow_alert" => Mat(Brand.Critical, 0.4f, 0, true),
         "lamp" => LampMat,
+        "led_port" => Leds.Port,
+        "led_port_amber" => Leds.PortAmber,
+        "led_status" => Leds.Status,
+        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
+        "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
+        "aisle_glass" => World.WorldView.AisleGlass,
+        "chainlink" or "weldmesh" => FenceLook.For(name, m),
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };
+
+    /// <summary>Whether the object kind has its own model file.</summary>
+    public static bool HasMade(ObjKind k) => MadeModels.TryGetValue(k, out var f) && Assets.Has("made/" + f + ".glb");
 
     static bool Made(ObjKind k, Node3D n)
     {
         if (MadeMoving(k, n)) return true;
-        if (!MadeModels.TryGetValue(k, out var file) || !Assets.Mount(n, "made/" + file + ".glb", MadeMat)) return false;
+        if (!MadeModels.TryGetValue(k, out var file)) return false;
+        // planted trees and shrubs are few: always their HD (leaf card) model
+        if (k is ObjKind.Tree or ObjKind.Shrub && Assets.Has("made/" + file + "_hd.glb")) file += "_hd";
+        if (!Assets.Mount(n, "made/" + file + ".glb", MadeMat)) return false;
         if (k == ObjKind.LampPost)
         {
-            var lamp = new OmniLight3D { Position = new Vector3(0, 4.7f, 0.65f), OmniRange = 11, LightColor = new Color("#ffd9a0"), LightEnergy = 0, ShadowEnabled = false, Visible = false };
-            lamp.AddToGroup(NightLightGroup);
-            n.AddChild(lamp);
+            // a light cone straight down from the head: a warm pool on the paving (World/WorldView.Night.cs)
+            n.AddChild(World.WorldView.LampCone(new Vector3(0, 4.65f, 0.65f), 15, 68));
         }
         return true;
     }
@@ -316,10 +329,21 @@ public static class Models
                 var leaf = new Node3D { Name = "Leaf" }; n.AddChild(leaf);
                 Assets.Place(leaf, $"made/gate_leaf_{cells}.glb", Vector3.Zero, 1, 0, MadeMat);
                 return true;
+            case ObjKind.SpeedGate:
+                // the lane body and two glass flaps hinged at the cabinets (WorldView.AnimateSpeedGates opens them)
+                if (!Assets.Has("made/speed_gate_flap.glb")) return false;
+                Assets.Place(n, "made/speed_gate.glb", Vector3.Zero, 1, 0, MadeMat);
+                foreach (var (name, x, yaw) in new[] { ("FlapL", -0.37f, 0f), ("FlapR", 0.37f, 180f) })
+                {
+                    var flap = new Node3D { Name = name, Position = new Vector3(x, 0, 0), RotationDegrees = new Vector3(0, yaw, 0) }; n.AddChild(flap);
+                    Assets.Place(flap, "made/speed_gate_flap.glb", Vector3.Zero, 1, 0, MadeMat);
+                }
+                return true;
             case ObjKind.WindTurbine:
                 if (!Assets.Has("made/wind_rotor.glb")) return false;
                 Assets.Place(n, "made/wind_tower.glb", Vector3.Zero, 1, 0, MadeMat);
-                var hub = new Node3D { Name = "FanRotor", Position = new Vector3(0, 8.45f, 0.5f), RotationDegrees = new Vector3(90, 0, 0) }; n.AddChild(hub);
+                var hub = new Node3D { Name = "FanRotor", Position = new Vector3(0, 16.1f, 1.35f), RotationDegrees = new Vector3(90, 0, 0) }; n.AddChild(hub);
+                WeatherCoat.AviationLight(n, new Vector3(0, 16.85f, -0.5f));
                 Assets.Place(hub, "made/wind_rotor.glb", Vector3.Zero, 1, 0, MadeMat);
                 return true;
         }
@@ -391,6 +415,7 @@ public static class Models
     public static Node3D GridStation(int level, float w, float d)
     {
         var n = new Node3D();
+        if (MadeStation(n, level, w, d)) return n;
         var wall = new Color("#d6dce0");
         switch (level)
         {
@@ -424,6 +449,29 @@ public static class Models
                 break;
         }
         return n;
+    }
+
+    /// <summary>
+    /// The grid station from own models (tools/models/blender/environment.py): a prefab concrete kiosk for the smallest
+    /// connection, a brick station for the next, and from level 2 a switch house beside an open transformer yard with a
+    /// mesh fence and a portal for the incoming overhead lines (taller from level 3).
+    /// </summary>
+    static bool MadeStation(Node3D n, int level, float w, float d)
+    {
+        if (!Assets.Has("made/substation_0.glb")) return false;
+        if (level <= 1) { Assets.Place(n, $"made/substation_{level}.glb", Vector3.Zero, 1, 0, MadeMat); return true; }
+        Box(n, new Vector3(0, 0.04f, 0), new Vector3(w, 0.08f, d), new Color("#b9b2a6"));          // gravel bed
+        Assets.Place(n, "made/switch_house.glb", new Vector3(-w / 2f + 1.0f, 0.02f, 0), 1, 0, MadeMat);
+        var t = Object(ObjKind.Transformer);
+        t.Position = new Vector3(w / 4f + 0.1f, 0.06f, 0); n.AddChild(t);
+        var gantry = Assets.Place(n, "made/line_gantry.glb", new Vector3(w / 2f - 0.25f, 0, 0), 1, 0, MadeMat);
+        if (gantry != null && level >= 3) gantry.Scale = new Vector3(1, 1.35f, 1);
+        // mesh fence round the yard (front and the street side)
+        for (var x = 0.5f; x < w / 2f; x += 1f)
+            Assets.Place(n, "made/fence_mesh_panel.glb", new Vector3(x - 0.1f, 0, d / 2f - 0.05f), 1, 0, MadeMat);
+        for (var z = -d / 2f + 0.5f; z < d / 2f; z += 1f)
+            Assets.Place(n, "made/fence_mesh_panel.glb", new Vector3(w / 2f - 0.05f, 0, z), 1, 90, MadeMat);
+        return true;
     }
 
     // ---------------- people and vehicles ----------------
@@ -475,11 +523,12 @@ public static class Models
 
     // ---- own Blender models for the site vehicles (tools/models/blender/vehicles.py); the primitive versions above stay as fallback ----
 
-    static readonly StandardMaterial3D CabWhiteMat = Mat(new Color("#e9edf0"), 0.35f, 0.1f), CabOrangeMat = Mat(new Color("#f2a33a"), 0.35f, 0.1f), CabBlueMat = Mat(new Color("#3b4f66"), 0.35f, 0.1f);
+    static readonly StandardMaterial3D CabWhiteMat = Vehicles.Paint(new Color("#e9edf0"), 0.1f), CabOrangeMat = Vehicles.Paint(new Color("#f2a33a"), 0.2f), CabBlueMat = Vehicles.Paint(new Color("#3b4f66"), 0.5f);
     static Material Vehicle(string name, Material m) => name == "headlight" ? World.WorldView.HeadlightMat : MadeMat(name, m);
-    static Material CabWhite(string name, Material m) => name == "body" ? CabWhiteMat : Vehicle(name, m);
-    static Material CabOrange(string name, Material m) => name == "body" ? CabOrangeMat : Vehicle(name, m);
-    static Material CabBlue(string name, Material m) => name == "body" ? CabBlueMat : Vehicle(name, m);
+    static Material TruckPart(string name, Material m) => Vehicles.Remap(name, m);
+    static Material CabWhite(string name, Material m) => name == "body" ? CabWhiteMat : TruckPart(name, m);
+    static Material CabOrange(string name, Material m) => name == "body" ? CabOrangeMat : TruckPart(name, m);
+    static Material CabBlue(string name, Material m) => name == "body" ? CabBlueMat : TruckPart(name, m);
     static readonly StandardMaterial3D BlockMat = Mat(new Color("#c9c3b8"), 0.9f);
     static Material BlockPallet(string name, Material m) => name == "brick_stack" ? BlockMat : MadeMat(name, m);
 
@@ -487,11 +536,14 @@ public static class Models
     static Node3D MadeTruck(TruckLoad load)
     {
         if (!Assets.Has("made/truck_tractor.glb")) return null;
-        var n = new Node3D();
+        var n = new VehicleRig { Name = "Truck" };
         Func<string, Material, Material> cab = load == TruckLoad.Material ? CabOrange : load == TruckLoad.Customer ? CabBlue : CabWhite;
-        Assets.Place(n, "made/truck_tractor.glb", Vector3.Zero, 1, 0, cab);
+        if (Assets.Place(n, "made/truck_tractor.glb", Vector3.Zero, 1, 0, cab) is { } tractor) n.Lit.Add(tractor);
+        Vehicles.TruckWheels(n);
         var tr = new Node3D { Name = "Trailer" }; n.AddChild(tr);
-        Assets.Place(tr, load == TruckLoad.Material ? "made/trailer_flat.glb" : load == TruckLoad.Customer ? "made/trailer_removal.glb" : "made/trailer_box.glb", Vector3.Zero, 1, 0, Vehicle);
+        if (Assets.Place(tr, load == TruckLoad.Material ? "made/trailer_flat.glb" : load == TruckLoad.Customer ? "made/trailer_removal.glb" : "made/trailer_box.glb", Vector3.Zero, 1, 0, TruckPart) is { } trailer)
+            n.Lit.Add(trailer);
+        Vehicles.TrailerWheels(n, tr);
         if (load != TruckLoad.Equipment)
         {
             var cargo = new Node3D { Name = "Cargo" }; tr.AddChild(cargo);
@@ -558,11 +610,48 @@ public static class Models
         Tie(apex, new Vector3(0, top + 0.55f, jl * 0.45f), 0.05f);
         Tie(apex, new Vector3(0, top + 0.55f, jl * 0.85f), 0.05f);
         Tie(apex, new Vector3(0, 0.9f, -1.6f), 0.04f);
+        // red obstacle lights on the apex and the jib tip
+        WeatherCoat.AviationLight(up, apex + new Vector3(0, 0.2f, 0));
+        WeatherCoat.AviationLight(up, new Vector3(0, top + 0.35f, jl - 0.3f));
         var tz = jl * 0.6f;
         Assets.Place(up, "made/crane_trolley.glb", new Vector3(0, top - 0.15f, tz), 1, 0, Vehicle);
         var drop = Mathf.Max(3f, top - 4f);
         var cable = Box(up, new Vector3(0, top - 0.3f - drop / 2, tz), new Vector3(0.03f, drop, 0.03f), new Color("#24282d")); cable.Name = "Cable";
         Assets.Place(up, "made/crane_hook.glb", new Vector3(0, top - 0.3f - drop, tz), 1, 0, Vehicle);
+        return n;
+    }
+
+    /// <summary>
+    /// Flat-top tower crane for big sites (tools/models/blender/construction.py): a cross base with ballast, 3 m lattice
+    /// mast sections up to <paramref name="height"/>, and the slewing "Jib" node with the cab, the jib sections out to
+    /// <paramref name="reach"/>, the counter-jib with its ballast, a trolley and the hook with a load.
+    /// </summary>
+    public static Node3D TowerCrane(float height, float reach)
+    {
+        if (!Assets.Has("made/tower_mast.glb")) return Crane(height, reach);
+        var n = new Node3D { Name = "TowerCrane" };
+        Assets.Place(n, "made/tower_base.glb", Vector3.Zero, 1, 0, Vehicle);
+        var sections = Mathf.Max(2, Mathf.CeilToInt((height - 1.2f) / 3f));
+        var mast = new List<Transform3D>();
+        for (var i = 0; i < sections; i++) mast.Add(new Transform3D(Basis.Identity, new Vector3(0, 1.2f + i * 3f, 0)));
+        Assets.Many(n, Assets.Mesh("made/tower_mast.glb", Vehicle), mast);
+        var top = 1.2f + sections * 3f;
+        var up = new Node3D { Name = "Jib", Position = new Vector3(0, top, 0) }; n.AddChild(up);
+        Assets.Place(up, "made/tower_slew.glb", Vector3.Zero, 1, 0, Vehicle);
+        var jsec = Mathf.Max(4, Mathf.CeilToInt(reach / 2.5f));
+        var jib = new List<Transform3D>();
+        for (var i = 0; i < jsec; i++) jib.Add(new Transform3D(Basis.Identity, new Vector3(0, 1.35f, 1.3f + i * 2.5f)));
+        Assets.Many(up, Assets.Mesh("made/tower_jib.glb", Vehicle), jib);
+        Assets.Place(up, "made/tower_counterjib.glb", new Vector3(0, 1.35f, -1.3f), 1, 0, Vehicle);
+        var jl = jsec * 2.5f;
+        // red obstacle lights on the jib tip and the end of the counter-jib
+        WeatherCoat.AviationLight(up, new Vector3(0, 2.75f, 1.3f + jl - 0.4f));
+        WeatherCoat.AviationLight(up, new Vector3(0, 2.6f, -9.1f));
+        var tz = 1.3f + jl * 0.55f;
+        Assets.Place(up, "made/crane_trolley.glb", new Vector3(0, 1.2f, tz), 1, 0, Vehicle);
+        var drop = Mathf.Max(4f, top - 6f);
+        var cable = Box(up, new Vector3(0, 1.05f - drop / 2, tz), new Vector3(0.03f, drop, 0.03f), new Color("#24282d")); cable.Name = "Cable";
+        Assets.Place(up, "made/crane_hook.glb", new Vector3(0, 1.05f - drop, tz), 1, 0, Vehicle);
         return n;
     }
 

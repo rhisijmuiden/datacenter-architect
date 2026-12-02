@@ -35,7 +35,7 @@ Je bouwt op een **kaal terrein** of op een **kavel in de stad**. Elke locatie he
 | Glasvezel in de buurt | Weinig providers, verder weg | Veel providers, dichtbij |
 | Netcapaciteit | Wisselend, soms een nieuwe aansluiting nodig | Vaak krap, de netbeheerder bepaalt het tempo |
 
-Elke locatie toont vooraf de **beschikbare netcapaciteit (MVA)** en de **glasvezelputten** in de buurt, met provider en afstand. Aangrenzende kavels kun je later bijkopen.
+Elke locatie toont vooraf de **beschikbare netcapaciteit (MVA)** en welke carriers er glasvezel kunnen leveren. Aangrenzende kavels kun je later bijkopen.
 
 ### Kaart en meerdere locaties
 
@@ -77,6 +77,9 @@ Elke locatie toont vooraf de **beschikbare netcapaciteit (MVA)** en de **glasvez
 ### Generatoren en brandstof
 
 - Generatoren zijn moderne **containerunits** op een betonnen poer: met radiatorventilator op het dak, uitlaatdemper, bedieningspaneel met scherm en statuslampje, en aanrijdbeveiliging.
+- Een generator van 1 MW is een **20ft-container** (6 × 3 m) op een dubbelwandige bodemtank. Dikke stroomkabels lopen in een kabelgoot naar het datacenter, ondergronds naar binnen en door naar de schakelruimte.
+- Bij een **koude start** komen er grote zwarte rookwolken uit de uitlaatpijpen, die na een paar seconden dunner worden. Generatoren starten kort na elkaar; elke maandag 10:00-11:00 draaien ze een testrun (alleen beeld en geluid).
+- **Stroomuitval** is altijd een rode waarschuwing: een knipperende alarmbalk bovenaan het scherm met alarmgeluid, zolang het net eruit ligt. Een klik vliegt naar de generatoren.
 - **Dieseltanks** plaats je bovengronds of **ondergronds**. Een ondergrondse, dubbelwandige tank met lekdetectie spaart ruimte en is veiliger, maar is duurder en vraagt graafwerk. Bovengronds zie je alleen het vulpunt, de ontluchtingspijp en de mangaten.
 - Met de **ondergrondse weergave** zie je tanks, brandstofleidingen en kabels onder de grond.
 
@@ -85,7 +88,9 @@ Elke locatie toont vooraf de **beschikbare netcapaciteit (MVA)** en de **glasvez
 - **Koelmachines** buiten en **CRAH-units** in de zalen, elk met een capaciteit in kW.
 - Elke rack produceert warmte, afhankelijk van de klant. De koelbalk toont de belasting tegenover de capaciteit.
 - Racks staan **aaneengesloten in rijen**, zonder ruimte tussen de racks in een rij. Je plaatst ze rij voor rij (slepen).
-- **Tussen de rijen zit altijd een gang.** Aan de voorkant is dat de koude gang, aan de achterkant de warme gang. Engineers moeten bij de achterkant van de servers kunnen, dus een rij zonder vrije gang erachter geeft een waarschuwing.
+- **Tussen de rijen zit altijd een gang.** Aan de voorkant is dat de koude gang, aan de achterkant de warme gang. Engineers moeten aan **beide kanten** bij een rack kunnen. Een rack waarvan de voor- of achterkant geblokkeerd is (door een muur, een ander object of een rack dat er tegenaan staat), kun je niet plaatsen; het spookbeeld kleurt rood met de reden erbij (wens van Reinder, 20 november 2026, speelronde).
+- **Fibergoten in datahallen** (wens van Reinder, 20 november 2026, speelronde): de goten worden pas aangelegd boven rijen waar racks staan, en groeien mee als je rijen bijplaatst. Ze zijn duidelijk zichtbaar in oranje (de huisstijlkleur voor glasvezel), met een aftakking naar elk rack.
+- **Voorkant zichtbaar bij plaatsen**: alles met een voorkant (racks, koelunits, UPS-kasten, bureaus, deuren) toont tijdens het plaatsen een pijl of gekleurde rand aan de voorkant, en bij racks ook de vrije gang die voor en achter nodig is.
 - **Zaal-upgrades:** een datazaal kun je upgraden in stappen. Elke stap kost geld en bouwtijd, verhoogt de effectieve koelcapaciteit en verlaagt het energieverbruik (PUE):
 
 | Niveau | Wat je bouwt | Koeling | PUE |
@@ -109,14 +114,15 @@ Elke locatie toont vooraf de **beschikbare netcapaciteit (MVA)** en de **glasvez
 - **Servers in de racks:** een geplaatst rack is gevuld met apparatuur van verschillende hoogtes: 1U- en 2U-servers, 3U GPU-servers, 4U storage en 7U bladechassis, met bovenin één of twee switches. Elk rack heeft een eigen thema (compute, storage, blades of GPU) en altijd dezelfde inhoud. De lampjes zitten op de servers zelf (schijfbays, poorten, blades) en knipperen pas als het rack live is. In de opties kun je het knipperen uitzetten.
 - **Grote zalen blijven soepel:** racks en servers worden per blok van 16 × 16 vakken getekend en alleen het blok waarin iets verandert wordt opnieuw opgebouwd. Van ver weg zie je alleen de rackfronten; dichtbij (tot 6 m inzoomen) zie je de servers en hun lampjes. Meten kan met `--bench N` (zie `docs/performance.md`).
 - **Zitplaatsen buiten:** naast het bankje zijn er een parkbank, een picknicktafel en een terrastafel met parasol (die mag ook op het dak). Ze tellen net als bomen en planten mee voor het groene-omgeving-welzijn van het personeel.
+- **Straatmeubilair (HD-ronde, 2026-12-01):** afvalbak, plantenbak (ook op het dak), vlaggenmast, rookabri en bewegwijzeringszuil. Puur sfeer; plantenbakken en de rookabri tellen mee voor het groene-omgeving-welzijn.
 
 ## Netwerk en glasvezel
 
-- Glasvezelputten bij de weg, elk van een provider. Je legt zelf de mantelbuis naar de **MMR** (meet-me room) in je gebouw.
+- Geen glasvezelputten in de stoep: carriers komen binnen bij je eigen **kabelinvoer** op de terreingrens. Je legt zelf de **hoofdduct** naar de **MMR** (meet-me room) in je gebouw.
 - Meer providers aangesloten betekent een hogere prijs per rack en meer interesse van klanten.
 - Binnen leg je **kabelgoten** boven de rackrijen: geel voor glasvezel, grijs voor stroom. Kabelgoten hebben een maximale vulling.
 - **Netwerkinfrastructuur**, ook gedetailleerd:
-  1. **Glasvezelput en mantelbuis** van de provider naar je terrein. Twee gescheiden routes (verschillende putten en ingangen) geven **netwerkredundantie**.
+  1. **Kabelinvoer en hoofdduct** op je eigen terrein naar de MMR. Twee gescheiden routes (twee invoeren met ducts die niets delen) geven **netwerkredundantie**.
   2. **MMR (meet-me room)** met ODF's en patchpanelen, waar providers binnenkomen.
   3. **Core-routers en core-switches**, bij voorkeur dubbel uitgevoerd.
   4. **Aggregatie- of spine-switches** per zaal.
@@ -175,6 +181,7 @@ Een gebouw bouw je in fases, elk met bouwtijd en kosten. Een bouwkraan en bouwva
 
 - Een **parkeerplaats** werkt pas als hij met een weg op de **openbare weg** is aangesloten. Hetzelfde geldt voor het laadperron en de beveiligingsloge: vrachtwagens, personeel en bezoekers moeten er kunnen komen.
 - Je legt zelf wegen, paden en toegangen aan. De route van de openbare weg via de loge naar het terrein is de enige officiële ingang.
+- **Tweerichtingswegen** (wens van Reinder, 20 november 2026, speelronde): een weg van 6 tegels breed of breder krijgt vanzelf een witte middenstreep. Auto's en vrachtwagens rijden daarop **rechts**, zoals in Nederland.
 - **Hekwerk** trek je zelf rond (delen van) het terrein. Er zijn verschillende soorten:
 
 | Hekwerk | Beveiliging | Kosten | Opmerking |
@@ -210,6 +217,17 @@ Volgorde van een bezoek: openbare weg → oprit → meldzuil → poort open (van
 
 Binnen een gebouw **teken je zelf ruimtes**: muren trekken, deuren plaatsen en een ruimtetype kiezen. Elk type heeft eisen (minimale grootte, verplichte objecten, toegangsniveau) en werkt pas als daaraan is voldaan.
 
+**Muren, deuren en de verftool (2026-11-21, Reinder)**
+
+- De volgorde is: eerst een datacentergebouw bouwen, dan met **losse muren** (binnenmuur of glazen wand, prijs per meter) en **deuren** ruimtes afsluiten, en daarna met de **verftool** vloertegels een functie geven.
+- Een geverfde ruimte werkt pas als zijn ruimte helemaal is afgesloten door afgebouwde muren, er een deur (of trap/lift) in zit en er geen tweede ruimtesoort in dezelfde afgesloten ruimte ligt. De inspector zegt wat er nog mist.
+- **Hele ruimte** verft met één klik de hele afgesloten ruimte. Verf je over een ruimte van een ander soort, dan verandert die hele ruimte van soort; apparatuur die daar niet thuishoort gaat weg (de helft terug). **Ruimtesoort wissen** haalt alleen het soort weg, muren en deuren blijven.
+- Een nieuwe muur door een ruimte maakt er twee ruimtes van; haal je de muur weg, dan worden twee ruimtes van hetzelfde soort weer één.
+- **Ruimte met muren** (vinkje) is de oude manier: een rechthoek slepen en de muren komen er vanzelf bij. Raak je een muur van zo'n ruimte aan, dan wordt hij een geverfde ruimte binnen losse muren.
+- **Slopen met keuze**: alles (zoals vroeger), ruimte (met zijn eigen muren, deuren en inhoud; muren naast een andere ruimte blijven), muren, deuren of inrichting. Een datazaal waar klanten racks huren kan niet gesloopt of omgeverfd worden.
+- **Checklist per ruimte**: elke functie vraagt minimale apparatuur (datazaal: rack, CRAH, PDU of busbar, halswitch; MMR: ODF en core router; UPS-ruimte: UPS en accu; NOC: schermwand en bureau; kantine: koffie-, snoep- of magnetronapparaat; enzovoort). De inspector toont ✓ en ○ per regel en voor zalen en MMR's een advies over paslezers op de deuren. De checklist is informatie, geen blokkade.
+- **Bouwbalk wijst aan wat mist** (Reinder, 1 december 2026): de ruimte die je het laatst schilderde, tekende of aanklikte is de focusruimte. In de bouwbalk krijgen de kaarten van wat zijn checklist nog mist een amber kader met "Nodig 0/1", categorietabs tonen hoeveel gemarkeerde kaarten erin zitten en de kop van de lade noemt de ruimte. Deuren: zalen en MMR's wijzen naar badgedeuren, een laaddock naar de roldeur, de rest naar gewone deuren. Is alles er, dan komt een groene melding en verdwijnen de kaders.
+
 | Ruimte | Functie | Verplichte objecten |
 |---|---|---|
 | **Datazaal** | Racks van klanten | Racks, CRAH-units, kabelgoten, PDU's |
@@ -225,7 +243,7 @@ Binnen een gebouw **teken je zelf ruimtes**: muren trekken, deuren plaatsen en e
 | **Laadperron** | Leveringen ontvangen | Laaddeuren |
 | **Build room / staging** | Servers voorbereiden voordat ze de zaal in gaan | Werkbanken |
 | **Beveiligingsloge** | Check-in, badges uitgeven | Balie, toegangspoortjes |
-| **Ontvangsthal** | Ontvangst van klanten en bezoekers, wachten op begeleiding | Balie, zitjes, sluis naar het beveiligde deel |
+| **Lobby** (ontvangsthal) | Ontvangst van klanten en bezoekers bij een hoofdingang, wachten op begeleiding | Eén zone die zichzelf inricht: balie (twee bij een grote lobby), logowand, toegangspoortjes voor elke deur naar binnen, beveiligerspost, inchecktablet, zitjes, koffie, planten |
 | **Klantenruimte** | Werkplek voor klanten die op locatie zijn | Bureaus, kluisjes |
 
 **Meet-me room in detail**
@@ -239,6 +257,8 @@ Binnen een gebouw **teken je zelf ruimtes**: muren trekken, deuren plaatsen en e
 **Toegang en beveiliging**
 
 - Ruimtes hebben toegangsniveaus. Deuren met een badgelezer laten alleen bevoegde mensen door.
+- **Deuren en racks** (wens van Reinder, 21 november 2026): een rack op een karretje past door **elke deur** behalve de mantrap. Een enkele deur is genoeg; door een dubbele deur of roldeur gaat het iets vlotter, dus monteurs kiezen die als hij er is. Er is een **dubbele deur met paslezer** naast de enkele deur met paslezer en de branddeur (ook met lezer).
+- **Deuren direct wijzigen**: klik op een deur (of plaats een ander deurtype eroverheen) om hem op dezelfde plek te veranderen: paslezer erop, versmallen, branddeur. Geen bouwtijd; je betaalt het prijsverschil, een goedkopere deur geeft een kwart van het verschil terug. Ongedaan maken werkt. In Beveiliging zet één knop paslezers op alle deuren van datazalen en MMR's, zodat de volle punten voor toegangscontrole altijd haalbaar zijn.
 - Een **mantrap** (sluis) tussen de publieke zone en de datazalen is een eis bij veel grote contracten.
 
 ## Meerdere verdiepingen
@@ -283,7 +303,7 @@ Personeel is een eigen module. Welke functies je kunt werven, hangt af van je di
 
 | Functie | Wat doet hij |
 |---|---|
-| Receptionist | Ontvangt klanten in de ontvangsthal; inchecken gaat sneller |
+| Receptionist | Werkt achter de lobbybalie; bezoekers melden zich daar aan voordat ze naar hun rack gaan |
 | Schoonmaker | Houdt de zalen stofvrij; anders gaan servers en koeling eerder stuk |
 | Remote hands | Herstart servers en wisselt schijven voor klanten; levert extra inkomsten op |
 | NOC-operator | Bewaakt 24/7 stroom, koeling en netwerk en meldt storingen eerder |
@@ -532,7 +552,9 @@ Je begint als eigenaar met een leeg terrein. Functies en mogelijkheden komen vri
 
 - Het eerste wat je bouwt, is een **kantoortje voor de algemeen directeur** (CEO). Dat kan in een tijdelijke unit of in een echt kantoorpand.
 - Kantoren richt je zelf in: een **bureau, stoel, kast, plant, vergadertafel**. Een kantoor werkt zodra er minimaal een bureau en een stoel staan. Een mooiere inrichting geeft een kleine bonus.
-- Elke directeur heeft een eigen kantoor nodig. Een team heeft werkplekken nodig in een afdelingsruimte.
+- Kantoormodel (Reinder, 1 december 2026): alleen de CEO heeft een eigen directiekamer. De rest van de directie (CFO, HR, sales en operations) deelt een tweede directiekamer: in elke directiekamer behalve de eerste is elk bureau een plek voor één directielid. De andere managers werken aan een bureau in een kantoorruimte. De kantoor-checklist vraagt alleen directiebureaus voor de directie.
+- Kantoorteams: elke kantoormanager (CEO, CFO, HR, sales, legal, customer success, inkoop, operations, projectmanager, marketing, compliance, officemanager, international, duurzaamheid) bouwt zelf een team van maximaal 4 mensen op naarmate het bedrijf groeit (contracten, personeel, racks). Eén aanname per dag, alleen als er een vrij kantoorbureau is; krimpt het bedrijf, dan gaat er één per dag weg. Teamleden kosten salaris (3.200-5.200 per maand) en tellen mee voor de benodigde bureaus. De technische afdelingen hebben hun eigen personeel en geen kantoorteam.
+- Kantoorleven: op werkdagen werken directie, managers, verkopers en teams aan hun bureau; supporttechnici en helpdesk ook (collega's van andere diensten delen een bureau), support loopt rondes door de datahallen en gaat vanaf het bureau naar storingen. Koffie bij de koffieautomaat, lunch in de kantine (11:30-13:30, aan de tafels), vergaderingen met 3-5 collega's in de vergaderruimte (9-11 en 14-16 uur). Dagpersoneel (schoonmaak, receptie, logistiek, lab...) is op werkdagen van ongeveer 7 tot 17 uur zichtbaar; de diensten zelf (reparaties) blijven 07-15.
 
 **Unlock-boom**
 
@@ -672,6 +694,8 @@ Zonder AI-concurrenten win je aanbestedingen op basis van je eigen prijs en kwal
 - Daken aan/uit (R).
 - Overlay-weergaven voor stroom (P), warmte (H) en netwerk (N).
 - Op een gebouw klikken opent een infopaneel met de gegevens.
+- **Spelsnelheid**: pauze (spatie), normaal (1, een kwart speluur per seconde), snel (2, 1 uur), zeer snel (3, 3 uur) en snelst (4, 10 uur: een speljaar in ongeveer een kwartier). Een lang frame (laden, haperen) duwt nooit meer dan een tiende seconde speltijd door.
+- **Meldingen** rechtsboven (maximaal drie): groen is goed nieuws, rood is een probleem, amber de rest. De kleur hoort vast bij de melding (hele woorden, dus "te weinig koeling" is rood en "nog niet klaar" amber). Dezelfde soort melding schuift in de melding die al in beeld staat ("+3 meer van dit soort", geen extra belletje); de geschiedenis in Overzicht houdt ze allemaal. Meldingen over een plek (gebouw of ruimte klaar, hal te heet of weer koel, storing, reparatie, vervangen apparaat, extra verdieping, hal-upgrade, onbereikbare bouwplek of rack) zijn klikbaar: de camera gaat erheen en de inspector opent.
 
 ## Techniek
 
@@ -692,10 +716,17 @@ Zonder AI-concurrenten win je aanbestedingen op basis van je eigen prijs en kwal
 
 Zo werkt stap 4 (versie 0.3.0) nu echt in de game:
 
-- **De keten**: elk rack heeft de hele keten nodig: netaansluiting → transformatoren → hoofdschakelkast met ATS → UPS → PDU of busbar in de hal → rack. De zwakste schakel bepaalt hoeveel racks kunnen draaien. Racks die niet gevoed kunnen worden, gaan uit (de nieuwste eerst) en leveren geen huur op.
+- **De keten**: elk rack heeft de hele keten nodig: netaansluiting → transformatoren → hoofdverdeler (MSB) met ATS → UPS → PDU of busbar in de hal → rack. De zwakste schakel bepaalt hoeveel racks kunnen draaien. Racks die niet gevoed kunnen worden, gaan uit (de nieuwste eerst) en leveren geen huur op.
 - **Netaansluiting**: elk terrein start met een compact station van 2 MVA met een eigen transformator. Upgrades naar 10, 20 en 50 MVA kosten € 1,2 / 2,8 / 7,5 miljoen en duren 30, 60 en 120 speldagen. Vanaf 10 MVA is middenspanning: dan bouw je een transformatorruimte met eigen transformatoren (2,5 MVA per stuk). De netkant draagt de IT-last maal de PUE.
 - **Technische ruimtes**: transformatorruimte, schakelruimte, UPS-ruimte en accuruimte. Transformatoren, schakelkasten, UPS'en (500 kW), accukasten (40 kWh) en vloer-PDU's (150 kW) komen per vrachtwagen, monteurs zetten ze neer en de engineer sluit ze aan.
-- **Busbar**: een hal-upgrade met een A- en een B-rail van elk 400 kW boven de rijen. Een hal heeft **A/B-voeding** als hij na uitval van de grootste voeding nog alle racks aankan.
+- **Busbar**: een hal-upgrade met een A- en een B-rail van elk 400 kW boven de rijen, met een tap-off box per rack.
+- **Stroomverdeling en stroomboom** (infraschets 2026-11-21, borden 1 en 2): hoofdverdelers (MSB, 4.000 kW) hebben **8 uitgangen**, UPS'en (500 kW) **6 uitgangen**. Elke UPS hangt aan een MSB-uitgang, elke PDU of busbarrail aan een UPS-uitgang (eigen zijde eerst). Is er geen UPS-uitgang vrij, dan hangt de PDU direct aan de MSB (zonder UPS: uit bij een stroomstoring). Zonder vrije uitgang is een apparaat niet aangesloten.
+- **Waarom staan racks uit** (infraschets bord 4): elke melding over racks die uit of offline staan noemt de hal (DH-01 ...), de oorzaak en een oplossing. Oorzaken: buiten een datahal, geen PDU, PDU zonder voeding (geen vrije MSB/UPS-uitgang), PDU's vol (aansluitingen of kW), stroomketen te klein, stroomstoring zonder genoeg noodstroom, te weinig CRAH in de hal, te weinig koelmachines buiten, gasblussing; netwerk: geen carrier, geen ODF in de MMR, geen core router, geen edge switch in de hal, geen uplink, edge switches vol. De knop springt met de camera naar de hal en pakt meteen het juiste gereedschap (bijv. de passende PDU-maat voor het aantal racks), of opent de stroomboom/het netwerkscherm. Zichtbaar als klikbare melding rechtsboven, in Overzicht › Dashboard (Racks uit) en in de inspector van de hal en het rack.
+- **PDU's**: PDU 75 (12 racks, feeder 125 A), PDU 150 (24 racks, 250 A) en PDU 300 (42 racks, 500 A). Een PDU voedt **alleen racks in zijn eigen hal**, één aansluiting per rack, tot zijn kW (elk rack telt met zijn volle vermogen, zodat elke zijde bij uitval van de andere alles kan dragen). Racks zonder vrije aansluiting gaan uit met de reden en een tip.
+- **A- en B-zijde**: MSB's, UPS'en en PDU's staan aan de A- of de B-zijde. Een nieuw apparaat kiest zelf de zijde met de minste (PDU's per hal), de speler kan het omzetten. Racks krijgen eerst één voeding (zoveel mogelijk racks aan), daarna een tweede van de andere zijde. Een hal is **A+B** als elk rack twee voedingen heeft, en **2N** als de A- en B-zijde ook van verschillende MSB's komen; anders deels A+B of N.
+- **Stroomboom** (Infrastructuur › Stroomboom, of via de inspector van een MSB, UPS of PDU): per MSB wat hij voedt, vrije uitgangen en kW, de belasting nu en bij uitval van de andere zijde per UPS, PDU en busbar, met per apparaat een kaart (aansluitingen, gevoed door, tip). Oude savegames (formaat < 10) krijgen om en om A en B.
+- **Datahalkaart** (infraschets bord 6): klik op een datahal en de inspector toont wat alle racks in de hal nodig hebben (ook racks die nog onderweg zijn, à 6 kW) tegen wat er staat, met de vraag of de hele hal online komt. Drie kaarten naast elkaar: **stroom** (A- en B-zijde: kW en aansluitingen per zijde; voor A+B moet elke zijde alle racks alleen kunnen dragen), **netwerk** (poorten op edge switches met uplink, Gbit/s) en **koeling** (CRAH's met containmentbonus, begrensd door warmteafvoer buiten). Per systeem een niveau: tekort, N, deels A+B, N+1, A+B of 2N, met het doel (stroom A+B, netwerk en koeling N+1). Verder: ruimte voor nog X racks (en welk systeem als eerste vol is), wat de hal al heeft (groene labels) en een tab **Upgrades** met wat nog kan, urgent eerst: PDU('s) bijplaatsen (de kaart kiest de maat), edge switch, CRAH's voor N+1, busbar A+B en de volgende containment. Plaatsen pakt het juiste bouwgereedschap; hal-upgrades starten direct. De bestemming van een hal (volle racks, per U, kooien, private hal) wordt alleen bij Contracten ingesteld.
+- **Gebouwbeheer** (infraschets bord 9, Infrastructuur › Gebouwbeheer): alle datahallen in één tabel met online racks, stroom (niveau, kW vraag tegen A+B-capaciteit), verdeling (busbar of PDU's per maat), netwerk (niveau, Gbit/s tegen uplink, poorten), koeling (niveau, temperatuur, last tegen koelvermogen), gangen (containment), PUE en waarvoor de hal verkocht wordt. Bovenaan totalen: IT-last, hoeveel hallen A+B, netwerk N+1 en koeling N+1 hebben, hallen die te warm zijn en de gewogen PUE (met wat koude gangen overal zouden geven). Filters: zonder N+1, zonder busbar, te warm, niet volledig online. **Gelijktrekken**: vink hallen en upgrades aan (busbar A+B, koude gang, stroom naar A+B met PDU's, netwerk N+1, koeling N+1) en alles gebeurt in één keer. Wat een hal al heeft (of al krijgt) wordt overgeslagen, zonder koude-gang-onderzoek komen alleen warme/koude gangen. Hal-upgrades worden direct betaald en lopen per hal na elkaar (wachtrij); PDU's, edge switches en CRAH's worden langs de halwanden geplaatst (deurgangen en rackgangpaden blijven vrij) en zijn ongedaan te maken.
 - **Redundantie** per schakel: N, N+1 of 2N, en "N-" als de capaciteit tekortschiet.
 - **Generatoren**: 1 MW met een dagtank van 2.000 liter. Zonder schakelkast (ATS) kunnen ze niet overnemen. Bovengrondse tanks (20.000 L) en ondergrondse tanks (50.000 L, je kunt eroverheen rijden) geven meer uren autonomie. Verbruik: 0,27 liter per kWh.
 - **UPS-autonomie** in minuten: accucapaciteit gedeeld door de IT-last.
@@ -712,17 +743,27 @@ Zo werkt stap 4 (versie 0.3.0) nu echt in de game:
 
 Zo werkt stap 5 (versie 0.4.0) nu echt in de game:
 
-- **De keten**: een rack is pas online als het een poort heeft op een **spine-switch** in zijn hal, die spine een poort heeft op een **core-router**, en de core via de **ODF's** (patchframes) in de **meet-me room** een carrier, de internet exchange of een peer bereikt. Racks die draaien maar offline zijn, leveren geen huur op.
-- **Glasvezelputten**: in de straat liggen drie carrierputten (A, B en C). Je zet zelf een **glasvezelput** op je terrein; de mantelbuis loopt naar de dichtstbijzijnde straatput. Een put heeft 4 subducts, te upgraden naar 8 en 12 (144 vezels per kabel). Elke carrier, IX-poort en dark fiber neemt één subduct. Putten op twee verschillende straatputten geven **twee gescheiden routes**.
-- **Carriers** (verzonnen): Lowlands Transit (put A, € 0,32/Mbit), Kanaal Net (put A, € 0,29), NordFiber (put B, € 0,26) en Eurolink (put C, € 0,38, premium). Je bestelt een poort van 1G, 10G, 100G of 400G (eenmalige aansluitkosten, 20 speldagen levertijd; een upgrade 10 dagen) met een **commit**. Je betaalt per maand de poort plus de commit per Mbit; vanaf 10G commit 15% korting, vanaf 100G 30%.
+- **De keten**: een rack is pas online als het een poort heeft op een **edge-switch** in zijn eigen hal, die switch een uplink heeft op een **distributieswitch** (of rechtstreeks op een **core-router**), en de core via de **ODF's** (patchframes) in de **meet-me room** een carrier, de internet exchange of een peer bereikt. Racks die draaien maar offline zijn, leveren geen huur op.
+- **Kabelinvoer en hoofdduct** (infra-schets bord 5, 2026-11-21): er liggen geen glasvezelputten meer in de stoep. Je zet een **kabelinvoer** (€ 25.000) op de terreingrens (de buitenste 2 m van je grond); daar sluiten carriers aan. Vanaf de invoer trek je zelf de **hoofdduct** naar het gebouw met de meet-me room, als een weg: rechte stukken met hoeken van 90° (R zet de hoek aan de andere kant). Bij beide einden en elke hoek zet het spel vanzelf een **trekput** (handhole), langs de route staan oranje markeerpaaltjes.
+  - Maten: **4-way** (4 subducts, € 90/m), **7-way** (€ 130/m) en **12-way** (€ 180/m). Klik op een duct om hem op te hogen; je betaalt het verschil per meter.
+  - Ducts die elkaar raken of naast elkaar liggen vormen één net: een verzamelduct langs de weg met één stamduct naar binnen kan. Elke carrier, IX-poort en dark fiber neemt één subduct over de hele route (eerst de invoer met de minste aansluitingen). De smalste duct bepaalt hoeveel er door kan.
+  - Een duct kan niet door een gebouw en je bouwt niet op een duct. De bulldozer haalt een duct weg (de helft terug). Een geraakte kabel bij een invoer laat zijn aansluitingen over de andere invoer lopen zolang er subducts vrij zijn.
+  - **Gescheiden routes**: twee invoeren in gebruik waarvan de ducts niets delen = N+1; anders is de route een enkel punt van falen.
+  - Oude saves (formaat < 13): glasvezelputten worden kabelinvoeren, elk met een gratis duct naar de dichtstbijzijnde MMR (4 subducts blijft 4-way, 8 en 12 worden 12-way), zodat niets uitvalt.
+- **Carriers** (verzonnen): Lowlands Transit (€ 0,32/Mbit), Kanaal Net (€ 0,29), NordFiber (€ 0,26) en Eurolink (€ 0,38, premium). Je bestelt een poort van 1G, 10G, 100G of 400G (eenmalige aansluitkosten, 20 speldagen levertijd; een upgrade 10 dagen) met een **commit**. Je betaalt per maand de poort plus de commit per Mbit; vanaf 10G commit 15% korting, vanaf 100G 30%.
 - **Burst**: elk speluur wordt het verkeer per carrier gemeten. Elke 30 dagen wordt het **95e percentiel** boven de commit afgerekend tegen 1,5 keer de prijs (1,2 keer met een NOC). De drukste 5% van de uren telt niet mee.
-- **Internet exchange**: Polder-IX (put C). Je betaalt alleen de poort; de IX neemt 25% van je verkeer gratis over (18% zonder AI-concurrenten), tot de poort vol is.
+- **Internet exchange**: Polder-IX. Je betaalt alleen de poort; de IX neemt 25% van je verkeer gratis over (18% zonder AI-concurrenten), tot de poort vol is.
 - **Peering**: met AI-concurrenten aan vragen Zuidas Colo, Rivierhaven DC en Noordpoort Data na een tijd of ze met je mogen peeren via dark fiber. Elk heeft eigen voorwaarden: zij huren een rack in jouw MMR (jij krijgt geld) of ze zijn groter en vragen een maandbedrag. Een peer neemt 7 tot 10% van je verkeer over. Je kunt ook zelf voorstellen, maar een grote concurrent wil pas als je netwerk groot genoeg is.
 - **Verkeer**: elk online rack doet gemiddeld 0,25 Gbit/s, met een dagcurve (rustig rond 08:00, piek rond 20:00). Eerst gaat verkeer naar de IX en de peers, de rest over transit. Past het niet, dan raakt een deel zoek: klanten betalen naar rato minder huur.
 - **Cross-connects**: hoe meer netwerken in je MMR, hoe meer klanten een cross-connect bestellen. Een engineer patcht die bij een ODF (vrije patchpoort nodig). Elke cross-connect levert € 250 eenmalig en € 60 per maand op.
 - **NOC**: een NOC-ruimte met een **videowall** bewaakt het netwerk. Dan gaat 25% meer verkeer via de IX en peering, is burst goedkoper en krijg je een waarschuwing als de transit in de piek boven 85% komt.
 - **Redundantie en enkele punten van falen**: het overzicht toont per schakel N, N+1 of 2N en waarschuwt bij één carrier, één route, één MMR, één core-router of een hal met één spine.
-- **Netwerkweergave** (N): oranje lijnen en bolletjes van de straatputten via je putten en mantelbuizen naar de MMR, de core-routers, de spines en de rijen. Hoe drukker, hoe sneller; vol of offline kleurt rood. Dark fiber naar peers loopt langs de weg weg.
+- **Netwerkboom** (Infrastructuur › Netwerkboom, 2026-11-21): binnenkomende fiberparen per carrier/IX/peer (één paar per poort), core-routers met poorten en capaciteit, distributieswitches en per hal de edge-switches met hun poorten. Klik op een regel voor details, een poortkaart en een tip.
+  - **Hal-switches** staan in een datahal en bedienen alleen die hal; poorten = racks: **Edge 24** (24 racks, 2 × 100G, € 28.000), **Edge 48** (48 racks, 4 × 100G, € 45.000), **Spine 400** (96 racks, 8 × 400G, € 65.000).
+  - **A/B**: met twee of meer switches in een hal krijgt een rack een A- en een B-poort op verschillende switches zolang er poorten over zijn. Alle racks A/B = 2N; één switch = enkel punt van falen.
+  - **Distributieswitch** (meet-me room, 64 poorten, 2 × 400G, € 120.000): neemt één corepoort en geeft elke hal-switch een uplink. Zonder vrije distributiepoort hangt een hal-switch rechtstreeks op een corepoort; zijn die op, dan heeft hij geen uplink en blijven zijn racks offline.
+  - Oude saves (formaat < 11): spines blijven staan (nu Spine 400 met 96 poorten) en hangen rechtstreeks op de core.
+- **Netwerkweergave** (N): oranje lijnen en bolletjes vanaf de kabelinvoeren precies langs je ducts (rechte stukken, hoeken van 90°) naar de MMR, en binnen in rechte goot-lijnen naar de core-routers, distributie- en hal-switches en de rijen; geen schuine lijnen door de lucht. Hoe drukker, hoe sneller; vol kleurt geel, offline of geraakt rood. Dark fiber naar peers loopt recht van het terrein af.
 - In de creatieve modus zet "netwerk geen beperking" de keten uit; "direct bouwen" levert poorten, upgrades en dark fiber direct.
 - Later: klanten met eigen netwerkeisen en meerdere carriers (stap 6), kabelbreuk en storingen (stap 7), voorstellen van de NOC en de netwerkarchitect (stap 8).
 
@@ -730,11 +771,14 @@ Zo werkt stap 5 (versie 0.4.0) nu echt in de game:
 
 Zo werkt stap 6 (versie 0.5.0) nu echt in de game:
 
-- **Organisatie**: je begint als eigenaar. Bouw een **directiekamer** met een bureau en een stoel; dan kun je een **CEO** aannemen. Elke directeur en manager heeft een eigen ingerichte directiekamer nodig. Het bedrijfsscherm (tabblad Organisatie) toont de boom: CEO → CFO (→ inkoopmanager), HR-manager, salesdirecteur (→ bedrijfsjurist, customer success manager) en operationeel manager (vereist ook HR; → facility-, netwerk- en securitymanager). Elke functie heeft een aannamebedrag, een maandsalaris en twee trainingen met kosten en dagen. Laten gaan kan, maar niet zolang er iemand onder valt.
+- **Organisatie**: je begint als eigenaar. Bouw een **directiekamer** met een bureau en een stoel; dan kun je een **CEO** aannemen. De CEO heeft een eigen directiekamer; de rest van de directie deelt een tweede directiekamer met een bureau per persoon; de andere managers, hun kantoorteams en de verkopers delen de bureaus in kantoorruimtes. Het bedrijfsscherm (tabblad Organisatie) toont de boom: CEO → CFO (→ inkoopmanager), HR-manager, salesdirecteur (→ bedrijfsjurist, customer success manager) en operationeel manager (vereist ook HR; → facility-, netwerk- en securitymanager). Elke functie heeft een aannamebedrag, een maandsalaris en twee trainingen met kosten en dagen. Laten gaan kan, maar niet zolang er iemand onder valt.
 - **Wat ze ontgrendelen**: HR werft meer personeel dan de startploeg (4 bouwvakkers, 2 monteurs, 1 engineer); monteurs en engineers vragen ook een operationeel manager, die de ploegen 10% sneller laat werken (+10% per training). De facility manager ontgrendelt 10 MVA, zijn eerste training 20 MVA en de tweede 50 MVA. De netwerkmanager regelt carriers, de IX en peering. De security manager plus een portiersloge is nodig voor gemeentes, ministeries en banken. De CFO regelt leningen en investeerders. De inkoopmanager geeft 5% korting op energie en 10% op carriers (meer met training). De customer success manager laat de tevredenheid minder dalen en meer klanten verlengen. De bedrijfsjurist is nodig om op aanbestedingen te bieden.
 - **Sales**: zonder salesdirecteur komen er geen klanten. Verkopers hebben elk een bureau in een kantoorruimte nodig en kosten € 4.200 per maand. Hoe meer verkopers, training en reputatie, hoe meer en grotere aanvragen (maximaal 8 tegelijk, elk 12 tot 22 dagen geldig).
 - **Klanttypes**: startup, MKB, hostingbedrijf, websitehosting (ook adult), videostreaming, social media, cryptomining, clouddienst, gemeente en ministerie; voor aanbestedingen ook banken en hyperscalers. Elk type heeft eigen producten, omvang, verkeer per rack, aantal carriers, kans op 32 A, 2N, groene stroom en beveiliging, en een minimale reputatie.
-- **Zones**: per datahal kies je wat je verkoopt: volle racks, colocatie per U (42 U per rack), kooien, een eigen hal (één klant) of eigen cloud (voor stap 9). Dat kan in het bedrijfsscherm en in het infopaneel van de hal.
+- **Zones**: per datahal kies je wat je verkoopt: volle racks, colocatie per U (42 U per rack), kooien, een eigen hal (één klant) of eigen cloud (voor stap 9). Dat stel je alleen in onder Klanten › Contracten, bij de lijst met datahallen; het infopaneel van de hal toont het alleen (Reinder, 2026-11-21: één plek, anders wordt het onoverzichtelijk).
+- **Halnamen** (schets bord 7, 2026-11-21): elke datahal heeft een vaste code (DH-01, DH-02 ... in de volgorde van tekenen; een code schuift niet op als een andere hal verdwijnt), een eigen naam en een kleurband. Code en naam hangen als bord op de muur naast elke deur van de hal, de code staat op de vloer van de gang ervoor en midden in de hal, en de kleurband loopt langs de wanden. Huurt één klant de hele hal, dan hangt het **klantlogo** naast het bord (uit te zetten per hal).
+- **Plaatsen in een hal**: bij elke aanvraag en aanbesteding in uitvoering kies je in de lijst "Plaatsen in" zelf de hal of hallen, of je laat sales kiezen. Volle racks en een eigen hal mogen over **meerdere hallen** verdeeld worden (Reinder, 2026-11-21: een contract mag nooit vastlopen op de grootte van een hal; bijvoorbeeld 32 racks over twee hallen van 24, de rest is groeiruimte waar geen andere klanten komen). Een kooi staat in één hal. Een hal groter maken kan ook: verschuif een muur of verf de ruimte groter (vrije muren). Per hal zie je hoeveel racks vrij zijn en wat er nog mist (bezet, andere klanten, klanttype, in aanbouw, A/B, warme/koude gangen, te weinig racks). Een gekozen hal met een andere zone mag zolang er nog niemand huurt; bij het tekenen krijgt de hal dan de zone van het contract. Een hal die verhuurd of gereserveerd is, krijgt geen andere klanten.
+- **Tekenen en bouwen**: een klant die een kooi of een eigen hal wil, kun je laten tekenen voordat de hal klaar is. Kies de hal (ook een hal in aanbouw); de klant wacht 40 tot 60 dagen plus een halve dag per rack. Is de hal op tijd klaar met genoeg werkende racks, dan trekt de klant erin; anders vervalt het contract met drie maanden huur als boete.
 - **Producten en prijzen**: colocatie € 42 per U, een volle rack van 16 A (3,7 kW) € 780 en van 32 A (7,4 kW) € 1.250 per maand; kooien +15%, een eigen hal +10%, 2N +10%, maal een factor per klanttype. Per-U-klanten kosten € 6 per U per maand aan support.
 - **Eisen**: elke aanvraag toont per eis ✓, ! of ✕: vrije racks of units in een hal met de juiste zone (een kooi binnen één hal, een eigen hal zonder andere klanten), A/B-voeding, voor 32 A ook warme/koude gangen, 2N-UPS, generatoren N+1 (waarschuwing), onverkochte transitcapaciteit, aantal carriers, een groen energiecontract en beveiliging. Tekenen kan als er geen ✕ meer staat.
 - **Contracten**: na het tekenen krijgt de klant vaste racks. Elke dag wordt gemeten welk deel van die racks draait en online is. Huur wordt naar rato betaald; bij uitval betaal je een SLA-boete en daalt de tevredenheid. Een gesloopt rack wordt vervangen door een vrij rack. Aan het eind verlengt een tevreden klant (60 of hoger, 45 met customer success); anders vertrekt hij. Onder de 15 vertrekt hij meteen. Voortijdig beëindigen kost drie maanden huur.
@@ -796,7 +840,7 @@ Zo werkt stap 9 (versie 0.8.0) nu echt in de game. Alles staat in het nieuwe **G
 - **Warehouse**: nieuwe ruimte met palletstellingen (24 servers per stelling), werkbanken, palletwagens (bewust geen heftrucks) en een schijvenvernietiger. Magazijnmedewerkers worden automatisch aangenomen.
 - **Eigen hostingbedrijf**: met een hostingdirecteur start je een eigen merk (VPS, dedicated, GPU, opslag en back-up). Het draait op racks in zalen met de zone eigen cloud. Servers worden besteld, in het warehouse klaargemaakt aan de werkbanken en door hosting engineers geïnstalleerd. Jij kiest per product budget, normaal of premium, de minimumvoorraad en campagnes (Black Friday, studenten, gratis proefmaand). Grote zakelijke contracten moeten op tijd geleverd worden.
 - **Markt en concurrenten**: fictieve concurrenten bieden mee op aanbestedingen, groeien en hebben een marktaandeel. Soms staat een datacenter te koop (overname met klanten erbij). Met genoeg omzet, een getrainde CFO en juridisch kun je **naar de beurs** (10 tot 40% van de aandelen); aandeelhouders krijgen dividend en de koers volgt je resultaten. Een **nieuwsticker** onderin toont marktnieuws, techniek en wat jij en de concurrenten doen.
-- **Energie en ESG**: energieprijzen veranderen per uur, per seizoen en met af en toe een schok. Zonnepanelen, windmolens en batterijcontainers (handelen op de markt: goedkoop laden, duur terugleveren) verlagen de rekening. Een dry cooler koelt zonder water. De **ESG-score** telt groene stroom, PUE, waterverbruik (WUE), restwarmte, afval, team en een duurzaamheidsmanager; groene klanten, investeerders en de beurskoers kijken ernaar.
+- **Energie en ESG**: energieprijzen veranderen per uur, per seizoen en met af en toe een schok. Zonnepanelen, windmolens en batterijcontainers verlagen de rekening (zie *Eigen energie en groen datacenter*). Een dry cooler koelt zonder water. De **ESG-score** telt groene stroom, PUE, waterverbruik (WUE), restwarmte, afval, team en een duurzaamheidsmanager; groene klanten, investeerders en de beurskoers kijken ernaar.
 - **Risico's**: cyberaanvallen (DDoS, ransomware, phishing) worden tegengehouden door de SOC-ruimte met SOC-analisten en een 24/7-SOC. Rampen (storm, blikseminslag, overstroming, uitval van het onderstation, brand) kosten geld; een **verzekering** (basis of volledig, met eigen risico) betaalt een deel terug. **Leveringsproblemen** (chiptekort, transformatoren, alles) vertragen racks, stroomapparatuur en reserveonderdelen.
 - **Sleutelfiguren**: met HR vindt een headhunter af en toe een bekende naam (architect, topverkoper, energiehandelaar, SOC-lead, duurzaamheidsexpert, country manager, hosting lead) met een blijvende bonus. Concurrenten proberen ze weg te kopen: je evenaart het bod of laat ze gaan.
 - **Oudere savegames**: krijgen concurrenten en het Groei-scherm, maar rampen, leveringsproblemen en dynamische prijzen staan uit (aan te zetten bij een nieuw spel).
@@ -845,6 +889,14 @@ Ronde 3:
 - **Muziek**: rustige muziek die het spel zelf maakt (geen bestanden), met een stemming per gebied: de campus overdag, een datahal (koel, pulserend), de kantoren (licht), een bouwplaats (vlotter) en de nacht (ijl). De stemming wisselt op de volgende akkoord, dus nooit abrupt. Eigen volumeschuif en aan/uit in Opties.
 - **Omgevingsgeluid per gebied**: buiten wind en overdag vogels, 's nachts krekels; in kantoren zacht geroezemoes en toetsenborden; bij bouwplaatsen hamerslagen en een draaiende dieselmotor; in de zalen de bestaande ventilatoren en servers. Het mengt mee met waar de camera kijkt en hoe dichtbij.
 - **Volgende ronde**: ronde 4 (na de 3D-wereld) groeiende stad met verkeer, schoolbezoeken, ontruimingsoefening, klantkooien met eigen racks en mods.
+
+## Eigen energie en groen datacenter (Reinder, 2026-11-21)
+
+- **Eigen stroom eerst.** Zon en wind worden per uur berekend: zon volgt de stand van de zon en het weer, wind het seizoen en het weer (storm veel, mist weinig). Elk uur gaat eigen stroom eerst naar het eigen verbruik (IT + koeling), daarna in de batterij, daarna wordt het verkocht tegen 60% van de marktprijs (maximaal de netaansluiting). Wat dan nog ontbreekt komt van het net.
+- **Batterijbeleid** (geen micromanagement, één keuze): *eigen stroom opslaan* (standaard voor nieuwe spellen), *handelen op de markt* (zoals voorheen; oude saves blijven hierop) of *slim combineren* (eerst eigen overschot, de rest handelt). Een reserve (standaard 20%) blijft geladen voor stroomuitval. Verkopen kan uit: dan wordt overschot afgeschakeld.
+- **Overzicht**: Infrastructuur › Eigen energie toont het aandeel eigen energie in het verbruik (dag en 30 dagen), eigen opwek, net, verkocht, batterijlading, een grafiek per uur, waar eigen stroom heen ging en waar het verbruik vandaan kwam. De stroomboom toont eigen opwek en batterij naast het net; de HUD toont het 30-dagenpercentage.
+- **Groen datacenter**: 30 dagen gemiddeld 50% of meer eigen energie geeft een **nominatie** (melding + nieuws). Daarna de audit (certificaat Groen, € 30.000, 20 dagen, ook PUE ≤ 1,45). **Groen Goud**: 80% eigen energie, PUE ≤ 1,30 en het groene keurmerk (€ 45.000, 25 dagen). Onder de drempel: waarschuwing en 60 dagen respijt, daarna wordt het keurmerk **geschorst** (niet ingetrokken); weer boven de drempel en het is terug zonder nieuwe audit. Een groen stroomcontract telt niet mee voor het percentage, wel voor ESG.
+- **Klanten**: de groene eis op een aanvraag kijkt naar het keurmerk. Nieuw klanttype *Duurzame cloud* (groen vereist, +12% prijs) meldt zich pas als je het keurmerk hebt. Een kwart van de ministeries vraagt Groen Goud. Groene klanten verlengen niet zolang het keurmerk ontbreekt; niemand wordt eruit gezet. Met het keurmerk win je iets vaker aanbestedingen. Op de gevel komt een groen bord (gouden rand bij Groen Goud).
 
 ## Grote datahallen
 
@@ -898,11 +950,22 @@ Goedgekeurd door Reinder op 19 november 2026; ze komen in de genoemde stap.
 - *Stap 11*: **timelapse** van je hele campus vanaf de eerste schop in de grond.
 - *Later*: **edge-datacenters** (kleine containerlocaties in steden, gekoppeld aan de hoofdcampus), **kleurenblindmodus** en zelf toetsen instellen.
 
+**Ideeënronde 3** (goedgekeurd door Reinder op 20 november 2026)
+- *Speelronde, met voorrang*: **ongedaan maken / opnieuw** (Ctrl+Z) en **slim slepen** (doorgeschoven uit stap 7).
+- *Stap 11*: **planmodus**: je tekent je hele ontwerp eerst uit als doorzichtige blauwdruk met de kosten erbij, en laat het daarna met één klik bouwen. **Eigen bedrijfsnaam en logo** op gevels, vrachtwagens, bedrijfsauto's, werkkleding en racks. **De stad groeit mee**: verkeer op de openbare wegen, en buren die door de jaren heen nieuwe kantoren en woningen bouwen. **Netcongestie**: een wachtrij bij de netbeheerder voor extra vermogen; uit te zetten bij een nieuw spel. **Rondleidingen**: schoolklassen en geïnteresseerden lopen door het experience center, als achtergrondleven. **Ontruimingsoefening**: bij brand of een oefening loopt iedereen via de trappen naar een verzamelpunt. **Klanten met eigen racks**: in hun kooi zie je hun logo, kleur en eigen apparatuur. **Muziek en geluid**: rustige achtergrondmuziek die meebeweegt met dag en nacht, en een geluidslandschap per gebied (buiten, hal, kantoor). **Prijs "Datacenter van het jaar"**: elk jaar een uitreiking op basis van PUE, uptime en reputatie, met een beeldje voor in het CEO-kantoor. **Bioscoopcamera**: een automatische camera die langzaam over je campus vliegt, ook als screensaver.
+
 **Overige ideeën**
 - *Stap 7*: **hardware-levenscyclus**: servers en UPS-accu's verouderen en moeten worden vervangen. **Klantbezoeken en audits**: klanten komen kijken, en een nette site levert betere contracten op.
 - *Stap 8*: **waterkoeling en immersion cooling** voor AI- en GPU-klanten met racks van 50 kW of meer, en **restwarmte verkopen** aan een stadsverwarming of kas (via research).
 - *Stap 9*: **batterijopslag en een eigen windmolen** om pieken op te vangen en goedkoper stroom in te kopen. **Grote datahallen** (zie hierboven).
 - *Stap 11*: zie *Afwerking en extra's*.
+
+**Tweakronde** (review van 1 december 2026, door Reinder goedgekeurd voor de roadmap; nog te bouwen)
+- **Balans automatisch doorrekenen**: een headless run die elk scenario 5 speljaren speelt met een vaste strategie en de curves van geld, PUE en uptime logt. Het reddingsscenario (verliest bij de start zo'n € 330.000 per maand) is nog nooit echt uitgespeeld. Daarna afstellen.
+- **High-density racks voor AI-klanten**: naast 16 A (3,7 kW) en 32 A (7,4 kW) een product van 30 tot 100 kW per rack, vrijgespeeld met het onderzoek naar vloeistofkoeling. Beantwoordt ook de open vraag over rackvermogen per contract.
+- **Geluid uit de wereld** (3D-geluid): een generator die proefdraait, koelers, remmende vrachtwagens, de slagboom, een bouwplaats die je hoort waar hij staat. Nu is alle geluid algemeen.
+- **Kleurenblindmodus**: stroom (amber) en fiber (oranje) liggen dicht bij elkaar; een modus met andere tinten en patronen in de overlays.
+- **Zelf toetsen instellen** in Opties.
 
 ## Bewust niet in scope
 
@@ -961,7 +1024,7 @@ Elk ding heeft één vaste plek: **bouwen onderaan, beheren links, kijken rechts
 
 ## Opties en bediening
 
-- **Bouwbalk onderaan** het scherm met duidelijke categorieën (icoon, naam en eigen accentkleur). Klik op een categorie om de lade met onderdelen te openen, nog een keer klikken sluit hem. De **bulldozer** (slopen) staat los rechtsonder; nog een keer klikken zet hem weer uit.
+- **Bouwbalk onderaan** het scherm met duidelijke categorieën (icoon, naam en eigen accentkleur). De **plaatjes in het bouwmenu** worden gemoderniseerd: echte, gerenderde afbeeldingen van de 3D-modellen in de huisstijl (wens van Reinder, 20 november 2026, speelronde). Klik op een categorie om de lade met onderdelen te openen, nog een keer klikken sluit hem. De **bulldozer** (slopen) staat los rechtsonder; nog een keer klikken zet hem weer uit.
 - **Optiemenu** vanuit het hoofdmenu, het pauzemenu (Esc) en het tandwiel rechtsboven in het spel. Alles wordt direct toegepast en lokaal bewaard (user://settings.cfg).
   - **Beeld:** venster, randloos volledig scherm of volledig scherm; resolutie (alle gangbare 4:3, 16:9, 16:10, 21:9, 32:9 en 4K-resoluties die op het scherm passen); beeldscherm kiezen bij meerdere schermen; grootte van de interface (75 tot 150%); V-Sync; maximale framerate. In volledig scherm blijft het scherm op zijn eigen resolutie en wordt alleen de 3D-wereld op de gekozen resolutie getekend (met FSR), zodat tekst scherp blijft. Een wijziging van modus, resolutie of scherm moet je binnen 15 seconden bevestigen, anders gaat hij terug. Alt+Enter of F11 wisselt altijd tussen venster en volledig scherm.
   - **Graphics:** snelkeuze Prestaties, Gebalanceerd of Kwaliteit; schaduwen, ambient occlusion, nevel en anti-aliasing los aan en uit; visuele effecten: knipperende statuslampjes, bewegende onderdelen (ventilatoren, kraanarmen), vloeiende camera.
@@ -981,3 +1044,35 @@ Elk ding heeft één vaste plek: **bouwen onderaan, beheren links, kijken rechts
 - **Verdieping toevoegen**: klik een afgebouwd gebouw (kantoor, datacenter of warehouse) aan en kies "Verdieping toevoegen". Het kost hetzelfde als een verdieping bij nieuwbouw; een kraan bouwt hem op het dak (een dag plus wat langer voor grote gebouwen) terwijl het gebouw gewoon blijft werken. Maximaal 4 verdiepingen.
 - **Klanten per zaal**: per datazaal kies je welke klanttypes er gehost worden (standaard iedereen). Zo houd je bijvoorbeeld een beveiligde zaal voor banken en overheid, of een 32 A-zaal voor AI-bedrijven. Klanten krijgen alleen racks in zalen die hun type toelaten; een deal toont het als er geen zaal is voor dat type. Bestaande huurders blijven zitten als je het later wijzigt.
 - **Kelder**: bij het bouwen van een datacenter of kantoor kun je een kelder aanvinken (kost 1,5 keer een verdieping, de fundering duurt drie keer zo lang). Een ontwerpkeuze: transformatoren, switchgear, UPS, accu's en opslag kunnen ondergronds, zodat de begane grond vrij blijft voor zalen. Geen buitendeuren, geen loading dock of receptie in de kelder; bereikbaar via trap, personenlift of goederenlift (zware spullen alleen via de goederenlift). Met Page Down onder de begane grond zie je het ondergrondse aanzicht.
+
+## Blauwdrukken voor datahallen (infraschets bord 8)
+
+- **Een mooie hal één keer ontwerpen, daarna kopiëren** (Reinder, 21 november 2026). Klik een datahal aan en kies **Opslaan als blauwdruk**. De blauwdruk bewaart de vloer, de muren om en in de hal (ook glas), de deuren, alle racks met hun richting, PDU's met hun A/B-kant, edge switches, CRAH's en ander hal-materiaal, de insluiting (warme/koude gang, koude gang) en de busbar. Huurders, de naam en de klanttypes van de hal gaan niet mee: dat regel je onder Contracten.
+- **Bij je profiel**: blauwdrukken staan in user://blueprints.json, los van de savegames, dus ze werken in elk spel (maximaal 60).
+- **Plaatsen**: Bouwen › Datazalen begint met de knop Blauwdrukken (bibliotheek: plaatsen, hernoemen, verwijderen met een tweede klik) en een kaart per blauwdruk met een plattegrondje, het aantal racks, de maat en de prijs. Met een blauwdruk in de hand toont een doorzichtige kopie waar de hal komt, wat hij kost en wat erin zit; **R** draait een kwart slag, **M** spiegelt. Rood met de reden als hij niet past: buiten een gebouw, over twee gebouwen, op een andere ruimte, op een object of met een muur er dwars doorheen.
+- **Bouwen**: één klik zet alles in één keer op de bouwlijst en betaalt het (één stap voor Ctrl+Z). Je personeel bouwt het zelf: muren gaan omhoog, racks en apparatuur worden besteld en geleverd. Een rechthoekige hal met eigen muren wordt weer zo'n ruimte; een geschilderde hal krijgt losse muren op de rand (behalve waar al een muur of de gevel staat) en wordt geschilderd. Insluiting en busbar zitten er meteen in en kosten wat de upgrades zouden kosten; koude-gang-insluiting zonder onderzoek wordt warme/koude gang. Onderdelen die op de nieuwe plek niet kunnen (een buitendeur op een verdieping) worden overgeslagen en gemeld.
+- **Planmodus (B)**: een blauwdruk in de planmodus kost niets tot je het plan bouwt; zo kun je ook eerst gratis een hal ontwerpen en die als blauwdruk opslaan.
+
+## Lobby (2026-12-01)
+
+Besluit Reinder: de lobby is **één zone** die je schildert of tekent en die zichzelf inricht, in het kantoor én in het datacentergebouw.
+
+- Op de begane grond richt de lobby zich pas in als er een **hoofdingang** is (een buitendeur, geen roldeur). Verdiepingen hebben dat niet nodig.
+- De inrichting kijkt naar de ingang: de **balie** staat met het gezicht naar de deur, de **logowand** met het bedrijfslogo en de naam erachter. Een lobby van 11 m of breder krijgt twee balies. Vrije looplijnen van de ingang naar de andere deuren blijven altijd open.
+- Voor elke deur naar het bedrijf komt een rij **toegangspoortjes** (niet voor de deur naar een lounge of vergaderruimte), met een **beveiligerspost** ernaast. Bij de ingang staat een **inchecktablet**, langs de wanden zitjes met koffie en planten in de hoeken.
+- Bezoekers (klanten, remote hands) melden zich eerst aan bij een vrije balie of het tablet, daarna lopen ze naar hun rack. Een deel heeft een eigen pas en loopt door.
+- Effect: de lobby geeft kwaliteitspunten voor reputatie (receptionist 4, logowand 2, tablet 1, zitjes 1); toegangspoortjes geven 4 punten toegangsbeveiliging.
+- Je kunt items ook los neerzetten (Interieur, Beveiliging) en de lobby opnieuw laten inrichten.
+
+## Kantoorzones (2026-12-01)
+
+Besluit Reinder: elke kantoorruimte werkt als de lobby, **één zone die zichzelf inricht**: teamkantoor (helpdesk = teamkantoor met stijl Tech), directiekamer, vergaderruimte, kantine, klantruimte, NOC, SOC, beveiligingsruimte en R&D-lab. De soortenlijst is compleet.
+
+- **Vrij slepen**: elke maat mag. De zone zet de muren neer en kiest **zelf de deur** aan de gangkant (gang of lobby eerst, anders open vloer of een andere kantoorruimte), een meter uit de hoek. Vergaderruimte, kantine en klantruimte krijgen de deur in het midden; NOC en SOC achteraan. Deursoort per zone: enkel (team, directie, vergaderen), dubbel (kantine, klantruimte), badge (NOC, SOC, beveiliging), dubbele badgedeur (lab).
+- **Branddeur**: een zone van 60 m² of meer, of 12 m of langer, krijgt een tweede deur als branddeur naar een gang, open vloer of (begane grond) buiten.
+- **Indeling naar maat**, gedraaid naar de deur: teamkantoor eilanden van vier bureaus (6 x 6: 4 plekken, 11 x 11: 16); helpdesk bureaus in rijen naar de achterwand; de eerste directiekamer is de kamer van de CEO (bureau, zithoek, tafel als hij groot is), een volgende de gedeelde directiekamer met een bureau per directielid; vergaderruimte tafels die aansluiten tot 3 lang; kantine tafels voor 6 met koffie, automaat en magnetron; klantruimte banken met koffie; NOC videowalls tegen de achterwand en operators in rijen ervoor; SOC bureaus in rijen met een incidenttafel als hij groot is; beveiliging videowall, bureaus, glazen loge vanaf 9 x 7 en kasten; lab labtafels in eilanden.
+- Elke stoel moet bereikbaar zijn vanaf de deur; wat niet past wordt weggelaten. Het infopaneel toont de capaciteit (bureaus, plaatsen, consoles, labtafels) en m².
+- Een geschilderde zone die groter of kleiner wordt, wordt opnieuw ingericht; de knop **Opnieuw inrichten** doet het met de hand (halve prijs terug voor het oude meubilair). Geen deur mogelijk (bijvoorbeeld midden in een datahal): melding, de zone wordt toch ingericht.
+- **Glazen puien** (laatste HD-ronde): teamkantoor, gedeelde directiekamer, vergaderruimte, NOC en lab tonen hun deurkant als glazen pui (aluminium kozijn, stijlen per meter, matglazen band op ooghoogte). De pui vervangt ook de gangmuur aan die kant; alleen de gevel en losse dichte muren blijven dicht. CEO-kamer, helpdesk, kantine, klantruimte, SOC en beveiliging houden dichte muren. Alleen beeld: lopen en beveiliging werken als bij een muur.
+- **Kleine modellen**: een printer in teamkantoor, helpdesk en directiekamer; een verrijdbaar whiteboard (2 m) in teamkantoor, vergaderruimte, lab en grote SOC; fauteuils in de klantruimte en naast de bank van de CEO (mensen zitten erin net als op een stoel); lockers langs de zijwand van de beveiligingsruimte (in plaats van kasten) en in het lab. Alles ook los te plaatsen in de bouwbalk (Interieur).
+- Nog niet: slepen aan de randen van een ommuurde ruimte.

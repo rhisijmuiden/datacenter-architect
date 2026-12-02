@@ -7,7 +7,7 @@ using Godot;
 
 namespace DatacenterArchitect.UI;
 
-public enum Mode { Select, Erase, Surface, Fence, Building, Room, Door, Object, Row, Curve }
+public enum Mode { Select, Erase, Surface, Fence, Building, Room, Door, Object, Row, Curve, Wall, Unpaint, Duct, Blueprint }
 
 /// <summary>What the player is about to build: a mode plus the surface, fence, building, room, door or object kind.</summary>
 public readonly record struct BuildItem(Mode Mode, int Arg = 0)
@@ -22,7 +22,11 @@ public readonly record struct BuildItem(Mode Mode, int Arg = 0)
         Mode.Door => Catalog.Doors[(DoorType)Arg].NameKey,
         Mode.Object or Mode.Row => Catalog.Objects[(ObjKind)Arg].NameKey,
         Mode.Curve => (Surface)Arg switch { Surface.Footpath => "curve_footpath", Surface.BikePath => "curve_bikepath", _ => "curve_asphalt" },
-        Mode.Erase => "tool_erase",
+        Mode.Duct => "duct_" + Arg + "way",
+        Mode.Erase => (EraseKind)Arg switch { EraseKind.Room => "erase_room", EraseKind.Wall => "erase_wall", EraseKind.Door => "erase_door", EraseKind.Interior => "erase_interior", _ => "tool_erase" },
+        Mode.Wall => Arg == 1 ? "wall_glass" : "wall_inner",
+        Mode.Unpaint => "tool_unpaint",
+        Mode.Blueprint => "bp_tool",
         _ => "tool_select",
     };
 }
@@ -33,7 +37,7 @@ public partial class Hud : Control
     public Action<BuildItem> ToolChanged;
     public Action<int> SpeedChanged, FloorsChanged;
     public Action<Facade> FacadeChanged;
-    public Action<bool> BasementChanged;
+    public Action<bool> BasementChanged, RoomWallsChanged, RoomFillChanged;
     public Action ToggleDayNight, ToggleWeather;
     Button _dayBtn, _weatherBtn;
     public Action<int> CyclePriority;
@@ -43,7 +47,9 @@ public partial class Hud : Control
     public Action Undo, Redo;
     /// <summary>Step 11: plan mode on/off (button above the bulldozer, key B).</summary>
     public Action TogglePlan;
-    public Action RotateLeft, RotateRight, ToggleGrid, ToggleRoofs, FloorUp, FloorDown, OpenInfo, OpenOptions, OpenMenu, ToggleLanguage, OpenPower, OpenNetwork;
+    /// <summary>Infra sketch board 8: open the blueprint library.</summary>
+    public Action OpenBlueprints;
+    public Action RotateLeft, RotateRight, ToggleGrid, ToggleRoofs, FloorUp, FloorDown, OpenInfo, OpenHelp, OpenOptions, OpenMenu, ToggleLanguage, OpenPower, OpenNetwork;
     public Action<int> ToggleOverlay, OpenCompany, OpenStaff, OpenReputation, OpenGrowth;
     public Func<GameState> State;
     /// <summary>Opens a section of the management rail (GUI v2); the rail sits on the left, F1 to F7.</summary>
@@ -63,7 +69,8 @@ public partial class Hud : Control
     readonly Dictionary<string, (Label value, ProgressBar bar)> _bars = new();
     Label _weather;
     Label _money, _date, _company, _toolHint, _floorLabel, _creative;
-    Label _staffStat, _repStat;
+    Label _staffStat, _repStat, _greenStat;
+    Control _greenBox;
     bool _alert;
     Button _langBtn, _roofBtn, _powerBtn, _coolBtn, _netBtn;
     Label _pue;
@@ -74,7 +81,8 @@ public partial class Hud : Control
     readonly Dictionary<string, Button> _catBtns = new();
     Button _selectBtn, _eraseBtn, _undoBtn, _redoBtn, _planBtn;
     HBoxContainer _floorsRow, _facadeRow;
-    CheckBox _basement;
+    CheckBox _basement, _roomWalls, _roomFill;
+    HBoxContainer _roomRow;
     SpinBox _floors;
     OptionButton _facade;
     PanelContainer _projectsPanel;
@@ -96,7 +104,7 @@ public partial class Hud : Control
             new BuildItem(Mode.Surface, (int)Surface.Footpath), new BuildItem(Mode.Surface, (int)Surface.BikePath),
             new BuildItem(Mode.Curve, (int)Surface.Asphalt), new BuildItem(Mode.Curve, (int)Surface.Footpath), new BuildItem(Mode.Curve, (int)Surface.BikePath),
             new BuildItem(Mode.Surface, (int)Surface.Yard), new BuildItem(Mode.Surface, (int)Surface.Grass),
-            O(ObjKind.Tree), O(ObjKind.Shrub), O(ObjKind.LampPost), O(ObjKind.Bench), O(ObjKind.ParkBench), O(ObjKind.PicnicTable), O(ObjKind.TerraceSet), O(ObjKind.BikeRack), O(ObjKind.BikeShed), O(ObjKind.EvCharger),
+            O(ObjKind.Tree), O(ObjKind.Shrub), O(ObjKind.LampPost), O(ObjKind.Bench), O(ObjKind.ParkBench), O(ObjKind.PicnicTable), O(ObjKind.TerraceSet), O(ObjKind.WasteBin), O(ObjKind.Planter), O(ObjKind.Flagpole), O(ObjKind.SmokingShelter), O(ObjKind.SiteSign), O(ObjKind.BikeRack), O(ObjKind.BikeShed), O(ObjKind.EvCharger),
         }),
         ("cat_security", new[]
         {
@@ -104,7 +112,7 @@ public partial class Hud : Control
             new BuildItem(Mode.Fence, (int)FenceType.Palisade), new BuildItem(Mode.Fence, (int)FenceType.Wall),
             new BuildItem(Mode.Fence, (int)FenceType.Electric),
             O(ObjKind.SlidingGate), O(ObjKind.SlidingGateLarge), O(ObjKind.PedGate), O(ObjKind.Barrier), O(ObjKind.GuardBooth), O(ObjKind.Intercom),
-            O(ObjKind.CameraPole), O(ObjKind.Bollard), O(ObjKind.CameraDome), O(ObjKind.SecurityWall), O(ObjKind.GlassLodge), new BuildItem(Mode.Door, (int)DoorType.Mantrap),
+            O(ObjKind.CameraPole), O(ObjKind.Bollard), O(ObjKind.CameraDome), O(ObjKind.SecurityWall), O(ObjKind.GlassLodge), O(ObjKind.SpeedGate), O(ObjKind.GuardPodium), new BuildItem(Mode.Door, (int)DoorType.Mantrap),
         }),
         ("cat_buildings", new[]
         {
@@ -112,24 +120,26 @@ public partial class Hud : Control
             new BuildItem(Mode.Building, (int)BuildingKind.Warehouse), O(ObjKind.Stairs), O(ObjKind.PassengerLift), O(ObjKind.Lift),
             new BuildItem(Mode.Door, (int)DoorType.Single), new BuildItem(Mode.Door, (int)DoorType.Double),
             new BuildItem(Mode.Door, (int)DoorType.Fire), new BuildItem(Mode.Door, (int)DoorType.Badge),
-            new BuildItem(Mode.Door, (int)DoorType.RollUp),
+            new BuildItem(Mode.Door, (int)DoorType.BadgeDouble), new BuildItem(Mode.Door, (int)DoorType.RollUp),
         }),
-        ("cat_rooms", Enum.GetValues<RoomType>().Select(t => new BuildItem(Mode.Room, (int)t)).ToArray()),
+        ("cat_rooms", new[] { new BuildItem(Mode.Wall, 0), new BuildItem(Mode.Wall, 1), new BuildItem(Mode.Unpaint) }
+            .Concat(Enum.GetValues<RoomType>().Select(t => new BuildItem(Mode.Room, (int)t))).ToArray()),
         ("cat_interior", new[]
         {
             O(ObjKind.Desk), O(ObjKind.Chair), O(ObjKind.Cabinet), O(ObjKind.Plant), O(ObjKind.MeetingTable),
-            O(ObjKind.Sofa), O(ObjKind.Coffee), O(ObjKind.Vending), O(ObjKind.Microwave), O(ObjKind.Terminal), O(ObjKind.LabBench), O(ObjKind.SocDesk),
+            O(ObjKind.Sofa), O(ObjKind.Armchair), O(ObjKind.Printer), O(ObjKind.Whiteboard), O(ObjKind.Lockers), O(ObjKind.Coffee), O(ObjKind.Vending), O(ObjKind.Microwave), O(ObjKind.Terminal), O(ObjKind.LabBench), O(ObjKind.SocDesk),
+            O(ObjKind.ReceptionDesk), O(ObjKind.LogoWall), O(ObjKind.CheckInKiosk), O(ObjKind.SpeedGate), O(ObjKind.GuardPodium),
             O(ObjKind.PalletRack), O(ObjKind.Workbench), O(ObjKind.PalletJack), O(ObjKind.Shredder),
         }),
-        ("cat_halls", new[] { new BuildItem(Mode.Row, (int)ObjKind.Rack), O(ObjKind.Crah), O(ObjKind.Pdu), O(ObjKind.CrashCart), O(ObjKind.CameraDome) }),
+        ("cat_halls", new[] { new BuildItem(Mode.Row, (int)ObjKind.Rack), O(ObjKind.Crah), O(ObjKind.Pdu75), O(ObjKind.Pdu), O(ObjKind.Pdu300), O(ObjKind.CrashCart), O(ObjKind.CameraDome) }),
         ("cat_power", new[]
         {
-            O(ObjKind.Transformer), O(ObjKind.Switchgear), O(ObjKind.Ups), O(ObjKind.Battery), O(ObjKind.Pdu),
+            O(ObjKind.Transformer), O(ObjKind.Switchgear), O(ObjKind.Ups), O(ObjKind.Battery), O(ObjKind.Pdu75), O(ObjKind.Pdu), O(ObjKind.Pdu300),
             O(ObjKind.Generator), O(ObjKind.DieselTank), O(ObjKind.UndergroundTank),
             O(ObjKind.SolarPanel), O(ObjKind.WindTurbine), O(ObjKind.BatteryContainer),
         }),
         ("cat_cooling", new[] { O(ObjKind.Crah), O(ObjKind.Chiller), O(ObjKind.CoolingTower), O(ObjKind.DryCooler) }),
-        ("cat_network", new[] { O(ObjKind.FiberPit), O(ObjKind.Odf), O(ObjKind.CoreRouter), O(ObjKind.Spine), O(ObjKind.NocWall) }),
+        ("cat_network", new[] { O(ObjKind.FiberPit), new BuildItem(Mode.Duct, 4), new BuildItem(Mode.Duct, 7), new BuildItem(Mode.Duct, 12), O(ObjKind.Odf), O(ObjKind.CoreRouter), O(ObjKind.DistSwitch), O(ObjKind.EdgeSwitch24), O(ObjKind.EdgeSwitch48), O(ObjKind.Spine), O(ObjKind.NocWall) }),
     };
 
     public override void _Ready()
@@ -181,7 +191,7 @@ public partial class Hud : Control
         }
         v.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
         v.AddChild(new HSeparator());
-        foreach (var (icon, tip, act) in new (string, string, Action)[] { ("settings", "hud_options", () => OpenOptions?.Invoke()), ("info", "hud_info", () => OpenInfo?.Invoke()), ("menu", "hud_menu", () => OpenMenu?.Invoke()) })
+        foreach (var (icon, tip, act) in new (string, string, Action)[] { ("help", "hud_help", () => OpenHelp?.Invoke()), ("settings", "hud_options", () => OpenOptions?.Invoke()), ("info", "hud_info", () => OpenInfo?.Invoke()), ("menu", "hud_menu", () => OpenMenu?.Invoke()) })
         {
             var b = Ui.IconButton(icon, tip, act);
             b.CustomMinimumSize = new Vector2(RailWidth - 8, 40);
@@ -282,6 +292,14 @@ public partial class Hud : Control
         _repStat = Ui.Number("30", 18); _repStat.AutoTranslateMode = AutoTranslateModeEnum.Disabled; _repStat.AutowrapMode = TextServer.AutowrapMode.Off;
         rv.AddChild(_repStat);
         sh.AddChild(rv);
+        // own energy: share of own power over 30 days, green when you hold the green datacenter label
+        var gv = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = "hud_own_energy_tip", CustomMinimumSize = new Vector2(70, 0) };
+        gv.AddThemeConstantOverride("separation", 2);
+        gv.AddChild(Ui.Heading("res_own_energy", 12));
+        _greenStat = Ui.Number("0%", 18); _greenStat.AutoTranslateMode = AutoTranslateModeEnum.Disabled; _greenStat.AutowrapMode = TextServer.AutowrapMode.Off;
+        gv.AddChild(_greenStat);
+        sh.AddChild(gv);
+        _greenBox = gv;
         var mv = new VBoxContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = "hud_money_tip", MouseDefaultCursorShape = CursorShape.PointingHand }; mv.AddThemeConstantOverride("separation", 2);
         mv.GuiInput += e => { if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) OpenCompany?.Invoke(CompanyPanel.TabFinance); };
         mv.AddChild(Ui.Heading("res_money", 12));
@@ -324,6 +342,8 @@ public partial class Hud : Control
         GetViewport().SetInputAsHandled();
     }
 
+    public bool TrayOpen => _tray != null && _tray.IsVisibleInTree();
+
     /// <summary>One wheel notch moves the tray about one card.</summary>
     public const int TrayScrollStep = 170;
 
@@ -331,6 +351,9 @@ public partial class Hud : Control
     public bool TrayScroll(Vector2 at, MouseButton button, float factor = 1f)
     {
         if (_tray == null || _trayScroll == null || !_tray.IsVisibleInTree() || !_tray.GetGlobalRect().HasPoint(at)) return false;
+        // only when the tray itself is under the mouse: a screen or dialog over it (the drawer reaches down over the tray)
+        // gets the wheel for its own list
+        if (IsInsideTree() && GetViewport().GuiGetHoveredControl() is { } over && over != _tray && !_tray.IsAncestorOf(over)) return false;
         var dir = button switch
         {
             MouseButton.WheelUp or MouseButton.WheelLeft => -1,
@@ -344,6 +367,8 @@ public partial class Hud : Control
 
     public override void _Process(double delta)
     {
+        PulseGridAlarm(delta);
+        PulseNeeds(delta);
         if (_ticker == null || !_ticker.Visible) return;
         _tickerX -= (float)delta * 60;
         var w = _tickerText.GetMinimumSize().X;
@@ -357,7 +382,7 @@ public partial class Hud : Control
         var on = s.Options.News && s.News.Count > 0;
         _ticker.Visible = on;
         if (!on) return;
-        _ticker.Position = new Vector2(LeftEdge, _topRow.Position.Y + _topRow.Size.Y + 6);
+        _ticker.Position = new Vector2(LeftEdge, BelowTopRow);
         _tickerClip.CustomMinimumSize = new Vector2(Math.Max(320, _topRow.Size.X - 90), 20);
         var sig = Loc.Language + s.News.Count + s.News[0].Day + s.News[0].Key;
         if (sig == _tickerSig) return;
@@ -434,11 +459,15 @@ public partial class Hud : Control
         _staffStat.AddThemeColorOverride("font_color", faults > 0 || s.GridDown ? Brand.Critical : events > 0 ? Brand.Warning : Brand.Ink);
         _repStat.Text = "★ " + Math.Round(s.Reputation).ToString("0") + (s.OpenProposals.Count > 0 ? " · !" : "");
         _repStat.AddThemeColorOverride("font_color", s.Reputation >= 65 ? Brand.Ok : s.Reputation >= 40 ? Brand.Amber : Brand.Critical);
+        _greenBox.Visible = s.SolarPanels + s.WindTurbines > 0 || s.GreenLabel;
+        _greenStat.Text = Math.Round(s.OwnShare30 * 100).ToString("0") + "%" + (s.GoldLabel ? " · " + Loc.T("hud_gold") : s.GreenLabel ? " · " + Loc.T("hud_green") : "");
+        _greenStat.AddThemeColorOverride("font_color", s.GoldLabel ? PowerPanel.Solar : s.GreenLabel ? Brand.Ok : Brand.Ink);
         _money.Text = c.UnlimitedMoney ? "∞" : Ui.Money(s.Money);
         _money.AddThemeColorOverride("font_color", s.Money < 0 && !c.UnlimitedMoney ? Brand.Critical : Brand.Ok);
         var culture = new System.Globalization.CultureInfo(Loc.Language == "nl" ? "nl-NL" : "en-GB");
         _date.Text = s.Date.ToString("ddd d MMM yyyy · HH:mm", culture);
         UpdateBadges(s);
+        UpdateGridAlarm(s);
         UpdateTicker(s);
         AvoidOverlap();
     }
@@ -496,6 +525,7 @@ public partial class Hud : Control
             var b = CatButton(cat, icon, accent, () => { _category = _category == c ? null : c; RefreshCategory(); });
             if (items.Length == 0) { b.Disabled = true; b.TooltipText = "hud_coming_soon"; }
             _catBtns[cat] = b;
+            _catBadges[cat] = NeedBadge(b);
             h.AddChild(b);
         }
 
@@ -512,6 +542,10 @@ public partial class Hud : Control
         _trayTitle = Ui.Heading("", 14, Brand.Ink);
         _trayTitle.VerticalAlignment = VerticalAlignment.Center;
         head.AddChild(_trayTitle);
+        _needLabel = Ui.Text("", 13, Brand.Amber, Ui.BodySemi);
+        _needLabel.VerticalAlignment = VerticalAlignment.Center; _needLabel.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        _needLabel.AutowrapMode = TextServer.AutowrapMode.Off; _needLabel.Visible = false;
+        head.AddChild(_needLabel);
         _toolHint = Ui.Text("", 13, Brand.InkDim);
         _toolHint.AutowrapMode = TextServer.AutowrapMode.Off; _toolHint.ClipText = true;
         _toolHint.SizeFlagsHorizontal = SizeFlags.ExpandFill; _toolHint.VerticalAlignment = VerticalAlignment.Center;
@@ -527,6 +561,15 @@ public partial class Hud : Control
         _basement.Toggled += on => BasementChanged?.Invoke(on);
         _floorsRow.AddChild(_basement);
         head.AddChild(_floorsRow);
+        // paint tool options: draw the room with its own walls (the old way), or fill the whole closed space
+        _roomRow = new HBoxContainer(); _roomRow.AddThemeConstantOverride("separation", 10);
+        _roomFill = new CheckBox { Text = "hud_room_fill", TooltipText = "hud_room_fill_tip", FocusMode = FocusModeEnum.None };
+        _roomFill.Toggled += on => { if (on && _roomWalls.ButtonPressed) _roomWalls.ButtonPressed = false; RoomFillChanged?.Invoke(on); };
+        _roomRow.AddChild(_roomFill);
+        _roomWalls = new CheckBox { Text = "hud_room_walls", TooltipText = "hud_room_walls_tip", FocusMode = FocusModeEnum.None };
+        _roomWalls.Toggled += on => { if (on && _roomFill.ButtonPressed) _roomFill.ButtonPressed = false; RoomWallsChanged?.Invoke(on); };
+        _roomRow.AddChild(_roomWalls);
+        head.AddChild(_roomRow);
         _facadeRow = new HBoxContainer(); _facadeRow.AddThemeConstantOverride("separation", 6);
         var fa = Ui.Heading("hud_facade", 13); fa.VerticalAlignment = VerticalAlignment.Center;
         _facadeRow.AddChild(fa);
@@ -663,6 +706,16 @@ public partial class Hud : Control
         name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         top.AddChild(name);
         v.AddChild(top);
+        // rooms: what the room is for, so you know before you paint it (the help has the rest)
+        if (it.Mode == Mode.Room) b.TooltipText += "\n" + HelpPanel.Summary((RoomType)it.Arg);
+        var spec = SpecText(it);
+        if (spec != "")
+        {
+            var sl = Ui.Text(spec, 12, Brand.InkDim);
+            sl.AutowrapMode = TextServer.AutowrapMode.Off; sl.ClipText = true; sl.AutoTranslateMode = AutoTranslateModeEnum.Disabled; sl.MouseFilter = MouseFilterEnum.Ignore;
+            v.AddChild(sl);
+            b.TooltipText += "\n" + spec;
+        }
         var cost = CostText(it);
         var price = Ui.Number(cost == "" ? " " : cost, 14);
         price.AddThemeColorOverride("font_color", Brand.Ok);
@@ -673,7 +726,8 @@ public partial class Hud : Control
              || (it.Mode == Mode.Door && it.Arg == (int)DoorType.Mantrap && State?.Invoke()?.Done("sec_mantrap") != true)) && locked) { b.Disabled = true; b.TooltipText = Loc.T("hud_needs_research"); b.Modulate = new Color(1, 1, 1, 0.5f); }
         var item = it;
         b.Pressed += () => Pick(item);
-        if (_item == it)
+        if (_needs.TryGetValue(it, out var need) && !b.Disabled) NeededCard(b, need, _item == it);
+        else if (_item == it)
         {
             var s = Ui.Box(Brand.PanelHover, 8, Brand.Amber, 2, 8);
             b.AddThemeStyleboxOverride("normal", s); b.AddThemeStyleboxOverride("hover", s);
@@ -681,12 +735,25 @@ public partial class Hud : Control
         return b;
     }
 
+    /// <summary>Key numbers of power devices on their card: kW and rack connections (PDU) or outputs (MSB, UPS).</summary>
+    static string SpecText(BuildItem i)
+    {
+        if (i.Mode == Mode.Duct) return Loc.T("spec_duct", i.Arg);
+        if (i.Mode != Mode.Object) return "";
+        var d = Catalog.Objects[(ObjKind)i.Arg];
+        if (d.Outlets > 0) return Loc.T("spec_pdu", d.CapacityKw, d.Outlets);
+        if (d.Outputs > 0) return Loc.T("spec_outputs", d.CapacityKw, d.Outputs);
+        return "";
+    }
+
     string CostText(BuildItem i) => i.Mode switch
     {
         Mode.Surface or Mode.Curve => Ui.Money(Catalog.Surfaces[(Surface)i.Arg].Cost) + " /m²",
         Mode.Fence => Ui.Money(Catalog.Fences[(FenceType)i.Arg].Cost) + " /m",
+        Mode.Duct => Ui.Money(Catalog.DuctCostPerM(i.Arg)) + " /m",
         Mode.Building => Ui.Money(Catalog.Buildings[(BuildingKind)i.Arg].CostPerCellPerFloor) + " /m²",
         Mode.Room => "",
+        Mode.Wall => Ui.Money(i.Arg == 1 ? GameState.GlassCostPerMetre : GameState.WallCostPerMetre) + " /m",
         Mode.Door => Ui.Money(Catalog.Doors[(DoorType)i.Arg].Cost),
         Mode.Object or Mode.Row => Ui.Money(Catalog.Objects[(ObjKind)i.Arg].Cost),
         _ => "",
@@ -695,8 +762,25 @@ public partial class Hud : Control
     void RefreshCategory()
     {
         foreach (var c in _sub.GetChildren()) c.QueueFree();
+        _needStyles.Clear();
         var locked = State?.Invoke()?.Creative.AllUnlocks != true;
-        _tray.Visible = _category != null;
+        var erasing = _item.Mode == Mode.Erase;
+        _tray.Visible = _category != null || erasing;
+        if (erasing && _category == null)
+        {
+            // the bulldozer: choose what goes
+            _trayTitle.Text = Loc.T("tool_erase");
+            _trayTitle.AddThemeColorOverride("font_color", Brand.Critical);
+            foreach (var k in Enum.GetValues<EraseKind>())
+            {
+                var it = new BuildItem(Mode.Erase, (int)k);
+                var b = new Button { Text = Loc.T(k == EraseKind.All ? "erase_all" : it.NameKey), TooltipText = Loc.T("hint_" + it.NameKey), CustomMinimumSize = new Vector2(150, 0), SizeFlagsVertical = SizeFlags.ExpandFill, AutoTranslateMode = AutoTranslateModeEnum.Disabled };
+                b.AddThemeFontOverride("font", Ui.BodySemi);
+                b.AddThemeStyleboxOverride("normal", _item == it ? Ui.Box(new Color(Brand.Critical, 0.25f), 8, Brand.Critical, 2, 8) : Ui.Box(new Color(1, 1, 1, 0.04f), 8, Brand.Line, 1, 8));
+                b.Pressed += () => Pick(it);
+                _sub.AddChild(b);
+            }
+        }
         foreach (var (cat, items) in Categories)
         {
             ActiveTab(_catBtns[cat], cat == _category);
@@ -727,13 +811,16 @@ public partial class Hud : Control
                 ov.CustomMinimumSize = new Vector2(150, 0); ov.SizeFlagsVertical = SizeFlags.ExpandFill;
                 _sub.AddChild(ov);
             }
+            // hall blueprints come first: the library button and a card per saved hall design
+            if (cat == "cat_halls") AddBlueprintCards();
             foreach (var it in items) _sub.AddChild(ItemCard(it, locked));
         }
         ActiveTab(_selectBtn, _item.Mode == Mode.Select);
-        var erasing = _item.Mode == Mode.Erase;
+        RefreshNeedBadges();
         _eraseBtn.AddThemeStyleboxOverride("normal", erasing ? Ui.Box(new Color(Brand.Critical, 0.35f), 12, Brand.Critical, 2, 10, true) : Ui.Box(Brand.Panel, 12, Brand.Line, 1, 10, true));
         _eraseBtn.AddThemeColorOverride("icon_normal_color", erasing ? Brand.Ink : Brand.InkDim);
         _floorsRow.Visible = _item.Mode == Mode.Building;
+        _roomRow.Visible = _item.Mode == Mode.Room;
         _basement.Visible = _item.Mode == Mode.Building && GameState.BasementAllowed((BuildingKind)_item.Arg);
         if (!_basement.Visible && _basement.ButtonPressed) _basement.ButtonPressed = false;
         _facadeRow.Visible = _item.Mode == Mode.Building && _item.Arg == (int)BuildingKind.Office;
@@ -743,8 +830,9 @@ public partial class Hud : Control
         _facade.Selected = sel;
         _toolHint.Text = Loc.T(_item.Mode switch
         {
-            Mode.Erase => "hint_erase", Mode.Surface => "hint_surface", Mode.Fence => "hint_fence", Mode.Building => "hint_building",
-            Mode.Curve => "hint_curve", Mode.Room => "hint_room", Mode.Door => "hint_door", Mode.Row => "hint_row", Mode.Object => "hint_place", _ => "hint_select",
+            Mode.Erase => "hint_" + _item.NameKey, Mode.Surface => "hint_surface", Mode.Fence => "hint_fence", Mode.Building => "hint_building",
+            Mode.Curve => "hint_curve", Mode.Room => "hint_room", Mode.Door => "hint_door", Mode.Row => "hint_row", Mode.Duct => "hint_duct", Mode.Object => _item.Arg == (int)ObjKind.FiberPit ? "hint_entry" : "hint_place",
+            Mode.Wall => "hint_wall", Mode.Unpaint => "hint_unpaint", Mode.Blueprint => "hint_blueprint", _ => "hint_select",
         });
         FitTray();
     }
@@ -787,12 +875,78 @@ public partial class Hud : Control
     public void Pick(BuildItem item)
     {
         _item = item;
-        if (item.Mode is Mode.Room or Mode.Door) ToggleRoofsIfNeeded();
+        // show the tray that holds the item (a fix button can pick a tool from another category); erasing has its own tray
+        if (item.Mode == Mode.Erase) _category = null;
+        else if (item.Mode == Mode.Blueprint) _category = "cat_halls";
+        else if (item.Mode != Mode.Select && !Categories.Any(c => c.cat == _category && c.items.Contains(item)))
+        {
+            var home = Categories.FirstOrDefault(c => c.items.Contains(item)).cat;
+            if (home != null && (_catBtns?.ContainsKey(home) ?? false)) _category = home;
+        }
+        if (item.Mode is Mode.Room or Mode.Door or Mode.Wall or Mode.Unpaint) ToggleRoofsIfNeeded();
         RefreshCategory();
         ToolChanged?.Invoke(item);
     }
 
     void ToggleRoofsIfNeeded() { }
+
+    // ---------------- hall blueprints (infra sketch board 8) ----------------
+    int _bpRev = -1;
+
+    /// <summary>The library button and a card per saved blueprint, after the hall items.</summary>
+    void AddBlueprintCards()
+    {
+        var lib = BlueprintLibrary.Instance;
+        _bpRev = lib.Revision;
+        var lb = Ui.Secondary("bp_library", () => OpenBlueprints?.Invoke());
+        lb.Icon = GD.Load<Texture2D>("res://assets/icons/blueprint.svg");
+        lb.AddThemeConstantOverride("icon_max_width", 18);
+        lb.CustomMinimumSize = new Vector2(170, 0); lb.SizeFlagsVertical = SizeFlags.ExpandFill;
+        lb.TooltipText = Loc.T("bp_library_tip");
+        _sub.AddChild(lb);
+        for (var i = 0; i < lib.All.Count; i++) _sub.AddChild(BlueprintCard(lib.All[i], i));
+        _sub.AddChild(new VSeparator());
+    }
+
+    Button BlueprintCard(Blueprint bp, int index)
+    {
+        var it = new BuildItem(Mode.Blueprint, index);
+        var b = new Button { CustomMinimumSize = new Vector2(180, 0), SizeFlagsVertical = SizeFlags.ExpandFill, AutoTranslateMode = AutoTranslateModeEnum.Disabled, ClipText = true };
+        b.TooltipText = bp.Name + "\n" + BlueprintUi.Contents(bp);
+        var sel = _item == it;
+        b.AddThemeStyleboxOverride("normal", sel ? Ui.Box(Brand.PanelHover, 8, Brand.Cooling, 2, 8) : Ui.Box(new Color(Brand.Cooling, 0.06f), 8, new Color(Brand.Cooling, 0.45f), 1, 8));
+        if (sel) b.AddThemeStyleboxOverride("hover", Ui.Box(Brand.PanelHover, 8, Brand.Cooling, 2, 8));
+        var v = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        v.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        v.OffsetLeft = 6; v.OffsetRight = -6; v.OffsetTop = 4; v.OffsetBottom = -5;
+        v.AddThemeConstantOverride("separation", 0);
+        var pic = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsVertical = SizeFlags.ExpandFill };
+        pic.AddThemeStyleboxOverride("panel", Ui.Box(new Color("#12344A"), 6, null, 0, 0));
+        pic.AddChild(new TextureRect { Texture = BlueprintUi.Plan(bp), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered, MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(0, 70) });
+        v.AddChild(pic);
+        var name = Ui.Text(bp.Name, 14, Brand.Ink, Ui.BodySemi);
+        name.AutowrapMode = TextServer.AutowrapMode.Off; name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis; name.ClipText = true;
+        name.AutoTranslateMode = AutoTranslateModeEnum.Disabled; name.MouseFilter = MouseFilterEnum.Ignore;
+        v.AddChild(name);
+        var spec = Ui.Text(BlueprintUi.Spec(bp), 12, Brand.InkDim);
+        spec.AutowrapMode = TextServer.AutowrapMode.Off; spec.ClipText = true; spec.AutoTranslateMode = AutoTranslateModeEnum.Disabled; spec.MouseFilter = MouseFilterEnum.Ignore;
+        v.AddChild(spec);
+        var price = Ui.Number(Ui.Money(BlueprintUi.Price(bp)), 14);
+        price.AddThemeColorOverride("font_color", Brand.Cooling);
+        price.AutoTranslateMode = AutoTranslateModeEnum.Disabled; price.MouseFilter = MouseFilterEnum.Ignore;
+        v.AddChild(price);
+        b.AddChild(v);
+        b.Pressed += () => Pick(it);
+        return b;
+    }
+
+    /// <summary>Redraws the hall tray when blueprints were saved, renamed or deleted.</summary>
+    public void RefreshBlueprints()
+    {
+        if (_bpRev == BlueprintLibrary.Instance.Revision) return;
+        if (_category == "cat_halls") RefreshCategory();
+        else _bpRev = BlueprintLibrary.Instance.Revision;
+    }
 
     public void ShowCategory(string cat) { _category = cat; RefreshCategory(); }
 
@@ -953,11 +1107,12 @@ public partial class Hud : Control
     string _inspectSig;
 
     /// <summary>Show the inspector with info lines and optional action buttons (label, action, enabled).</summary>
-    public void Inspect(string title, IEnumerable<string> lines, IEnumerable<(string label, Action action, bool enabled)> actions = null)
+    /// <param name="body">Optional rich content under the lines (the data hall card): its signature and a builder, built only when the signature changes.</param>
+    public void Inspect(string title, IEnumerable<string> lines, IEnumerable<(string label, Action action, bool enabled)> actions = null, (string sig, Func<Control> build)? body = null)
     {
         var lineList = lines?.ToList() ?? new List<string>();
         var actList = actions?.ToList() ?? new List<(string, Action, bool)>();
-        var sig = title + "|" + string.Join("|", lineList) + "|" + string.Join("|", actList.Select(a => a.Item1 + a.Item3));
+        var sig = title + "|" + string.Join("|", lineList) + "|" + string.Join("|", actList.Select(a => a.Item1 + a.Item3)) + "|" + body?.sig;
         if (sig == _inspectSig && _inspectActions.Count == actList.Count)
         {
             for (var i = 0; i < actList.Count; i++) _inspectActions[i] = actList[i].Item2;
@@ -974,6 +1129,11 @@ public partial class Hud : Control
         {
             var l = Ui.Text(line, 14, line.StartsWith("⚠") ? Brand.Critical : Brand.InkDim); l.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
             _inspect.AddChild(l);
+        }
+        if (body?.build != null)
+        {
+            var c = body.Value.build();
+            if (c != null) _inspect.AddChild(Ui.Pad(c, 0, 6, 0, 4));
         }
         for (var i = 0; i < actList.Count; i++)
         {
@@ -1021,8 +1181,8 @@ public partial class Hud : Control
         _weather.AutoTranslateMode = AutoTranslateModeEnum.Disabled; _weather.TooltipText = "hud_weather";
         _weather.MouseFilter = MouseFilterEnum.Stop;
         clock.AddChild(_weather);
-        string[] icons = { "pause", "play", "fast", "faster" };
-        for (var i = 0; i < 4; i++)
+        string[] icons = { "pause", "play", "fast", "faster", "fastest" };
+        for (var i = 0; i < icons.Length; i++)
         {
             var speed = i;
             var b = Ui.IconButton(icons[i], $"hud_speed_{i}", () => { SetSpeed(speed); SpeedChanged?.Invoke(speed); });
@@ -1068,26 +1228,94 @@ public partial class Hud : Control
         for (var i = 0; i < _speedBtns.Count; i++) Active(_speedBtns[i], i == s);
     }
 
-    public void Notify(string text, Color? accent = null)
+    /// <summary>A toast on screen that later messages of the same group fold into ("+3 more").</summary>
+    sealed class Toast
     {
-        var p = new PanelContainer();
-        var s = Ui.Box(Brand.Panel, 8, null, 0, 10);
-        s.BorderColor = accent ?? Brand.Amber; s.BorderWidthLeft = 3;
-        p.AddThemeStyleboxOverride("panel", s);
-        var l = Ui.Text(text, 14); l.CustomMinimumSize = new Vector2(300, 0);
-        l.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
-        p.AddChild(l);
+        public PanelContainer Panel;
+        public Label Text, Badge;
+        public StyleBoxFlat Box;
+        public Action Go;
+        public Tween Fade;
+        public int Count = 1;
+        public string Tip;
+    }
+
+    readonly Dictionary<string, Toast> _toasts = new();
+
+    /// <summary>
+    /// A message in the top right corner; with <paramref name="go"/> it can be clicked (jump to the spot, or fix it).
+    /// Messages with the same <paramref name="group"/> (the text key) fold into the toast already on screen: it shows the
+    /// newest text with "+N more", its timer starts again and it does not chime again. The history keeps every message.
+    /// </summary>
+    public void Notify(string text, Color? accent = null, Action go = null, string group = null)
+    {
+        var color = accent ?? Brand.Amber;
+        History.Insert(0, new HudMessage(_date?.Text ?? "", text, color, go));
+        if (History.Count > 200) History.RemoveAt(History.Count - 1);
+        if (group != null && _toasts.TryGetValue(group, out var t) && IsInstanceValid(t.Panel) && t.Panel.Visible && !t.Panel.IsQueuedForDeletion())
+        {
+            t.Count++;
+            t.Text.Text = text;
+            t.Badge.Text = Loc.T("note_more", t.Count - 1);
+            t.Badge.Visible = true;
+            t.Box.BorderColor = color;
+            if (go != null) t.Go = go;
+            Clickable(t);
+            t.Panel.Modulate = Colors.White;
+            StartFade(t, group);
+            return;
+        }
+        World.UiSounds.Instance?.Chime();
+        var toast = new Toast { Go = go, Tip = group != null ? "note_click" : "outage_click", Panel = new PanelContainer(), Box = Ui.Box(Brand.Panel, 8, null, 0, 10) };
+        var p = toast.Panel;
+        toast.Box.BorderColor = color; toast.Box.BorderWidthLeft = 3;
+        p.AddThemeStyleboxOverride("panel", toast.Box);
+        var v = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        v.AddThemeConstantOverride("separation", 2);
+        toast.Text = Ui.Text(text, 14); toast.Text.CustomMinimumSize = new Vector2(300, 0);
+        toast.Text.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        toast.Text.MouseFilter = MouseFilterEnum.Ignore;
+        toast.Badge = Ui.Text("", 12, Brand.InkDim);
+        toast.Badge.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+        toast.Badge.MouseFilter = MouseFilterEnum.Ignore;
+        toast.Badge.Visible = false;
+        v.AddChild(toast.Text); v.AddChild(toast.Badge);
+        p.AddChild(v);
         p.MouseFilter = MouseFilterEnum.Ignore;
+        p.GuiInput += e =>
+        {
+            if (toast.Go == null || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
+            toast.Go();
+            p.Visible = false;
+        };
+        Clickable(toast);
         p.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         _notes.AddChild(p);
-        History.Insert(0, new HudMessage(_date?.Text ?? "", text, accent ?? Brand.Amber));
-        if (History.Count > 200) History.RemoveAt(History.Count - 1);
-        World.UiSounds.Instance?.Chime();
+        if (group != null) _toasts[group] = toast;
         // remove (not only queue) the oldest, or a burst of messages in one frame never leaves this loop
         while (_notes.GetChildCount() > 3) { var old = _notes.GetChild(0); _notes.RemoveChild(old); old.QueueFree(); }
-        var tw = CreateTween();
-        tw.TweenInterval(7);
-        tw.TweenProperty(p, "modulate:a", 0f, 0.6f);
-        tw.TweenCallback(Callable.From(p.QueueFree));
+        StartFade(toast, group);
+    }
+
+    void Clickable(Toast t)
+    {
+        if (t.Go == null) return;
+        t.Panel.MouseFilter = MouseFilterEnum.Stop;
+        t.Panel.MouseDefaultCursorShape = CursorShape.PointingHand;
+        t.Panel.TooltipText = Loc.T(t.Tip);
+    }
+
+    void StartFade(Toast t, string group)
+    {
+        t.Fade?.Kill();
+        var p = t.Panel;
+        t.Fade = CreateTween();
+        t.Fade.TweenInterval(7);
+        t.Fade.TweenProperty(p, "modulate:a", 0f, 0.6f);
+        t.Fade.TweenCallback(Callable.From(() =>
+        {
+            if (group != null && _toasts.TryGetValue(group, out var cur) && cur == t) _toasts.Remove(group);
+            if (IsInstanceValid(p)) p.QueueFree();
+        }));
     }
 }

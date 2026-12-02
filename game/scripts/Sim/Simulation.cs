@@ -32,6 +32,10 @@ public class Agent
     public bool Gone;
     /// <summary>From this waypoint on the agent drives backwards (a truck backing up to a dock); -1 for never.</summary>
     public int ReverseFrom = -1;
+    /// <summary>Up to (not including) this waypoint the agent drives backwards (a car backing out of a bay).</summary>
+    public int ReverseTo;
+    /// <summary>Cars: how long this car has been held up by other traffic, and how long it may still squeeze past (to untangle a jam).</summary>
+    public double Blocked, Squeeze;
     /// <summary>Truck route on the plot (cells, starting at the entry), so the way back can keep to the right lane too.</summary>
     public List<Pt> Route;
     /// <summary>Engineer patching a cross-connect at the ODF in Target.</summary>
@@ -47,29 +51,57 @@ public class Agent
     public CableKind Cable;
     /// <summary>On a bicycle (staff riding in or home).</summary>
     public bool Ride;
+    /// <summary>Driving a car to or from a parking bay (drawn as the car); <see cref="Bay"/> is the bay's key.</summary>
+    public bool Car;
+    public int Bay;
+    /// <summary>Office worker (director, manager or sales rep): the desk they work at.</summary>
+    public int Desk;
+    /// <summary>Office life: how long to stay at the spot being walked to (game hours), and the day of the last lunch.</summary>
+    public double Stay;
+    public int LunchDay = -1;
+    /// <summary>Staff with a fixed post (guard, reception, NOC, SOC, lab): at their workstation now, and rounds still to walk before going back to it.</summary>
+    public bool AtPost;
+    public int Rounds;
     public bool Moving => WayI < Way.Count;
+    /// <summary>Vehicles: the speed driven now (cells per game hour), so they pick up speed and slow for bends; -1 before the first drive.</summary>
+    public double Speed = -1;
 }
 
 public enum CableKind { None, Power, Fiber }
 
-/// <summary>A construction job: a building stage or a room's inner walls.</summary>
+/// <summary>A construction job: a building stage, a room's inner walls or a separate wall.</summary>
 public sealed class Site
 {
     public Building B;
     public Room R;
-    public int Id => B?.Id ?? R.Id;
-    public int Priority { get => B?.Priority ?? R.Priority; set { if (B != null) B.Priority = value; else R.Priority = value; } }
-    public string NameKey => B != null ? Catalog.Buildings[B.Kind].NameKey : Catalog.Rooms[R.Type].NameKey;
-    public double Progress => B != null ? GameState.Progress(B) : GameState.StageProgress(R);
-    public int Floor => R?.Floor ?? 0;
-    public int Need => B != null ? GameState.MaterialNeed(B) : GameState.MaterialNeed(R);
-    public int Material { get => B?.Material ?? R.Material; set { if (B != null) B.Material = value; else R.Material = value; } }
-    public double Work { get => B?.Work ?? R.Work; set { if (B != null) B.Work = value; else R.Work = value; } }
-    public double WorkNeed => B != null ? GameState.WorkNeed(B) : GameState.WorkNeed(R);
+    public Wall W;
+    public int Id => B?.Id ?? R?.Id ?? W.Id;
+    public int Priority
+    {
+        get => B?.Priority ?? R?.Priority ?? W.Priority;
+        set { if (B != null) B.Priority = value; else if (R != null) R.Priority = value; else W.Priority = value; }
+    }
+    public string NameKey => B != null ? Catalog.Buildings[B.Kind].NameKey : R != null ? Catalog.Rooms[R.Type].NameKey : W.Glass ? "wall_glass" : "wall_inner";
+    public double Progress => B != null ? GameState.Progress(B) : R != null ? GameState.StageProgress(R) : GameState.StageProgress(W);
+    public int Floor => R?.Floor ?? W?.Floor ?? 0;
+    public int Need => B != null ? GameState.MaterialNeed(B) : R != null ? GameState.MaterialNeed(R) : GameState.MaterialNeed(W);
+    public int Material
+    {
+        get => B?.Material ?? R?.Material ?? W.Material;
+        set { if (B != null) B.Material = value; else if (R != null) R.Material = value; else W.Material = value; }
+    }
+    public double Work
+    {
+        get => B?.Work ?? R?.Work ?? W.Work;
+        set { if (B != null) B.Work = value; else if (R != null) R.Work = value; else W.Work = value; }
+    }
+    public double WorkNeed => B != null ? GameState.WorkNeed(B) : R != null ? GameState.WorkNeed(R) : GameState.WorkNeed(W);
     public double WorkAvailable => Math.Min(WorkNeed, Material * GameState.WorkPerMaterial) - Work;
-    public (int x, int z, int w, int d) Rect => B != null ? (B.X, B.Z, B.W, B.D) : (R.X, R.Z, R.W, R.D);
+    /// <summary>Where the crew stands: a wall is worked on from the cells on both sides of it.</summary>
+    public (int x, int z, int w, int d) Rect => B != null ? (B.X, B.Z, B.W, B.D) : R != null ? (R.X, R.Z, R.W, R.D)
+        : W.Dir == 0 ? (W.X - 1, W.Z, 2, W.Len) : (W.X, W.Z - 1, W.Len, 2);
     /// <summary>Foundation and roof are worked on from everywhere inside; walls from the inside edge.</summary>
-    public bool Ring => R != null || B.Stage == Stage.Walls;
+    public bool Ring => R != null || (B != null && B.Stage == Stage.Walls);
 }
 
 /// <summary>
@@ -88,6 +120,8 @@ public partial class Simulation
     public readonly List<Agent> Agents = new();
     /// <summary>Notification keys with an optional argument, drained by the game screen.</summary>
     public readonly List<(string key, string arg)> Messages = new();
+    /// <summary>Where a message happened, by its index in <see cref="Messages"/> (cleared together with it).</summary>
+    public readonly Dictionary<int, NotePlace> Places = new();
     readonly Dictionary<string, double> _said = new();
     readonly Dictionary<int, double> _cooldown = new();
     int _nextAgent = 1;
@@ -100,21 +134,26 @@ public partial class Simulation
         _firstLive = s.LiveRacks > 0;
     }
 
-    void Say(string key, string arg = null, double every = 12)
+    void Say(string key, string arg = null, double every = 12, NotePlace? at = null)
     {
         var k = key + arg;
         if (_said.TryGetValue(k, out var t) && _now - t < every) return;
         _said[k] = _now;
+        if (at is { } p) Places[Messages.Count] = p;
         Messages.Add((key, arg));
     }
+
+    public void ClearMessages() { Messages.Clear(); Places.Clear(); }
 
     // ---------------- queries ----------------
     public IEnumerable<Site> Sites()
     {
         var list = new List<Site>();
         foreach (var b in S.Buildings.Where(b => b.Stage != Stage.Done && !S.IsPlanned(b))) list.Add(new Site { B = b });
-        foreach (var r in S.Rooms.Where(r => r.Stage != Stage.Done && !S.IsPlanned(r)))
+        foreach (var r in S.Rooms.Where(r => r.Walled && r.Stage != Stage.Done && !S.IsPlanned(r)))
             if (S.BuildingOf(r)?.Stage == Stage.Done) list.Add(new Site { R = r });
+        foreach (var w in S.Walls.Where(w => w.Stage != Stage.Done && !S.IsPlanned(w.Id)))
+            if (S.Buildings.FirstOrDefault(b => b.Id == w.BuildingId)?.Stage == Stage.Done) list.Add(new Site { W = w });
         return list.OrderByDescending(s => s.Priority).ThenBy(s => s.Id);
     }
 
@@ -123,7 +162,9 @@ public partial class Simulation
         var b = S.Buildings.FirstOrDefault(x => x.Id == id);
         if (b != null) return b.Stage == Stage.Done ? null : new Site { B = b };
         var r = S.Rooms.FirstOrDefault(x => x.Id == id);
-        return r == null || r.Stage == Stage.Done ? null : new Site { R = r };
+        if (r != null) return r.Stage == Stage.Done || !r.Walled ? null : new Site { R = r };
+        var w = S.Walls.FirstOrDefault(x => x.Id == id);
+        return w == null || w.Stage == Stage.Done ? null : new Site { W = w };
     }
 
     public IEnumerable<(int x, int z)> YardCells()
@@ -149,7 +190,7 @@ public partial class Simulation
         foreach (var r in S.Rooms.Where(r => r.Type == RoomType.LoadingDock && r.Floor == 0 && r.Stage == Stage.Done))
         {
             if (S.BuildingOf(r)?.Stage != Stage.Done) continue;
-            var edges = GameState.Perimeter(r.X, r.Z, r.W, r.D).ToHashSet();
+            var edges = GameState.Boundary(r);
             foreach (var d in S.Doors.Where(d => d.Floor == 0 && d.Type == DoorType.RollUp))
                 foreach (var e in d.Edges().Skip((Catalog.Doors[d.Type].Width - 1) / 2).Take(1))
                 {
@@ -220,7 +261,7 @@ public partial class Simulation
                 case Role.Engineer: Engineer(a, dt); break;
                 case Role.Truck: Truck(a, dt); break;
                 case Role.Visitor: Visitor(a, dt); break;
-                case Role.Staff: if (a.Escort) EscortWalk(a, dt); else StaffWalk(a, dt); break;
+                case Role.Staff: if (a.Escort) EscortWalk(a, dt); else if (a.Desk != 0) OfficeWalk(a, dt); else StaffWalk(a, dt); break;
             }
         }
         PlanVisits(dt);
@@ -233,7 +274,8 @@ public partial class Simulation
     {
         var changed = false;
         foreach (var b in S.Buildings.Where(b => b.Stage != Stage.Done && !S.IsPlanned(b))) { b.Stage = Stage.Done; b.Material = 0; b.Work = 0; changed = true; }
-        foreach (var r in S.Rooms.Where(r => r.Stage != Stage.Done && !S.IsPlanned(r)).ToList()) { r.Stage = Stage.Done; r.Material = 0; r.Work = 0; changed = true; S.RoomFinished(r); }
+        foreach (var r in S.Rooms.Where(r => r.Walled && r.Stage != Stage.Done && !S.IsPlanned(r)).ToList()) { r.Stage = Stage.Done; r.Material = 0; r.Work = 0; changed = true; S.RoomFinished(r); }
+        foreach (var w in S.Walls.Where(w => w.Stage != Stage.Done && !S.IsPlanned(w.Id))) { w.Stage = Stage.Done; w.Material = 0; w.Work = 0; changed = true; }
         foreach (var o in S.Objects.Where(o => o.Status != ObjStatus.Live && !S.IsPlanned(o))) { o.Status = ObjStatus.Live; changed = true; }
         foreach (var a in Agents.Where(a => a.Role is not (Role.Visitor or Role.Staff) && (a.Role != Role.Builder || a.Phase != 0))) Reset(a);
         Agents.RemoveAll(a => a.Role == Role.Truck);
@@ -283,6 +325,7 @@ public partial class Simulation
         a.Way.Clear(); a.WayI = 0;
         if (path == null) return false;
         foreach (var p in path) a.Way.Add((p.X + 0.5, p.Z + 0.5, p.F));
+        if (mode == NavMode.Walk) PullString(a);
         a.Goal = path.Count > 0 ? (path[^1].X, path[^1].Z) : (cx, cz);
         return true;
     }
@@ -290,7 +333,7 @@ public partial class Simulation
     /// <summary>Move along the way. Returns true when the agent has arrived.</summary>
     bool Move(Agent a, double dt, double speed)
     {
-        var budget = dt * speed;
+        var budget = dt * speed * Pace(a);
         while (budget > 1e-9 && a.WayI < a.Way.Count)
         {
             var (tx, tz, tf) = a.Way[a.WayI];
@@ -303,7 +346,7 @@ public partial class Simulation
             }
             var dx = tx - a.X; var dz = tz - a.Z;
             var dist = Math.Sqrt(dx * dx + dz * dz);
-            if (dist > 1e-6) a.Heading = Math.Atan2(dx, dz) + (a.ReverseFrom >= 0 && a.WayI >= a.ReverseFrom ? Math.PI : 0);
+            if (dist > 1e-6) a.Heading = Math.Atan2(dx, dz) + (a.ReverseFrom >= 0 && a.WayI >= a.ReverseFrom || a.WayI < a.ReverseTo ? Math.PI : 0);
             if (dist <= budget) { a.X = tx; a.Z = tz; budget -= dist; a.WayI++; }
             else { a.X += dx / dist * budget; a.Z += dz / dist * budget; budget = 0; }
         }
@@ -397,8 +440,10 @@ public partial class Simulation
         var start = park.Count > 0 ? park[_rng.Next(park.Count)] : SpawnCell();
         var a = new Agent { Id = _nextAgent++, Role = Role.Visitor, X = start.x + 0.5, Z = start.z + 0.5, Target = rack.Id, Goal = start, Phase = 1 };
         var home = start;
-        if (!Go(a, rack.Floor, (x, z) => Math.Abs(x - rack.X) + Math.Abs(z - rack.Z) == 1, NavMode.Walk)) return null;
         a.CarryObj = home.x * 1000 + home.z; // where the visitor parked, to walk back to
+        // with a lobby they check in first (Sim/LobbyVisits.cs)
+        if (SendToCheckIn(a, rack)) { Agents.Add(a); return a; }
+        if (!Go(a, rack.Floor, (x, z) => Math.Abs(x - rack.X) + Math.Abs(z - rack.Z) == 1, NavMode.Walk)) return null;
         Agents.Add(a);
         if (S.PolicyEscort && S.Working(StaffRole.Guard).Any()) StartEscort(a, rack);
         return a;
@@ -421,6 +466,9 @@ public partial class Simulation
                 return;
             case 3: // walking out
                 if (Move(a, dt, WalkSpeed * 0.8)) a.Gone = true;
+                return;
+            case 4 or 5: // checking in at the lobby
+                CheckingIn(a, dt);
                 return;
             default: // leave
                 if (a.Out) a.Loaded = true; // movers carry the customer's servers back to the truck
@@ -520,7 +568,7 @@ public partial class Simulation
     void Unreachable(Agent a, Site s)
     {
         var name = s.NameKey;
-        Say(s.R != null && s.R.Floor != 0 ? "msg_site_needs_lift" : "msg_site_unreachable", name);
+        Say(s.Floor != 0 ? "msg_site_needs_lift" : "msg_site_unreachable", name, 12, NotePlace.Of(s));
         Cool(s.Id, 2);
         Reset(a);
     }
@@ -535,8 +583,14 @@ public partial class Simulation
             if (b.Stage == Stage.Done)
             {
                 EvictFrom(b.X, b.Z, b.W, b.D, 0, true);
-                Say("msg_building_done", Catalog.Buildings[b.Kind].NameKey, 0);
+                Say("msg_building_done", Catalog.Buildings[b.Kind].NameKey, 0, NotePlace.Of(b));
             }
+        }
+        else if (s.W != null)
+        {
+            var w = s.W;
+            w.Material = 0; w.Work = 0; w.Stage = Stage.Done;
+            Say("msg_wall_done", null, 2, NotePlace.Of(w));
         }
         else
         {
@@ -544,7 +598,7 @@ public partial class Simulation
             r.Material = 0; r.Work = 0; r.Stage = Stage.Done;
             EvictFrom(r.X, r.Z, r.W, r.D, r.Floor, false);
             S.RoomFinished(r);
-            Say("msg_room_done", Catalog.Rooms[r.Type].NameKey, 0);
+            Say("msg_room_done", Catalog.Rooms[r.Type].NameKey, 0, NotePlace.Of(r));
         }
         S.Touch();
         foreach (var x in Agents.Where(x => x.Role == Role.Builder && x.Target == s.Id && x.Phase >= 3)) Reset(x);
@@ -620,39 +674,69 @@ public partial class Simulation
         var first = path.Count > 0 ? path[0] : default;
         var entry = path.Count > 0 ? entries.OrderBy(e => Math.Abs(e.x - first.X) + Math.Abs(e.z - first.Z)).First() : entries.First(e => goal(e.x, e.z));
         var lane = S.PlotSize + 3.2;
-        var t = new Agent { Id = _nextAgent++, Role = Role.Truck, Load = load, Carry = material, Items = items ?? new(), X = -20, Z = lane, Phase = 1 };
+        var t = new Agent { Id = _nextAgent++, Role = Role.Truck, Load = load, Carry = material, Items = items ?? new(), X = -20, Z = lane, Phase = 1, Heading = Math.PI / 2 };
+        // at a loading bay: drive past it and back up in a curve, as a lorry driver does, where there is room for that
+        var docking = load is TruckLoad.Equipment or TruckLoad.Customer && path.Count > 0 ? DockApproach((path[^1].X, path[^1].Z), entries) : null;
+        var apron = path.Count > 0 ? path[^1] : default;
+        if (docking is { } dk)
+        {
+            path = dk.path;
+            first = path[0];
+            entry = entries.OrderBy(e => Math.Abs(e.x - first.X) + Math.Abs(e.z - first.Z)).First();
+        }
         // drive in the middle of the road, not along the kerb or the fence; turn in from the road onto that line too
-        var lanePath = Nav.CenterLane(path);
+        var lanePath = docking?.lane ?? Nav.CenterLane(path);
         t.Route = new List<Pt> { new(entry.x, entry.z, 0) };
         t.Route.AddRange(path);
+        // the bay this truck is heading for stays the last cell of its route (see FreeBays)
+        if (docking != null) t.Route.Add(apron);
         var ex0 = lanePath.Count > 0 && Math.Abs(lanePath[0].x - (entry.x + 0.5)) <= 4 ? lanePath[0].x : entry.x + 0.5;
-        t.Way.Add((ex0, lane, 0));
-        t.Way.Add((ex0, S.PlotSize + 0.5, 0));
-        t.Way.Add((ex0, entry.z + 0.5, 0));
-        foreach (var (px, pz) in lanePath) t.Way.Add((px, pz, 0));
-        // at a dock the truck stops short of the door instead of driving into the building
-        if (load is TruckLoad.Equipment or TruckLoad.Customer && t.Way.Count > 0)
+        var pts = new List<(double x, double z)> { (t.X, t.Z), (ex0, lane), (ex0, S.PlotSize + 0.5), (ex0, entry.z + 0.5) };
+        pts.AddRange(lanePath);
+        if (docking is { } d2)
         {
-            var (lx, lz, _) = t.Way[^1];
+            t.Way.AddRange(Smooth(pts, true).Skip(1));
+            t.ReverseFrom = t.Way.Count;
+            foreach (var (bx, bz) in d2.back.Skip(1)) t.Way.Add((bx, bz, 0));
+            Agents.Add(t);
+            return true;
+        }
+        // at a dock without room to swing round, the truck stops short of the door, turns and backs up to it
+        if (load is TruckLoad.Equipment or TruckLoad.Customer && pts.Count > 0)
+        {
+            var (lx, lz) = pts[^1];
             if (ParkSpot(((int)Math.Floor(lx), (int)Math.Floor(lz))) is { } spot)
             {
-                // drop the last cells that lie between the parking spot and the door
+                // drop the last points that lie between the parking spot and the door
                 double ox = Math.Sin(spot.heading), oz = Math.Cos(spot.heading);
                 double ex = spot.x - ox * (TruckRear + 0.1), ez = spot.z - oz * (TruckRear + 0.1);
-                t.Way.RemoveAt(t.Way.Count - 1);
-                while (t.Way.Count > 3)
+                pts.RemoveAt(pts.Count - 1);
+                while (pts.Count > 4)
                 {
-                    var (wx, wz, _) = t.Way[^1];
+                    var (wx, wz) = pts[^1];
                     var along = (wx - ex) * ox + (wz - ez) * oz;
                     var side = Math.Abs((wx - ex) * oz - (wz - ez) * ox);
-                    if (along < TruckRear + 0.1 && side < 1.5) t.Way.RemoveAt(t.Way.Count - 1); else break;
+                    if (along < TruckRear + 0.1 && side < 1.5) pts.RemoveAt(pts.Count - 1); else break;
                 }
-                // turn round a few metres out and back up to the door
-                t.Way.Add((spot.x + ox * 3, spot.z + oz * 3, 0));
+                pts.Add((spot.x + ox * 3, spot.z + oz * 3));
+                t.Way.AddRange(Smooth(pts, true).Skip(1));
                 t.ReverseFrom = t.Way.Count;
                 t.Way.Add((spot.x, spot.z, 0));
+                Agents.Add(t);
+                return true;
             }
         }
+        // the material yard: drive on a little into it, so the truck does not block the way in
+        if (load == TruckLoad.Material && pts.Count >= 2)
+        {
+            var (px, pz) = pts[^1]; var (qx, qz) = pts[^2];
+            var l = Math.Sqrt((px - qx) * (px - qx) + (pz - qz) * (pz - qz));
+            if (l > 1e-6)
+                for (var ahead = 4.0; ahead >= 1; ahead -= 1)
+                    if (Nav.SegmentClear(px, pz, px + (px - qx) / l * ahead, pz + (pz - qz) / l * ahead, TruckMargin))
+                    { pts[^1] = (px + (px - qx) / l * ahead, pz + (pz - qz) / l * ahead); break; }
+        }
+        t.Way.AddRange(Smooth(pts, true).Skip(1));
         Agents.Add(t);
         return true;
     }
@@ -685,41 +769,15 @@ public partial class Simulation
                 }
                 a.Carry = a.Load == TruckLoad.Customer && a.Out ? 1 : 0; a.Items.Clear();
                 // drive back the same way and off along the road
-                var back = a.Route is { Count: > 0 } ? WayBack(a) : a.Way.Take(a.Way.Count - 1).Reverse().ToList();
+                var back = WayOut(a, true);
                 a.Way.Clear(); a.WayI = 0; a.ReverseFrom = -1;
                 a.Way.AddRange(back);
-                a.Way.Add((S.PlotSize + 40, S.PlotSize + 3.2, 0));
                 a.Phase = 3;
                 return;
             case 3:
                 if (Drive(a, dt)) a.Gone = true;
                 return;
         }
-    }
-
-    /// <summary>
-    /// The way off the plot for a truck: its route in reverse, in the lane on its right-hand side, then out onto the
-    /// street. A truck backed up to a dock first pulls away forwards, so points behind its cab are skipped.
-    /// </summary>
-    List<(double x, double z, int f)> WayBack(Agent a)
-    {
-        var rev = Enumerable.Reverse(a.Route).ToList();
-        var lane = Nav.CenterLane(rev);
-        if (a.ReverseFrom >= 0)
-        {
-            double fx = Math.Sin(a.Heading), fz = Math.Cos(a.Heading);
-            while (lane.Count > 1)
-            {
-                var (px, pz) = lane[0];
-                var along = (px - a.X) * fx + (pz - a.Z) * fz;
-                if (along < 1.0 && Math.Abs(px - a.X) + Math.Abs(pz - a.Z) < TruckRear + 2) lane.RemoveAt(0); else break;
-            }
-        }
-        var res = lane.Select(p => (p.x, p.z, 0)).ToList();
-        var exit = lane.Count > 0 ? lane[^1].x : a.Route[0].X + 0.5;
-        res.Add((exit, S.PlotSize + 0.5, 0));
-        res.Add((exit, S.PlotSize + 3.2, 0));
-        return res;
     }
 
     /// <summary>Two people of a moving customer walk from the loading dock to their racks with boxes, and back.</summary>
@@ -752,7 +810,7 @@ public partial class Simulation
 
     void UpdateGates(double dt)
     {
-        var trucks = Agents.Where(a => a.Role == Role.Truck).ToList();
+        var trucks = Agents.Where(a => a.Role == Role.Truck || a.Car).ToList();
         foreach (var o in S.Objects.Where(o => Catalog.IsVehicleStop(o.Kind)))
         {
             var (w, d) = GameState.Footprint(o);
@@ -771,10 +829,38 @@ public partial class Simulation
         return o != null && Catalog.IsVehicleStop(o.Kind) && (!GateOpen.TryGetValue(o.Id, out var v) || v < 0.98);
     }
 
-    /// <summary>Drives a truck along its way, stopping with its nose before a gate or barrier until it is open.</summary>
-    bool Drive(Agent a, double dt)
+    /// <summary>How far ahead a car looks along its route for other vehicles, and how close it may pass one.</summary>
+    const double CarLook = 7, CarClear = 2.2;
+
+    /// <summary>How far a car drives along its route before it comes within <see cref="CarClear"/> of the point, or MaxValue.</summary>
+    double RouteHits(Agent a, double x, double z)
     {
-        var speed = TruckSpeed * S.TravelFactor;
+        if (a.WayI < a.ReverseTo) return double.MaxValue;
+        double px = a.X, pz = a.Z, travelled = 0;
+        if ((px - x) * (px - x) + (pz - z) * (pz - z) < CarClear * CarClear)
+        {
+            // already alongside: only in the way when it lies ahead
+            var hx = Math.Sin(a.Heading); var hz = Math.Cos(a.Heading);
+            return (x - px) * hx + (z - pz) * hz > 0.5 ? 0 : double.MaxValue;
+        }
+        for (var i = a.WayI; i < a.Way.Count && travelled < CarLook; i++)
+        {
+            var (tx, tz, _) = a.Way[i];
+            var seg = Math.Sqrt((tx - px) * (tx - px) + (tz - pz) * (tz - pz));
+            for (var d = 0.5; d <= seg + 1e-9 && travelled + d <= CarLook; d += 0.5)
+            {
+                double qx = px + (tx - px) * d / seg, qz = pz + (tz - pz) * d / seg;
+                if ((qx - x) * (qx - x) + (qz - z) * (qz - z) < CarClear * CarClear) return travelled + d;
+            }
+            travelled += seg; px = tx; pz = tz;
+        }
+        return double.MaxValue;
+    }
+
+    /// <summary>Drives a truck along its way, stopping with its nose before a gate or barrier until it is open.</summary>
+    bool Drive(Agent a, double dt, double cellsPerHour = TruckSpeed)
+    {
+        var speed = cellsPerHour * S.TravelFactor;
         var budget = dt * speed;
         var look = budget + TruckNose;
         // walk the remaining way and find the first closed gate within reach of the nose
@@ -787,10 +873,44 @@ public partial class Simulation
                 if (Closed(px + (tx - px) * d / seg, pz + (tz - pz) * d / seg)) { stop = travelled + d; break; }
             travelled += seg; px = tx; pz = tz;
         }
-        if (stop == double.MaxValue) return Move(a, dt, speed);
-        var allowed = Math.Max(0, stop - TruckNose);
-        if (allowed <= 1e-6) return false;
-        return Move(a, dt, Math.Min(speed, allowed / dt));
+        var allowed = stop == double.MaxValue ? double.MaxValue : Math.Max(0, stop - TruckNose);
+        // cars keep their distance to the car or truck in front going the same way (queueing at a gate, say), and stop
+        // before their own route runs into another vehicle (a junction, the aisle of a car park). When two cars are in each
+        // other's way, the one with the lower number goes first, so they never wait for each other; and a car that has
+        // still waited too long squeezes past, so a jam always untangles.
+        var held = false;
+        if (a.Car && a.WayI >= a.ReverseTo && a.Squeeze <= 0)
+        {
+            double hx = Math.Sin(a.Heading), hz = Math.Cos(a.Heading);
+            foreach (var o in Agents)
+            {
+                if (o == a || !(o.Car || o.Role == Role.Truck)) continue;
+                double dx = o.X - a.X, dz = o.Z - a.Z;
+                if (Math.Abs(dx) + Math.Abs(dz) > CarLook + 4) continue;
+                var ahead = dx * hx + dz * hz;
+                var same = Math.Cos(o.Heading - a.Heading);
+                double gap;
+                if (same > 0.7 && ahead > 0.3 && ahead <= 7 && Math.Abs(dx * hz - dz * hx) <= 2.1)
+                    gap = Math.Max(0, ahead - (o.Role == Role.Truck ? 3.5 : 5.6));
+                else
+                {
+                    var hit = RouteHits(a, o.X, o.Z);
+                    if (hit == double.MaxValue) continue;
+                    // both in each other's way: the lower number (or a truck) has right of way
+                    if (o.Car && o.Squeeze <= 0 && RouteHits(o, a.X, a.Z) < double.MaxValue && a.Id < o.Id) continue;
+                    gap = Math.Max(0, hit - 1.2);
+                }
+                if (gap < allowed) { allowed = gap; held = true; }
+            }
+        }
+        if (a.Car)
+        {
+            a.Squeeze = Math.Max(0, a.Squeeze - dt);
+            if (held && allowed <= 0.05) a.Blocked += dt; else a.Blocked = Math.Max(0, a.Blocked - dt);
+            if (a.Blocked > 0.25) { a.Blocked = 0; a.Squeeze = 0.12; allowed = stop == double.MaxValue ? double.MaxValue : Math.Max(0, stop - TruckNose); }
+        }
+        if (allowed <= 1e-6) { a.Speed = 0; return false; }
+        return Move(a, dt, Throttle(a, speed, allowed == double.MaxValue ? double.MaxValue : allowed / dt, dt));
     }
 
     /// <summary>A truck at a loading dock turns round and backs up to the roll-up door, so it never pokes into the building.</summary>
@@ -846,7 +966,7 @@ public partial class Simulation
                 var cells = GameState.Cells(o1).ToHashSet();
                 if (!Go(a, o1.Floor, (x, z) => cells.Contains((x, z)), NavMode.Carry))
                 {
-                    Say(o1.Floor != 0 ? "msg_hall_needs_lift" : "msg_hall_needs_wide_door", null, 12);
+                    Say(o1.Floor != 0 ? "msg_hall_needs_lift" : "msg_hall_needs_wide_door", null, 12, NotePlace.Of(o1));
                     Cool(o1.Id, 3); Reset(a); return;
                 }
                 a.CarryObj = o1.Id;
@@ -905,7 +1025,7 @@ public partial class Simulation
                     (cells.Contains((x + 1, z)) || cells.Contains((x - 1, z)) || cells.Contains((x, z + 1)) || cells.Contains((x, z - 1)));
                 a.Target = item.Id;
                 a.Cable = !a.Xc && item.Status == ObjStatus.Placed ? CableKind.Power : CableKind.Fiber;
-                if (!Go(a, item.Floor, Next, NavMode.Walk)) { Say("msg_rack_unreachable", null, 12); Cool(item.Id, 3); Reset(a); return; }
+                if (!Go(a, item.Floor, Next, NavMode.Walk)) { Say("msg_rack_unreachable", null, 12, NotePlace.Of(item)); Cool(item.Id, 3); Reset(a); return; }
                 a.Phase = 1;
                 return;
             case 1:

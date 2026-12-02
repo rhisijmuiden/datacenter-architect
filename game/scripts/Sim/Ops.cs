@@ -81,7 +81,7 @@ public partial class GameState
     {
         if (o.Noticed) return;
         o.Noticed = true;
-        Notes.Add(("msg_fault", o.Def.NameKey));
+        Note("msg_fault", o.Def.NameKey, NotePlace.Of(o));
         Log("ev_fault", "@" + o.Def.NameKey);
     }
 
@@ -91,7 +91,7 @@ public partial class GameState
         if (by != null) by.Busy = 0;
         o.Broken = false; o.RepairBy = 0; o.RepairLeft = 0; o.PartUsed = false;
         o.Wear = by?.Trait == Trait.Precise ? 5 : Math.Min(o.Wear, 20);
-        Notes.Add(("msg_repaired", o.Def.NameKey));
+        Note("msg_repaired", o.Def.NameKey, NotePlace.Of(o));
         Log("ev_repaired", "@" + o.Def.NameKey);
         InvalidateInfra();
         Touch(false);
@@ -148,7 +148,7 @@ public partial class GameState
         Pay("cost_maintenance", ReplaceCost(o));
         if (o.Broken) { var by = Staff.FirstOrDefault(e => e.Id == o.RepairBy); if (by != null) by.Busy = 0; }
         o.Broken = false; o.RepairBy = 0; o.RepairLeft = 0; o.Wear = 0; o.Installed = Day;
-        Notes.Add(("msg_replaced", o.Def.NameKey));
+        Note("msg_replaced", o.Def.NameKey, NotePlace.Of(o));
         InvalidateInfra();
         Touch(false);
         return null;
@@ -264,7 +264,7 @@ public partial class GameState
         {
             var rate = Staffing.WearRate(o.Kind);
             if (rate <= 0 || o.Status != ObjStatus.Live || o.Broken) continue;
-            var inHall = o.Kind is ObjKind.Rack or ObjKind.Crah or ObjKind.Pdu;
+            var inHall = o.Kind is ObjKind.Rack or ObjKind.Crah || Catalog.IsPdu(o.Kind);
             var wear = rate * (dusty && inHall ? 1.4 : 1) * (Heatwave && Staffing.PartFor(o.Kind) == Part.Cooling ? 1.5 : 1);
             var role = Staffing.RepairRole(o.Kind);
             var cov = role != null && coverage.TryGetValue(role.Value, out var c) ? c : 0;

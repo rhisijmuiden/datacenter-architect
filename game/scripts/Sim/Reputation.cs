@@ -105,7 +105,7 @@ public partial class GameState
             case ReviewTopic.Support:
             {
                 var q = 40 + (Support247 && CountOf(StaffRole.Support) >= 3 ? 20 : HasStaff(StaffRole.Support) ? 10 : 0) + (RemoteHandsService ? 8 : 0)
-                        + (Rooms.Any(r => r.Type == RoomType.Lounge && r.Stage == Stage.Done) ? 6 : 0) + (HasStaff(StaffRole.Receptionist) ? 4 : 0)
+                        + (Rooms.Any(r => r.Type == RoomType.Lounge && r.Stage == Stage.Done) ? 6 : 0) + LobbyPoints()
                         + (Staff.Count > 0 ? (AverageSatisfaction - 60) / 4 : 0) + (Has(Exec.CustomerSuccess) ? 6 : 0);
                 return Math.Clamp(q, 0, 100);
             }

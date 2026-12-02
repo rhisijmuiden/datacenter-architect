@@ -39,6 +39,22 @@ public class AppSettings
     public int Msaa = 2;
     /// <summary>0 = standard, 1 = high (bounce light, SSIL), 2 = ultra (global illumination, SDFGI).</summary>
     public int Lighting = 1;
+    /// <summary>Shadow sharpness and reach: 0 low, 1 medium, 2 high, 3 ultra.</summary>
+    public int ShadowQuality = 2;
+    /// <summary>Screen-space reflections on glossy floors and wet streets.</summary>
+    public bool Reflections = true;
+    /// <summary>Volumetric haze: light shafts and glow around lamps (heavy).</summary>
+    public bool VolumetricFog;
+    /// <summary>Level of detail: 0 low, 1 normal, 2 ultra (model detail at a distance, texture sharpness, AO/bounce quality, server detail range).</summary>
+    public int Detail = 1;
+    /// <summary>Extra edge smoothing on top of MSAA: 0 off, 1 FXAA (cheap), 2 TAA, 3 FSR 2 (temporal, sharpest; replaces MSAA).</summary>
+    public int Smoothing;
+    /// <summary>Render the 3D world smaller and sharpen it back up with FSR 2: 0 native, 1 quality (77%), 2 balanced (67%), 3 performance (50%).</summary>
+    public int Upscale;
+    /// <summary>Sharpening after FSR, 0..100.</summary>
+    public int Sharpness = 50;
+    /// <summary>First person: the eye adapts when you walk from bright daylight into a hall and back.</summary>
+    public bool EyeAdaptation = true;
     /// <summary>Grass tufts and flowers on open land.</summary>
     public bool Grass = true;
     public bool BlinkingLights = true;
@@ -96,6 +112,14 @@ public class AppSettings
         s.Msaa = Get("graphics", "msaa", s.Msaa) switch { 0 => 0, 2 => 2, 4 => 4, 8 => 8, _ => 2 };
         s.Lighting = Mathf.Clamp(Get("graphics", "lighting", s.Lighting), 0, 2);
         s.Grass = Get("graphics", "grass", s.Grass);
+        s.ShadowQuality = Mathf.Clamp(Get("graphics", "shadow_quality", s.ShadowQuality), 0, 3);
+        s.Reflections = Get("graphics", "reflections", s.Reflections);
+        s.VolumetricFog = Get("graphics", "volumetric_fog", s.VolumetricFog);
+        s.Detail = Mathf.Clamp(Get("graphics", "detail", s.Detail), 0, 2);
+        s.Smoothing = Mathf.Clamp(Get("graphics", "smoothing", s.Smoothing), 0, 3);
+        s.Upscale = Mathf.Clamp(Get("graphics", "upscale", s.Upscale), 0, 3);
+        s.Sharpness = Mathf.Clamp(Get("graphics", "sharpness", s.Sharpness), 0, 100);
+        s.EyeAdaptation = Get("graphics", "eye_adaptation", s.EyeAdaptation);
         s.BlinkingLights = Get("graphics", "blinking_lights", s.BlinkingLights);
         s.MovingParts = Get("graphics", "moving_parts", s.MovingParts);
         s.DayNight = Get("graphics", "day_night", s.DayNight);
@@ -139,6 +163,14 @@ public class AppSettings
         cfg.SetValue("graphics", "fog", Fog);
         cfg.SetValue("graphics", "msaa", Msaa);
         cfg.SetValue("graphics", "lighting", Lighting);
+        cfg.SetValue("graphics", "shadow_quality", ShadowQuality);
+        cfg.SetValue("graphics", "reflections", Reflections);
+        cfg.SetValue("graphics", "volumetric_fog", VolumetricFog);
+        cfg.SetValue("graphics", "detail", Detail);
+        cfg.SetValue("graphics", "smoothing", Smoothing);
+        cfg.SetValue("graphics", "upscale", Upscale);
+        cfg.SetValue("graphics", "sharpness", Sharpness);
+        cfg.SetValue("graphics", "eye_adaptation", EyeAdaptation);
         cfg.SetValue("graphics", "grass", Grass);
         cfg.SetValue("graphics", "blinking_lights", BlinkingLights);
         cfg.SetValue("graphics", "moving_parts", MovingParts);
@@ -167,6 +199,8 @@ public class AppSettings
         var d = new AppSettings();
         WindowMode = d.WindowMode; Resolution = d.Resolution; Monitor = d.Monitor; VSync = d.VSync; MaxFps = d.MaxFps; UiScale = d.UiScale;
         Shadows = d.Shadows; AmbientOcclusion = d.AmbientOcclusion; Fog = d.Fog; Msaa = d.Msaa;
+        Lighting = d.Lighting; Grass = d.Grass; ShadowQuality = d.ShadowQuality; Reflections = d.Reflections; VolumetricFog = d.VolumetricFog; Detail = d.Detail;
+        Smoothing = d.Smoothing; Upscale = d.Upscale; Sharpness = d.Sharpness; EyeAdaptation = d.EyeAdaptation;
         BlinkingLights = d.BlinkingLights; MovingParts = d.MovingParts; SmoothCamera = d.SmoothCamera;
         DayNight = d.DayNight; Weather = d.Weather; Seasons = d.Seasons; MouseSensitivity = d.MouseSensitivity; InvertMouse = d.InvertMouse;
         MasterVolume = d.MasterVolume; AmbienceVolume = d.AmbienceVolume; InterfaceVolume = d.InterfaceVolume;

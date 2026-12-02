@@ -18,9 +18,10 @@ public static class Weathering
     static readonly Dictionary<string, float> Strength = new()
     {
         ["paint_white"] = 0.24f, ["paint_light"] = 0.24f, ["paint_grey"] = 0.2f, ["paint_dark"] = 0.14f,
-        ["paint_green"] = 0.2f, ["steel"] = 0.2f, ["galvanised"] = 0.27f, ["dark_steel"] = 0.14f,
+        ["paint_green"] = 0.2f, ["steel"] = 0.2f, ["galvanised"] = 0.27f, ["dark_steel"] = 0.14f, ["cast_iron"] = 0.3f, ["door_green"] = 0.2f,
         ["rubber"] = 0.1f, ["coil"] = 0.2f, ["concrete"] = 0.2f, ["wood"] = 0.24f, ["hazard"] = 0.2f,
         ["accent_power"] = 0.14f, ["accent_cooling"] = 0.14f, ["red_paint"] = 0.17f, ["body"] = 0.14f,
+        ["frp"] = 0.26f, ["insulation"] = 0.16f, ["wood_teak"] = 0.24f, ["wood_dark"] = 0.2f, ["corten"] = 0.35f, ["reflective"] = 0.12f, ["canvas"] = 0.18f, ["sign_dark"] = 0.12f, ["alu"] = 0.1f, ["pipe_blue"] = 0.14f, ["pipe_red"] = 0.14f,
     };
 
     public static bool Enabled = true;
@@ -34,6 +35,7 @@ public static class Weathering
         {
             WorldView.Textured(w, "concrete_wall_008", 2.2f, 12, 0.6f);
             w.Uv1WorldTriplanar = false; w.UV2WorldTriplanar = false;
+            WeatherCoat.Outdoor(w);
             return Done[m] = w;
         }
         // grime: low-frequency blotches times a fine speckle, multiplied into the paint colour
@@ -48,6 +50,8 @@ public static class Weathering
         w.RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Red;
         w.Uv1Triplanar = true; w.Uv1WorldTriplanar = false; w.Uv1Scale = Vector3.One / 0.9f;
         w.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
+        // wet sheen, snow and frost outdoors (World/WeatherCoat.cs)
+        WeatherCoat.Outdoor(w);
         return Done[m] = w;
     }
 

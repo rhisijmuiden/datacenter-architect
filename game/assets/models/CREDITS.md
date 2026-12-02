@@ -4,14 +4,13 @@ All third-party models in this folder are public domain (CC0 1.0). Credit is not
 
 | Folder | Models | Author | Licence | Source |
 |---|---|---|---|---|
-| `made/` | Trees (oak, lime, maple, birch, poplar, beech, horse chestnut, alder, ornamental cherry, weeping and pollard willow, spruce, fir, Scots pine, larch), shrubs, grass tufts, flowers, all datacenter equipment (generator, transformer, switchgear, UPS, batteries, PDU, tanks, chiller, dry cooler, cooling tower, CRAH, core router, spine, ODF, battery container), street furniture, fences, the articulated lorry with its trailers and loads, excavator, mobile crane, pallets, gatehouse, barrier, gates, intercom, solar panels, wind turbine, rooftop units, outdoor seating (park bench, picnic table, terrace set), facade windows, warehouse fittings (pallet racks, workbench, pallet jack, shredder), city bikes and an e-bike, a bike shed with e-bike charging and an EV charging post | Made for this game with `tools/models/blender/` | CC0 1.0 (same as the game's own art) | this repository |
+| `made/` | Trees (oak, lime, maple, birch, poplar, beech, horse chestnut, alder, ornamental cherry, weeping and pollard willow, spruce, fir, Scots pine, larch), shrubs, grass tufts, flowers, all datacenter equipment (generator, transformer, switchgear, UPS, batteries, PDU, tanks, chiller, dry cooler, cooling tower, CRAH, core router, spine, ODF, battery container), street furniture, fences, the articulated lorry with its trailers and loads, staff cars (hatchback, saloon, estate, SUV, electric fastback and crossover) and a panel van with their wheels, excavator, mobile crane, pallets, gatehouse, barrier, gates, intercom, solar panels, wind turbine, rooftop units, outdoor seating (street bench, park bench, picnic table, terrace set), street furniture (waste bin, Corten planter, flagpole, smoking shelter, wayfinding totem), facade windows, warehouse fittings (pallet racks, workbench, pallet jack, shredder), city bikes and an e-bike, a bike shed with e-bike charging and an EV charging post, overhead hall cabling (fibre trays with waterfalls, FiberRunner, power cable ladders, busbar trunking A/B with tap-off boxes, trapeze hangers), control-room furniture (NOC video wall, security video wall with desk and PTZ console, SOC analyst desk), HD leaf-card versions of the trees and shrubs (`*_hd.glb`, leaf atlas `assets/textures/foliage/leaf_atlas.png` drawn by `tools/textures/foliage_atlas.py`), the grid station (kiosk, brick station, switch house, line gantry), fiber handhole covers and duct marker posts, detailed cooling (CRAH, air-cooled chiller, dry cooler, cooling tower, chilled-water pipe sleepers/bands/valves/wall sleeves, cold-corridor roof panels and sliding doors), lobby fittings (reception counter, logo wall, speed gates with glass flaps, check-in kiosk, guard podium), the customer rack cabinet (frame, split side panels, 19-inch rails, finger cable managers, A/B 0U PDUs, door handles) with the cords behind servers and the patch cords of top-of-rack switches, detailed power rooms (cast-resin transformer in its enclosure, main switchboard with ACB/MCCBs/mimic, modular UPS, open VRLA battery rack and lithium-ion battery cabinet with low-poly far versions, power cable ladders and busduct, rubber mats, signs, CO2 extinguisher, eyewash station, EPO button, single-line diagram), building-site gear (tube-and-fitting scaffold with debris netting, temporary mesh fence with banners, welfare cabins with a stair, portable toilet, site store, skip, rebar, pipes, formwork, cable drum, lighting tower, flat-top tower crane) and loading-dock gear (dock leveller, foam door seals, rubber bumpers, loading light, bay signal, bollard, wheel chock, forklift, crated racks and boxes) | Made for this game with `tools/models/blender/` | CC0 1.0 (same as the game's own art) | this repository |
 | `furniture/` | Furniture Kit: desks, chairs, tables, sofa, bookcase, kitchen units, screens | [Kenney](https://kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | opengameart.org/content/furniture-kit |
-| `vehicles/` | Car Kit 3.1: sedans, SUVs, hatchback, van | [Kenney](https://kenney.nl) | CC0 1.0 | opengameart.org/content/car-kit |
 | `city/` | City Kit (Commercial) 2.1: office blocks and towers | [Kenney](https://kenney.nl) | CC0 1.0 | opengameart.org/content/city-kit-commercial |
 | `suburb/` | City Kit (Suburban) 2.0: houses | [Kenney](https://kenney.nl) | CC0 1.0 | opengameart.org/content/city-kit-suburban |
 | `industry/` | City Kit (Industrial) 2.0: sheds | [Kenney](https://kenney.nl) | CC0 1.0 | opengameart.org/content/city-kit-industrial |
-| `../textures/ground/` | Photo textures: leafy grass, asphalt 02, square concrete pavers, herringbone pavement, red brick pavers, raked dirt, gravel floor, concrete floor 02, red brick, corrugated iron 02, concrete wall 008 | [Poly Haven](https://polyhaven.com) | CC0 1.0 | polyhaven.com (1k JPG) |
-| `people/` | Ultimate Modular Men and Ultimate Modular Women: Worker, Suit, Casual, Casual 2, Casual Hoodie, Farmer, Formal (rigged, with Idle, Walk, Run, Interact and Wave animations) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | quaternius.com; copied from the CC0 mirror in github.com/LuanDucate/Ducz.CharacterCreator |
+| `../textures/ground/` | Photo textures: leafy grass, asphalt 02, square concrete pavers, herringbone pavement, red brick pavers, raked dirt, gravel floor, concrete floor 02, red brick, corrugated iron 02, concrete wall 008 | [Poly Haven](https://polyhaven.com) | CC0 1.0 | polyhaven.com (2k JPG, prepared with `tools/textures/prep_ground.py` at 2048 px) |
+| `people/` | Ultimate Modular Men and Ultimate Modular Women: Worker, Suit, Casual, Casual 2, Casual Hoodie, Farmer, Formal, Swat and Soldier (security uniforms, no weapons; rigged, with Idle, Walk, Run, Interact and Wave animations), plus the heads only of Adventurer and Beach (men) and Adventurer and SciFi (women) as extra faces and hair styles (`*_Head.glb`) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | quaternius.com; copied from the CC0 mirror in github.com/LuanDucate/Ducz.CharacterCreator |
 
 ## How the files were prepared
 
@@ -24,7 +23,14 @@ node tools/models/prep.mjs Male/Worker.glb /tmp/p.glb
 python3 tools/models/smooth.py /tmp/p.glb game/assets/models/people/Male_Worker.glb
 ```
 
-Colours of clothes, skin and hair are set in the game (`World/People.cs`), not in the files.
+Extra heads keep only the head mesh and the skeleton (`tools/models/prep_head.mjs`):
+
+```
+node tools/models/prep_head.mjs Male/Beach.glb /tmp/h.glb
+python3 tools/models/smooth.py /tmp/h.glb game/assets/models/people/Male_Beach_Head.glb
+```
+
+Colours of clothes, skin and hair are set in the game (`World/People.cs`), not in the files; fabric, hi-vis bands, belts, prints, skin and beards are shaders in `World/PeopleLook.cs`, and caps, lanyards, radios, glasses, headsets and tool pouches are small meshes added there too.
 
 The game's own models are built by Python scripts that run in Blender 4.2+ (or with the `bpy` module from PyPI):
 
@@ -32,9 +38,20 @@ The game's own models are built by Python scripts that run in Blender 4.2+ (or w
 python3 tools/models/blender/plants.py game/assets/models/made   # trees, shrubs, grass, flowers
 python3 tools/models/blender/infra.py game/assets/models/made    # equipment, street furniture, fences
 python3 tools/models/blender/vehicles.py game/assets/models/made # lorry, trailers, loads, excavator, crane, pallet
+python3 tools/models/blender/cars.py game/assets/models/made     # staff cars, EVs, panel van, car/van/lorry wheels
 python3 tools/models/blender/site.py game/assets/models/made     # gatehouse, barrier, gates, solar, wind, rooftop unit
 python3 tools/models/blender/buildings.py game/assets/models/made # facade windows, warehouse fittings
-python3 tools/models/blender/commute.py game/assets/models/made  # bikes, e-bike, bike shed, EV charger
+python3 tools/models/blender/racks.py game/assets/models/made     # customer rack cabinet, door handle, server and switch cords
+python3 tools/models/blender/commute.py game/assets/models/made  # bikes, e-bike, EV charger
+python3 tools/models/blender/outdoor.py game/assets/models/made  # benches, picnic/terrace sets, bike rack + shed, bollard, gatehouse, intercom, barrier, waste bin, planter, flagpole, smoking shelter, wayfinding sign
+python3 tools/models/blender/environment.py game/assets/models/made # grid station, line gantry, fiber handhole, duct marker
+python3 tools/textures/foliage_atlas.py                         # leaf atlas for the HD trees (run before plants.py)
+python3 tools/models/blender/cabling.py game/assets/models/made  # hall cabling: trays, ladders, busbars, hangers (near + far)
+python3 tools/models/blender/control.py game/assets/models/made  # NOC wall, security wall, SOC desk (screens drawn by World/Screens.cs)
+python3 tools/models/blender/office.py game/assets/models/made   # printer, mobile whiteboard, armchair, locker bank
+python3 tools/models/blender/cooling.py game/assets/models/made  # CRAH, chiller, dry cooler, cooling tower, chilled-water pipe pieces, cold-corridor roof/doors
+python3 tools/models/blender/power.py game/assets/models/made    # transformer, switchgear, UPS, batteries (+ _far), power ladders, busduct, mats, wall furniture
+python3 tools/models/blender/construction.py game/assets/models/made # building site (scaffold, fence, cabins, stores, tower crane) and loading dock (leveller, seals, forklift, crates)
 python3 tools/models/blender/preview.py out.png a.glb b.glb      # contact sheet (Cycles, CPU)
 ```
 

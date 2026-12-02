@@ -22,7 +22,7 @@ public partial class ReputationPanel : Modal
     readonly Action<string> _fail;
     readonly List<Button> _tabBtns = new();
     readonly VBoxContainer _content;
-    readonly ScrollContainer _scroll;
+    readonly StableScroll _scroll;
     readonly List<(Label l, Func<GameState, string> f)> _dyn = new();
     int _tab;
     string _sig;
@@ -59,7 +59,7 @@ public partial class ReputationPanel : Modal
         var tabLine = new VSeparator();
         split.AddChild(tabLine);
         OwnTabs(tabs, tabLine);
-        _scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 620), SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        _scroll = new StableScroll { CustomMinimumSize = new Vector2(0, 620), SizeFlagsHorizontal = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _content.AddThemeConstantOverride("separation", 8);
         var pad = Ui.Pad(_content, 0, 0, 14, 0); pad.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -99,7 +99,6 @@ public partial class ReputationPanel : Modal
         var sig = Signature(s);
         if (!force && sig == _sig) return;
         _sig = sig;
-        var scroll = _scroll.ScrollVertical;
         for (var i = 0; i < _tabBtns.Count; i++) Mark(_tabBtns[i], i == _tab);
         foreach (var c in _content.GetChildren()) c.QueueFree();
         switch (_tab)
@@ -111,7 +110,6 @@ public partial class ReputationPanel : Modal
             default: ProposalsTab(s); break;
         }
         NoWrapInRows(_content);
-        _scroll.SetDeferred("scroll_vertical", scroll);
     }
 
     static void NoWrapInRows(Node n)
@@ -281,6 +279,19 @@ public partial class ReputationPanel : Modal
             r.AddChild(v);
             _content.AddChild(r);
             _content.AddChild(Wrapped(Loc.T(l.Key + "_tip"), 12));
+            if (l.Key == "sec_access")
+            {
+                // every hall and MMR door gets a badge reader on the spot, no demolishing
+                var open = s.UnsecuredHallDoors();
+                if (open.Count > 0)
+                {
+                    var b = Act(Loc.T("sec_secure_doors", open.Count, Ui.Money(s.UnsecuredHallDoorsCost())), g => { g.SecureHallDoors(); return null; }, s.CanAfford(s.UnsecuredHallDoorsCost()));
+                    b.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+                    _content.AddChild(b);
+                }
+                else if (s.Rooms.Any(r => r.Type is RoomType.DataHall or RoomType.MeetMe && r.Stage == Stage.Done))
+                    _content.AddChild(Plain(Loc.T("sec_doors_ok"), 12, Brand.Ok));
+            }
         }
         _content.AddChild(new HSeparator());
         _content.AddChild(Ui.Heading("sec_policies_title", 15, Brand.Ink));
@@ -318,6 +329,7 @@ public partial class ReputationPanel : Modal
             var n = Plain(Loc.T(def.Key), 17); n.AddThemeFontOverride("font", Ui.BodySemi); n.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             head.AddChild(n);
             string status = c == null ? Loc.T("cert_none")
+                : c.Suspended ? Loc.T("cert_suspended")
                 : c.AuditEnds > 0 ? Loc.T("cert_auditing", N(Math.Max(0, c.AuditEnds - s.Day), "0"))
                 : Loc.T("cert_valid_until", When(c.ExpiresDay));
             head.AddChild(Plain(status, 13, c?.Valid == true ? Brand.Ok : c?.AuditEnds > 0 ? Brand.Amber : Brand.InkDim));

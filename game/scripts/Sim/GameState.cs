@@ -49,6 +49,8 @@ public class Room
     public Stage Stage { get; set; } = Stage.Walls;
     /// <summary>Office rooms: interior style (automatic unless the player picks one).</summary>
     public InteriorStyle Style { get; set; }
+    /// <summary>The area a zone was last laid out for by the interior designer (0 = not laid out); a change lays it out again.</summary>
+    public int AutoArea { get; set; }
     public int Priority { get; set; } = 2;
     public int Material { get; set; }
     public double Work { get; set; }
@@ -59,6 +61,8 @@ public class Room
     /// <summary>Upgrade in progress: 1 = next containment level, 2 = busbar. Hours left in UpgradeLeft.</summary>
     public int Upgrade { get; set; }
     public double UpgradeLeft { get; set; }
+    /// <summary>Hall upgrades waiting for the running one (same codes as <see cref="Upgrade"/>), already paid; from the building-management screen.</summary>
+    public List<int> UpgradeQueue { get; set; } = new();
     /// <summary>Data halls: air temperature in °C, and whether racks are shut down to protect them from heat.</summary>
     public double Temp { get; set; } = 21;
     public bool Hot { get; set; }
@@ -66,7 +70,66 @@ public class Room
     public HallZone Zone { get; set; }
     /// <summary>Data halls: the customer types hosted here. Empty means every type is welcome.</summary>
     public List<CustomerType> Clients { get; set; } = new();
-    public bool Contains(int x, int z) => x >= X && z >= Z && x < X + W && z < Z + D;
+    /// <summary>Data halls: fixed number for the code DH-01, DH-02 ... (given once, kept when other halls go).</summary>
+    public int HallNo { get; set; }
+    /// <summary>Data halls: colour band (index in GameState.HallBands, -1 = one per hall number).</summary>
+    public int Band { get; set; } = -1;
+    /// <summary>Data halls: show the logo of a customer who rents the whole hall on its wall.</summary>
+    public bool ShowLogo { get; set; } = true;
+    /// <summary>
+    /// True for a room drawn as a rectangle with its own walls around it (the "room with walls" tool and every room
+    /// from before free walls). False for a room painted on the floor tiles of a space closed by separate walls.
+    /// </summary>
+    public bool Walled { get; set; } = true;
+    /// <summary>Painted rooms: the floor cells (<see cref="Key"/>). Empty means the whole X/Z/W/D rectangle.</summary>
+    public List<int> Cells { get; set; } = new();
+    /// <summary>Optional name the player gave the room.</summary>
+    public string Name { get; set; }
+
+    HashSet<int> _set;
+    public static int Key(int x, int z) => z * 4096 + x;
+    public static (int x, int z) Unkey(int k) => (k % 4096, k / 4096);
+
+    public bool Contains(int x, int z)
+    {
+        if (x < X || z < Z || x >= X + W || z >= Z + D) return false;
+        if (Cells.Count == 0) return true;
+        _set ??= Cells.ToHashSet();
+        return _set.Contains(Key(x, z));
+    }
+
+    /// <summary>Floor area in m² (cells).</summary>
+    [JsonIgnore] public int Area => Cells.Count == 0 ? W * D : Cells.Count;
+
+    /// <summary>Every floor cell of the room.</summary>
+    public IEnumerable<(int x, int z)> CellList()
+    {
+        if (Cells.Count > 0) { foreach (var k in Cells) yield return Unkey(k); yield break; }
+        for (var z = Z; z < Z + D; z++)
+            for (var x = X; x < X + W; x++) yield return (x, z);
+    }
+
+    /// <summary>Set the floor cells and the bounding box around them.</summary>
+    public void SetCells(IEnumerable<(int x, int z)> cells)
+    {
+        var list = cells.Distinct().ToList();
+        Cells = list.Select(c => Key(c.x, c.z)).OrderBy(k => k).ToList();
+        _set = null;
+        if (list.Count == 0) { W = D = 0; return; }
+        X = list.Min(c => c.x); Z = list.Min(c => c.z);
+        W = list.Max(c => c.x) - X + 1; D = list.Max(c => c.z) - Z + 1;
+    }
+
+    /// <summary>A copy (lists copied too), so a change can be undone by swapping the old object back.</summary>
+    public Room Copy()
+    {
+        var r = (Room)MemberwiseClone();
+        r.Clients = new List<CustomerType>(Clients);
+        r.UpgradeQueue = new List<int>(UpgradeQueue);
+        r.Cells = new List<int>(Cells);
+        r._set = null;
+        return r;
+    }
 }
 
 /// <summary>A door sits on wall edges. Dir 0 = the wall line x = X running along z; dir 1 = the line z = Z running along x.</summary>
@@ -110,6 +173,8 @@ public class PlacedObject
     public double ContractorHour { get; set; }
     /// <summary>Game day the object was installed (UPS units and batteries age).</summary>
     public double Installed { get; set; }
+    /// <summary>Main switchboards, UPS units and PDUs belong to the A or the B side of the power distribution.</summary>
+    public FeedSide Feed { get; set; }
     [JsonIgnore] public ObjDef Def => Catalog.Objects[Kind];
 }
 
@@ -162,7 +227,7 @@ public class NewGameOptions
 /// <summary>All state that goes into a savegame. Workers and trucks are not saved; they restart from this state.</summary>
 public partial class GameState
 {
-    public const int CurrentFormat = 9;
+    public const int CurrentFormat = 14;
     /// <summary>Floor value for objects that stand on the roof of a building.</summary>
     public const int RoofFloor = -1;
     /// <summary>Floor id of a basement. Kept apart from the storey numbers so roof (-1) and storeys (0..) stay as they were.</summary>
@@ -220,6 +285,17 @@ public partial class GameState
 
     /// <summary>Notifications from the infrastructure (grid ready, hall too hot), drained by the game screen.</summary>
     [JsonIgnore] public readonly List<(string key, string arg)> Notes = new();
+    /// <summary>Where a note happened, by its index in <see cref="Notes"/> (cleared together with it).</summary>
+    [JsonIgnore] public readonly Dictionary<int, NotePlace> NotePlaces = new();
+
+    /// <summary>A note with a place: its toast takes the camera there.</summary>
+    public void Note(string key, string arg, NotePlace at)
+    {
+        NotePlaces[Notes.Count] = at;
+        Notes.Add((key, arg));
+    }
+
+    public void ClearNotes() { Notes.Clear(); NotePlaces.Clear(); }
 
     public static readonly DateTime Epoch = new(2027, 1, 1);
     [JsonIgnore] public DateTime Date => Epoch.AddHours(Hours);
@@ -247,6 +323,9 @@ public partial class GameState
     public void Migrate()
     {
         EnsureGrids();
+        // free walls (2026-11-21): rooms from older saves keep their own walls (Walled defaults to true)
+        Walls ??= new();
+        foreach (var r in Rooms) r.Cells ??= new();
         if (SaveFormat < 2)
         {
             // v1 kinds were Foundation, Rack, Crah, Generator, FiberPit; the foundation is now a finished building.
@@ -287,7 +366,7 @@ public partial class GameState
             Notes.Add(("msg_org_new", null));
         }
         Contracts ??= new(); Peers ??= new();
-        Execs ??= new(); Grandfathered ??= new(); Deals ??= new(); Loans ??= new(); Books ??= new();
+        Execs ??= new(); Teams ??= new(); Grandfathered ??= new(); Deals ??= new(); Loans ??= new(); Books ??= new();
         foreach (var d in Deals) d.RackIds ??= new();
         if (SaveFormat < 6)
         {
@@ -318,6 +397,32 @@ public partial class GameState
         {
             // step 10: older games get the new looks, but the weather only plays along in new games
             Options.WeatherEffects = false;
+        }
+        if (SaveFormat < 11)
+        {
+            // network tree: spine switches stay where they are (now the big Spine 400 with 96 ports); edges hang straight on the
+            // core until a distribution switch stands in the MMR, so nothing that was online goes offline
+            if (Objects.Any(o => Catalog.IsHallSwitch(o.Kind))) Notes.Add(("msg_nettree_new", null));
+        }
+        if (SaveFormat < 12)
+        {
+            // power tree: switchboards, UPS units and PDUs now belong to an A or a B side. Older games had no sides,
+            // so they alternate A, B, A ... per hall (PDUs) and over the site (switchboards and UPS units), as a player would.
+            AssignFeedSides();
+            if (Objects.Any(o => Catalog.HasFeed(o.Kind))) Notes.Add(("msg_power_tree_new", null));
+        }
+        Ducts ??= new();
+        if (SaveFormat < 13)
+        {
+            // own main fiber duct: there are no street fiber pits any more; old pits become cable entries with a free duct
+            MigrateDucts();
+        }
+        // hall names (sketch board 7): halls get a fixed number in the order they were drawn, so codes match older games
+        NumberHalls();
+        if (SaveFormat < 14)
+        {
+            // own energy: hourly balance, battery policy, the green label is about your own power now
+            MigrateOwnEnergy();
         }
         MigrateGrowth();
         EnsureCompetitors();
@@ -426,8 +531,11 @@ public partial class GameState
             if (b.HasFloor(floor) && (!builtOnly || b.Stage == Stage.Done))
                 foreach (var e in Perimeter(b.X, b.Z, b.W, b.D)) set.Add(e);
         foreach (var r in Rooms)
-            if (r.Floor == floor && (!builtOnly || r.Stage == Stage.Done))
+            if (r.Walled && r.Floor == floor && (!builtOnly || r.Stage == Stage.Done))
                 foreach (var e in Perimeter(r.X, r.Z, r.W, r.D)) set.Add(e);
+        foreach (var w in Walls)
+            if (w.Floor == floor && (!builtOnly || w.Stage == Stage.Done))
+                foreach (var e in w.Edges()) set.Add(e);
         return set;
     }
 
@@ -442,7 +550,7 @@ public partial class GameState
         Stage.Roof => (int)Math.Ceiling(b.W * b.D / 8.0),
         _ => 0,
     };
-    public static int MaterialNeed(Room r) => r.Stage == Stage.Done ? 0 : (int)Math.Ceiling((r.W + r.D) * 2 / 3.0) + 1;
+    public static int MaterialNeed(Room r) => r.Stage == Stage.Done || !r.Walled ? 0 : (int)Math.Ceiling((r.W + r.D) * 2 / 3.0) + 1;
     public static double WorkNeed(Building b) => MaterialNeed(b) * WorkPerMaterial;
     public static double WorkNeed(Room r) => MaterialNeed(r) * WorkPerMaterial;
     public static long BuildingCost(BuildingKind k, int w, int d, int floors, bool basement = false) =>
@@ -552,6 +660,8 @@ public partial class GameState
         if (w < 4 || d < 4) return "msg_too_small";
         if (floors < 1 || floors > Catalog.MaxFloors) return "msg_bad_floors";
         if (basement && !BasementAllowed(k)) return "msg_no_basement";
+        // a building never goes on top of your own fiber duct: run the duct around it or move it first
+        if (Ducts.Any(dc => dc.Cells().Any(c => c.x >= x && c.x < x + w && c.z >= z && c.z < z + d))) return "msg_duct_in_way";
         for (var i = x; i < x + w; i++)
             for (var j = z; j < z + d; j++)
             {
@@ -603,6 +713,7 @@ public partial class GameState
         var b = BuildingAt(x, z);
         var r = new Room { Id = NextId++, BuildingId = b.Id, Floor = floor, Type = t, X = x, Z = z, W = w, D = d, Stage = Creative.InstantBuild ? Stage.Done : Stage.Walls };
         Rooms.Add(r);
+        if (t == RoomType.DataHall) NumberHalls();
         Touch();
         return r;
     }
@@ -630,8 +741,10 @@ public partial class GameState
         Doors.Add(door);
         Touch();
         // with instant building the room is finished before it has a door: furnish it once the door is in
-        if (Creative.InstantBuild)
-            foreach (var r in Rooms.Where(r => r.Floor == floor && r.Stage == Stage.Done && Furnishable(r.Type) && DoorsOf(r).Contains(door)).ToList())
+        // a lobby waits for its entrance door, so the counter can face it
+        if (!_zoneDoors && (Creative.InstantBuild || IsEntrance(door)))
+            foreach (var r in Rooms.Where(r => r.Floor == floor && r.Stage == Stage.Done && Furnishable(r.Type) && DoorsOf(r).Contains(door)
+                                               && (Creative.InstantBuild || r.Type == RoomType.Reception)).ToList())
                 RoomFinished(r);
         return door;
     }
@@ -697,6 +810,7 @@ public partial class GameState
             }
         }
         if (o.Kind == ObjKind.Rack && RackAccess(o) is { } access) return access;
+        if (o.Kind == ObjKind.FiberPit && !OnBorder(o.X, o.Z)) return "msg_entry_border";
         if (def.Blocks && o.Floor >= 0 && BlocksRack(o)) return "msg_blocks_rack";
         if (!CanAfford(def.Cost)) return "msg_no_money";
         return null;
@@ -763,6 +877,7 @@ public partial class GameState
         o.Installed = Hours / 24;
         Spend(o.Def.Cost);
         o.Status = o.Def.Chain && !Creative.InstantBuild ? ObjStatus.Ordered : ObjStatus.Live;
+        if (Catalog.HasFeed(k)) o.Feed = NextFeed(o);
         var indexed = _objIndexRev == Revision && _objIndexCount == Objects.Count;
         Objects.Add(o);
         // most objects (racks above all) do not change walls, roofs or fences: skip the layout rebuild for them
@@ -830,15 +945,24 @@ public partial class GameState
             Objects.Remove(o); RefundRemoved(o.Id, o.Def.Cost / 2); changed = true; layout |= ShapesLayout(o);
         }
         foreach (var door in Doors.Where(o => o.Floor == floor && In(o.X, o.Z)).ToList()) { Doors.Remove(door); if (IsPlanned(door.Id)) Planned.Remove(door.Id); changed = true; layout = true; }
-        if (changed) { Touch(layout); return true; }
+        if (floor == 0)
+            foreach (var duct in Ducts.Where(dc => dc.Cells().Any(c => In(c.x, c.z))).ToList())
+            {
+                Ducts.Remove(duct); RefundRemoved(duct.Id, DuctCost(duct) / 2); changed = true; layout = true;
+            }
+        if (changed) { Touch(layout); RefreshRooms(); return true; }
+        // separate walls whose both sides lie in the drag
+        var wallEdges = Walls.Where(x => x.Floor == floor).SelectMany(x => x.Edges()).Where(e => { var (a, b) = Sides(e); return In(a.x, a.z) && In(b.x, b.z); }).ToList();
+        if (wallEdges.Count > 0) { RemoveWallEdges(floor, wallEdges); RefreshRooms(); return true; }
         foreach (var r in Rooms.Where(r => r.Floor == floor && In(r.X, r.Z) && In(r.X + r.W - 1, r.Z + r.D - 1)).ToList())
         {
-            RemoveRoom(r); changed = true;
+            DemolishRoom(r); changed = true;
         }
-        if (changed) { Touch(); return true; }
+        if (changed) { Touch(); RefreshRooms(); return true; }
         foreach (var b in Buildings.Where(b => floor == 0 && In(b.X, b.Z) && In(b.X + b.W - 1, b.Z + b.D - 1)).ToList())
         {
             foreach (var r in Rooms.Where(r => r.BuildingId == b.Id).ToList()) RemoveRoom(r);
+            Walls.RemoveAll(w => w.BuildingId == b.Id);
             Objects.RemoveAll(o => b.Contains(o.X, o.Z));
             Doors.RemoveAll(o => Perimeter(b.X, b.Z, b.W, b.D).Intersect(o.Edges()).Any());
             Buildings.Remove(b);
@@ -864,7 +988,7 @@ public partial class GameState
         var edges = Perimeter(r.X, r.Z, r.W, r.D).ToHashSet();
         Doors.RemoveAll(o => o.Floor == r.Floor && o.Edges().Any(edges.Contains) && !o.Edges().Any(IsOuterEdge));
         Rooms.Remove(r);
-        RefundRemoved(r.Id, Catalog.RoomCost(r.W, r.D) / 4);
+        RefundRemoved(r.Id, r.Walled ? Catalog.RoomCost(r.W, r.D) / 4 : 0);
     }
 
     // ---------------- derived resources ----------------
@@ -1025,13 +1149,13 @@ public partial class GameState
     {
         b.Floors++;
         b.Raising = false; b.RaiseLeft = 0;
-        Notes.Add(("msg_level_done", Catalog.Buildings[b.Kind].NameKey));
+        Note("msg_level_done", Catalog.Buildings[b.Kind].NameKey, NotePlace.Of(b));
         Touch();
     }
 
     public static double RaiseProgress(Building b) => b.RaiseHours <= 0 ? 0 : Math.Clamp(1 - b.RaiseLeft / b.RaiseHours, 0, 1);
 
-    public static long HallUpgradeCost(Room r) => r.Containment >= Containment.ColdCorridor ? 0 : Catalog.Containments[r.Containment + 1].CostPerM2 * r.W * r.D;
+    public static long HallUpgradeCost(Room r) => r.Containment >= Containment.ColdCorridor ? 0 : Catalog.Containments[r.Containment + 1].CostPerM2 * r.Area;
 
     public string CanUpgradeHall(Room r, bool busbar)
     {
@@ -1061,6 +1185,7 @@ public partial class GameState
         if (r.Upgrade == 1) r.Containment++;
         else if (r.Upgrade == 2) r.Busbar = true;
         r.Upgrade = 0; r.UpgradeLeft = 0;
+        NextQueuedUpgrade(r);
         Touch();
     }
 
@@ -1088,7 +1213,7 @@ public partial class GameState
             r.UpgradeLeft -= hours;
             if (r.UpgradeLeft <= 0 || Creative.InstantBuild)
             {
-                Notes.Add((r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey));
+                Note(r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey, NotePlace.Of(r));
                 FinishHallUpgrade(r);
             }
         }
@@ -1101,11 +1226,11 @@ public partial class GameState
             r.Temp += (target - r.Temp) * k;
             if (!r.Hot && r.Temp >= Sim.Infra.ShutdownTemp && !Creative.NoCoolingLimit)
             {
-                r.Hot = true; Notes.Add(("msg_hall_hot", null)); InvalidateInfra();
+                r.Hot = true; Note("msg_hall_hot", null, NotePlace.Of(r)); InvalidateInfra();
             }
             else if (r.Hot && (h.CoolRatio <= 1 || Creative.NoCoolingLimit))
             {
-                r.Hot = false; Notes.Add(("msg_hall_cool", null)); InvalidateInfra();
+                r.Hot = false; Note("msg_hall_cool", null, NotePlace.Of(r)); InvalidateInfra();
             }
         }
     }
@@ -1117,6 +1242,7 @@ public partial class GameState
         var before = (int)(Hours / 24);
         var hourBefore = (int)Hours;
         Hours += hours;
+        RefreshRooms();
         UpdateOps(hours);
         UpdateInfra(hours);
         UpdateNetwork(hours, hourBefore);
