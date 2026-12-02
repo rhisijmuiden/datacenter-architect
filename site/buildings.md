@@ -80,6 +80,10 @@ Datacenters and offices can get a **basement**: tick the basement box when you d
 
 {% include shot.html src="basement" caption="The basement view: the soil is cut away and the outlines of the buildings above are drawn. Transformer, switchgear, UPS and battery rooms fit nicely down here." %}
 
+{% include shot.html src="building-site" caption="A building site: site fence with your banners, stacked cabins with a stair, toilets and a store." %}
+
+{% include shot.html src="forklift" caption="The forklift unloads a crated rack at the loading dock." %}
+
 ## Offices furnish themselves
 
 When an office room is finished, the interior designer furnishes it in a style (standard, tech or formal): desks with screens, plants, art or dashboards, a rug. The room inspector shows a checklist of what the room still needs. You can always add or move furniture yourself.
@@ -93,3 +97,7 @@ On weekdays the office comes alive: people arrive between about 7 and 9, work at
 {% include shot.html src="office-life" caption="A busy office day: the CEO in their own office, the directors' room, open-plan offices full of teams, and people heading for the canteen." %}
 
 {% include shot.html src="office" caption="A furnished office building: director's office, offices, meeting room, canteen, customer lounge and reception." %}
+
+{% include shot.html src="office-zones" caption="Office zones: every room put in its own door and furnished itself for its size." %}
+
+{% include shot.html src="lobby" caption="The lobby: counter, logo wall, speed gates and visitors checking in." %}

@@ -19,39 +19,45 @@ Buy land, design the whole site from the parking lot to the data hall, keep powe
 ## What you can do
 
 ### Design the whole site
-Empty or city plots and the land next door, roads with lanes and curves, parking bays, EV chargers, bike sheds, a fence with sliding gate, barrier and guard booth. Trucks and cars keep their lane, take bends in arcs and back trailers onto the loading dock. Plan mode (<kbd>B</kbd>) and undo/redo for every build action.
+Empty or city plots and the land next door, roads with lanes, kerbs and curves, parking bays, EV chargers, bike sheds, benches and flagpoles, a fence with sliding gate, barrier and guard booth. Trucks and cars keep their lane, take bends in arcs, back trailers onto the loading dock and drive with their lights on at night; a forklift unloads every delivery. Plan mode (<kbd>B</kbd>) and undo/redo for every build action.
 
 ### Buildings and rooms
-Datacenters, offices and warehouses that builders and cranes put up before your eyes. Floors, stairs, lifts, a basement, and an extra floor on a finished building. Rooms by **walls and paint**: put up (glass) walls, paint the floor with a room type, swap doors on the spot. Office zones put in their own door and lay themselves out for their size. In-game help for every room.
+Datacenters, offices and warehouses that go up on a real building site: fences with your banners, cabins, scaffolding and a tower crane. Floors, stairs, lifts, a basement, and an extra floor on a finished building. Rooms by **walls and paint**: put up (glass) walls, paint the floor with a room type, swap doors on the spot. Office zones and the lobby put in their own door and furnish themselves for their size, with glass fronts, speed gates and a logo wall. In-game help for every room.
 
 ### Data halls full of racks
-Smart drag fills a hall with rows and hot/cold aisles in one go. Racks arrive by truck and engineers unroll power and fiber. Every hall gets a code, a name and the customer's logo; the **data hall card** shows power, network and cooling against what the racks need. Save a hall as a **blueprint** and place copies, level all halls up from **building management**, and get a **Fix** button when racks go dark.
+Smart drag fills a hall with rows and hot/cold aisles in one go. Racks arrive by truck and engineers unroll power and fiber. Detailed cabinets with server fronts, patch cords, blinking LEDs, fiber trays and busbars. Every hall gets a code, a name and the customer's logo; the **data hall card** shows power, network and cooling against what the racks need. Save a hall as a **blueprint** and place copies, level all halls up from **building management**, and get a **Fix** button when racks go dark.
 
 ### Power, cooling and network
-Grid connections from 2 to 50 MVA, transformers, switchgear with ATS, UPS, PDUs and busbars with **A/B feeds**, generators **N+1**, all in a **power tree** with the route to N+1 and 2N. Your own **solar, wind and batteries** and the green datacenter label. CRAH units, chillers, cooling towers and containment for a lower PUE. Your own **cable entries and ducts**, carriers, an internet exchange, peering and a **network tree** down to every hall switch.
+Grid connections from 2 to 50 MVA, transformers, switchgear with ATS, UPS, PDUs and busbars with **A/B feeds**, generators **N+1**, all in a **power tree** with the route to N+1 and 2N. Walk into your **UPS, switch, battery and transformer rooms**; generators test-run on Monday and start with smoke and an alarm when the grid fails. Your own **solar, wind and batteries** and the green datacenter label. CRAH units, chillers, cooling towers with insulated pipes to the building, and a glass cold corridor for a lower PUE. Your own **cable entries and ducts**, carriers, an internet exchange, peering and a **network tree** down to every hall switch.
 
 ### Run a company
-A CEO, a board and office teams that grow with the company. Many customer types with their own requirements, tenders, contracts you place in halls of your choice, loans and an IPO. Reputation, security, certificates and a research tree. Rivals, acquisitions, sites in other countries and your own hosting company.
+A CEO, a board and office teams that grow with the company. Many customer types with their own requirements, tenders, contracts you place in halls of your choice, loans and an IPO. Reputation, security, certificates and a research tree. Rivals, acquisitions, sites in other countries and your own hosting company. NOC, SOC and security rooms with live video walls.
 
 ### A living world
-Staff hire, roster and train themselves; you set policies. Equipment wears and breaks, events hit. People commute, park, work at their desks and lunch in the canteen. Day and night, seasons and weather, **HD graphics up to Ultra**, a **first-person tour** with badge readers, photo mode, a timelapse, achievements, scenarios and the yearly Datacenter of the year award.
+Staff hire, roster and train themselves; you set policies. Equipment wears and breaks, events hit. Everyone dresses for their job, from hi-vis crews to guards and suits. People commute, park, work at their desks, chat and lunch in the canteen. Day and night, seasons and weather with puddles, snow, frost, stars and bare winter trees, **HD graphics up to Ultra**, a **first-person tour** with badge readers, photo mode, a timelapse, achievements, scenarios and the yearly Datacenter of the year award.
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![The data hall card](site/assets/shots/hall-card.jpg) | ![First person in a data hall](site/assets/shots/walk-hall.jpg) |
-| **Data hall card**: power, network and cooling per hall | **First person**: walk through your own halls |
-| ![The power tree](site/assets/shots/power-tree.jpg) | ![The network tree](site/assets/shots/nettree.jpg) |
-| **Power tree** from switchboard to rack | **Network tree** from carrier to hall switch |
-| ![Placing a hall from a blueprint](site/assets/shots/blueprint-placed.jpg) | ![Building management](site/assets/shots/bms.jpg) |
-| **Blueprints**: design a hall once, copy it | **Building management**: every hall in one table |
-| ![Own energy](site/assets/shots/energy.jpg) | ![A busy office](site/assets/shots/office-life.jpg) |
-| **Own energy**: solar, wind and batteries per hour | **Office life**: CEO's office, directors' room, teams |
-| ![A truck on the loading dock](site/assets/shots/trucks-dock.jpg) | ![A clear winter day](site/assets/shots/snow.jpg) |
-| **Vehicles** that dock and park like the real thing | **Seasons and weather**: day and night, snow, rain and storms |
-| ![Rooms by walls and paint](site/assets/shots/rooms-paint.jpg) | ![Racks offline with a fix button](site/assets/shots/outage.jpg) |
-| **Rooms** by walls and paint | **Racks offline?** The fix is one click away |
+| ![A cold aisle between racks](site/assets/shots/hd-racks.jpg) | ![A UPS room](site/assets/shots/ups-room.jpg) |
+| **Data halls** with detailed racks, fiber trays and LEDs | **Power rooms** you can walk into |
+| ![Generators starting during a grid failure](site/assets/shots/gensets.jpg) | ![A cold corridor from above](site/assets/shots/cold-corridor.jpg) |
+| **Grid failure**: generators start with smoke and an alarm | **Cooling**: a cold corridor for a lower PUE |
+| ![Office zones](site/assets/shots/office-zones.jpg) | ![The lobby](site/assets/shots/lobby.jpg) |
+| **Office zones** that furnish themselves | **Lobby** with speed gates and check-in |
+| ![A building site](site/assets/shots/building-site.jpg) | ![Forklift at the loading dock](site/assets/shots/forklift.jpg) |
+| **Building sites** with cabins, banners and scaffolding | **Loading dock**: a forklift unloads every delivery |
+| ![Site crews](site/assets/shots/people-crews.jpg) | ![Trucks on the car park](site/assets/shots/trucks.jpg) |
+| **People** dressed for their job | **Vehicles** that drive, dock and park like the real thing |
+| ![A rainy night](site/assets/shots/rain-night.jpg) | ![Snow on the campus](site/assets/shots/snow-hd.jpg) |
+| **Night and rain** with street lamps and lit offices | **Snow** on roofs, paving and trees |
+| ![The data hall card](site/assets/shots/hall-card.jpg) | ![The power tree](site/assets/shots/power-tree.jpg) |
+| **Data hall card**: power, network and cooling per hall | **Power tree** from switchboard to rack |
+| ![The network tree](site/assets/shots/nettree.jpg) | ![Placing a hall from a blueprint](site/assets/shots/blueprint-placed.jpg) |
+| **Network tree** from carrier to hall switch | **Blueprints**: design a hall once, copy it |
+| ![Own energy](site/assets/shots/energy.jpg) | ![Racks offline with a fix button](site/assets/shots/outage.jpg) |
+| **Own energy**: solar, wind and batteries per hour | **Racks offline?** The fix is one click away |
 
 More in the **[player guide](https://rhisijmuiden.github.io/datacenter-architect/)** ([Nederlands](https://rhisijmuiden.github.io/datacenter-architect/nl/)): your first datacenter step by step, every room, power and redundancy, cooling, network, tips and troubleshooting.
 

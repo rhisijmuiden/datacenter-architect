@@ -78,6 +78,10 @@ A hall has **A/B power** when it keeps all its racks running after its biggest f
 
 **32 A racks** (7.4 kW products) need A/B power **and** hot/cold aisles in the hall.
 
+{% include shot.html src="ups-room" caption="A UPS room in first person: modular UPS units, cable ladders above and rubber mats in front." %}
+
+{% include shot.html src="switch-room" caption="The switch room: the main switchboard with its breakers and mimic diagram." %}
+
 ## Backup power
 
 ### Generators
@@ -93,6 +97,10 @@ Generators (1 MW each, a 20 ft container of 6 × 3 m on a 2,000 litre base tank)
 ### UPS autonomy
 
 The UPS bridges the seconds until the generators run. Its autonomy in minutes is **battery kWh ÷ running IT kW × 60**. Four battery cabinets (160 kWh) on 240 kW of racks give 40 minutes. UPS units and batteries last five years; then they must be replaced at half the price.
+
+{% include shot.html src="gensets" caption="A grid failure: the red alarm banner, and the generators start with black smoke on a cold start." %}
+
+{% include shot.html src="yard" caption="A self-bunded diesel tank and a battery container in the yard." %}
 
 ## Energy
 
