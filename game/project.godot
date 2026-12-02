@@ -49,6 +49,41 @@ cam_rotate_right={
 
 locale/fallback="en"
 
+[shader_globals]
+
+wx_wet={
+"type": "float",
+"value": 0.0
+}
+wx_rain={
+"type": "float",
+"value": 0.0
+}
+wx_snow={
+"type": "float",
+"value": 0.0
+}
+wx_frost={
+"type": "float",
+"value": 0.0
+}
+wx_night={
+"type": "float",
+"value": 0.0
+}
+wx_bare={
+"type": "float",
+"value": 0.0
+}
+wx_cover={
+"type": "sampler2D",
+"value": ""
+}
+wx_cover_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true

@@ -186,8 +186,9 @@ public partial class WorldView
             Box(n, new Vector3(x, y + 3.1f, 0.08f), new Vector3(0.36f, 0.12f, 0.16f), new Color("#3a4652"));
             Box(n, new Vector3(x, y + 3.03f, 0.1f), new Vector3(0.3f, 0.02f, 0.12f), new Color("#fff2c4"), glow: true).MaterialOverride = LampMat;
             if (i % 2 != 0) continue;
-            var l = new OmniLight3D { Position = new Vector3(x, y + 2.8f, 0.6f), OmniRange = 6, LightColor = new Color("#ffd9a0"), LightEnergy = 0, ShadowEnabled = false, Visible = false };
-            l.AddToGroup(NightLightGroup);
+            // wall pack: a cone down along the wall draws the classic scallop of light on the facade and the ground
+            var l = LampCone(new Vector3(x, y + 2.98f, 0.32f), 7.5f, 58, 2.2f);
+            l.RotationDegrees = new Vector3(-80, 0, 0);
             n.AddChild(l);
         }
     }

@@ -208,7 +208,10 @@ uniform float flutter = 0.012;
 uniform float wind = 1.0;
 uniform float roughness = 0.88;
 uniform float translucency = 0.25;
+uniform float deciduous = 0.0;
+global uniform float wx_bare;
 varying float v_shade;
+varying vec3 v_wp;
 void vertex() {
     vec3 pos = MODEL_MATRIX[3].xyz;
     float h = max(VERTEX.y, 0.0);
@@ -218,9 +221,17 @@ void vertex() {
     VERTEX.xz += bend;
     VERTEX += NORMAL * sin(TIME * 7.0 + VERTEX.y * 9.0 + pos.x * 3.1) * flutter * wind * h;
     v_shade = fract(sin(dot(pos.xz, vec2(12.9898, 78.233))) * 43758.5453);
+    v_wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
     vec3 c = albedo.rgb * COLOR.rgb * mix(0.86, 1.12, v_shade);
+    // winter: deciduous crowns thin out to a haze of grey-brown twigs
+    float bare = deciduous * wx_bare;
+    if (bare > 0.0) {
+        vec3 cell = floor(v_wp * 7.0);
+        if (fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < bare * 0.78) discard;
+        c = mix(c, vec3(0.3, 0.26, 0.23) * mix(0.85, 1.1, v_shade), bare);
+    }
     // a little light from below the crown so leaves do not go black in shadow
     ALBEDO = c;
     ROUGHNESS = roughness;
@@ -243,8 +254,11 @@ void fragment() {
     }
 
     public static readonly Color LeafSummer = new("#5c9a3c"), Leaf2Summer = new("#7cb34a"), NeedleSummer = new("#3f7a45"), GrassSummer = new("#6aa443");
-    public static readonly ShaderMaterial Leaf = Make(LeafSummer, 0.006f, 0.01f);
-    public static readonly ShaderMaterial Leaf2 = Make(Leaf2Summer, 0.006f, 0.01f);
+    public static readonly ShaderMaterial Leaf = Deciduous(Make(LeafSummer, 0.006f, 0.01f));
+    public static readonly ShaderMaterial Leaf2 = Deciduous(Make(Leaf2Summer, 0.006f, 0.01f));
+
+    /// <summary>Leaves that fall in winter (global wx_bare from the sky); needles and bushes stay.</summary>
+    static ShaderMaterial Deciduous(ShaderMaterial m) { m.SetShaderParameter("deciduous", 1f); return m; }
     public static readonly ShaderMaterial Needle = Make(NeedleSummer, 0.004f, 0.004f);
     public static readonly ShaderMaterial Bark = Make(new Color("#7b5a3f"), 0.003f, 0f, 0.95f);
     public static readonly ShaderMaterial BirchBark = Make(new Color("#e9e4da"), 0.003f, 0f, 0.9f);
@@ -270,7 +284,10 @@ uniform float wind = 1.0;
 uniform float roughness = 0.82;
 uniform float translucency = 0.45;
 uniform float cutoff = 0.42;
+uniform float deciduous = 0.0;
+global uniform float wx_bare;
 varying float v_shade;
+varying vec3 v_local;
 void vertex() {
     vec3 pos = MODEL_MATRIX[3].xyz;
     float h = max(VERTEX.y, 0.0);
@@ -281,15 +298,25 @@ void vertex() {
     // each card trembles on its own: phase from its position in the crown
     float ph = dot(VERTEX, vec3(3.1, 1.7, 2.3));
     VERTEX += vec3(sin(TIME * 4.3 + ph), sin(TIME * 5.1 + ph * 1.3) * 0.6, cos(TIME * 3.7 + ph)) * flutter * wind * gust * (0.4 + h * 0.08);
+    v_local = VERTEX;
     v_shade = fract(sin(dot(pos.xz, vec2(12.9898, 78.233))) * 43758.5453);
 }
 void fragment() {
     vec4 tex = texture(leaves, UV);
     if (!FRONT_FACING) NORMAL = -NORMAL;
     vec3 c = albedo.rgb * COLOR.rgb * tex.rgb * 1.22 * mix(0.88, 1.1, v_shade);
+    // winter: most sprays drop off, what is left thins to twigs (only the leaf cores pass the higher cut-off)
+    float bare = deciduous * wx_bare;
+    float cut = cutoff;
+    if (bare > 0.0) {
+        vec3 cl = floor(v_local * 2.2);
+        if (fract(sin(dot(cl, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < bare * 0.7) discard;
+        cut = mix(cutoff, 0.86, bare);
+        c = mix(c, vec3(0.28, 0.24, 0.21) * mix(0.85, 1.1, v_shade), bare);
+    }
     ALBEDO = c;
     ALPHA = tex.a;
-    ALPHA_SCISSOR_THRESHOLD = cutoff;
+    ALPHA_SCISSOR_THRESHOLD = cut;
     ALPHA_ANTIALIASING_EDGE = 0.3;
     ROUGHNESS = roughness;
     SPECULAR = 0.3;
@@ -310,6 +337,7 @@ void fragment() {
         m.SetShaderParameter("leaves", _atlas);
         m.SetShaderParameter("sway", of.GetShaderParameter("sway"));
         m.SetShaderParameter("flutter", of == Bush ? 0.02f : 0.035f);
+        m.SetShaderParameter("deciduous", of.GetShaderParameter("deciduous"));
         return Cards[of] = m;
     }
 
