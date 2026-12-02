@@ -106,6 +106,81 @@ public partial class GameState
         return placed;
     }
 
+    /// <summary>
+    /// Whether a zone dragged with the paint tool (the default room tool) should be built as a room with its own walls
+    /// and door: the brush lies in one building, on no other room, and does not cover exactly a space that is already
+    /// closed in by walls (painting a closed space just gives it the type). Bug fix 2026-12-02: painted zones on open
+    /// floor used to get neither walls nor a door.
+    /// </summary>
+    public bool ZoneWantsWalls(RoomType t, int x, int z, int w, int d, int floor)
+    {
+        if (!IsZone(t) || w < 2 || d < 2) return false;
+        var b = BuildingAt(x, z);
+        if (b == null || !b.HasFloor(floor) || !b.Contains(x + w - 1, z + d - 1)) return false;
+        var drawn = Spaces(floor, false);
+        var labels = new HashSet<int>();
+        for (var j = z; j < z + d; j++)
+            for (var i = x; i < x + w; i++)
+            {
+                if (RoomAt(i, j, floor) != null) return false;
+                labels.Add(drawn.At(i, j));
+            }
+        return !(labels.Count == 1 && drawn.Size[labels.First()] == w * d);
+    }
+
+    /// <summary>
+    /// Drag an office zone: the room with its walls, then its own door(s) on the corridor side. Returns the room (null with
+    /// the reason when it cannot be built). doorless is true when nothing around the zone could take a door.
+    /// </summary>
+    public Room DragZone(RoomType t, int x, int z, int w, int d, int floor, out string why, out bool doorless)
+    {
+        doorless = false;
+        why = CanRoom(t, x, z, w, d, floor);
+        if (why != null) return null;
+        var r = AddRoom(t, x, z, w, d, floor);
+        if (r == null) { why = "msg_nothing_changed"; return null; }
+        if (IsZone(t)) doorless = PlaceZoneDoors(r).Count == 0 && !DoorsOf(r).Any();
+        return Rooms.FirstOrDefault(q => q.Id == r.Id) ?? r;
+    }
+
+    /// <summary>
+    /// A painted zone that lies open on the floor (painted before zones built their own walls, e.g. in v0.11.0 saves)
+    /// can still get its walls and door: true when it is a rectangle and its space is bigger than the zone itself.
+    /// </summary>
+    public bool CanWallZone(Room r)
+    {
+        if (r == null || r.Walled || !IsZone(r.Type) || IsPlanned(r) || r.Area != r.W * r.D || r.W < 2 || r.D < 2) return false;
+        var drawn = Spaces(r.Floor, false);
+        var labels = r.CellList().Select(c => drawn.At(c.x, c.z)).ToHashSet();
+        return labels.Count > 1 || labels.Contains(0) || drawn.Size[labels.First()] > r.Area;
+    }
+
+    /// <summary>
+    /// Give an open painted zone its own walls and door (button in the inspector). The room keeps its id, type, style and
+    /// furniture; the walls are paid like a dragged room. A zone that was working already stays in use; one the designer
+    /// laid out is laid out again so the new doorway stays clear. Returns null or the reason.
+    /// </summary>
+    public string WallZone(Room r)
+    {
+        if (!CanWallZone(r)) return "msg_nothing_changed";
+        if (!CanAfford(Catalog.RoomCost(r.W, r.D))) return "msg_no_money";
+        var b = BuildingAt(r.X, r.Z);
+        if (b == null || !b.Contains(r.X + r.W - 1, r.Z + r.D - 1)) return "msg_room_in_building";
+        Spend(Catalog.RoomCost(r.W, r.D));
+        var n = r.Copy();
+        n.Walled = true;
+        n.Cells = new List<int>();
+        if (r.Stage != Stage.Done) n.Stage = Creative.InstantBuild ? Stage.Done : Stage.Walls;
+        n.Material = 0; n.Work = 0;
+        Rooms[Rooms.IndexOf(r)] = n;
+        RoomIssues.Remove(r.Id);
+        Touch();
+        PlaceZoneDoors(n);
+        n = Rooms.First(q => q.Id == r.Id);
+        if (n.Stage == Stage.Done && n.AutoArea > 0) Refurnish(n);
+        return null;
+    }
+
     /// <summary>True while a zone puts its own doors in, so the first door does not lay the zone out before the fire door.</summary>
     bool _zoneDoors;
 

@@ -2208,6 +2208,9 @@ inspect_lobby	Check-in: {0} counter places, {1} kiosks, {2} speed gates; {3} vis
 msg_zone_no_door	No door yet: this zone has no corridor or open floor next to it. Draw a corridor and place a door.	Nog geen deur: deze zone grenst niet aan een gang of open vloer. Trek een gang en zet een deur.
 msg_zone_relaid	The interior designer laid the zone out again for its new size.	De interieurbouwer heeft de zone opnieuw ingericht voor de nieuwe maat.
 action_refurnish	Lay out again	Opnieuw inrichten
+hud_zone_walls	Gets its own walls and a door on the corridor side.	Krijgt eigen muren en een deur aan de gangkant.
+inspect_zone_open	This zone lies open on the floor: it has no walls of its own yet.	Deze zone ligt open op de vloer: hij heeft nog geen eigen muren.
+action_zone_walls	Build walls and door ({0})	Muren en deur bouwen ({0})
 zone_cap_desks	{0} desk(s)	{0} bureau(s)
 zone_cap_seats	{0} seat(s)	{0} zitplaats(en)
 zone_cap_consoles	{0} console(s)	{0} console(s)

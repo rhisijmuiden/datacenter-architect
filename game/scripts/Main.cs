@@ -1092,7 +1092,7 @@ public partial class Main : Node3D
                 var text = _dragStart == null ? null : $"{Dim(r)} · {Loc.T("hud_floors_n", _floors)}" + (cellar ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Ui.Money(cost)}" + (why != null ? "\n" + Loc.T(why) : "");
                 _world.ShowGhostRect(r, why == null ? Brand.Ok : Brand.Critical, 0, text);
                 break;
-            case Mode.Room when !_roomWalls:
+            case Mode.Room when !_roomWalls && !ZoneDrag(r):
             {
                 // the paint tool: tint the cells in the room colour; a room of another type under the brush changes as a whole
                 var pt = (RoomType)_item.Arg;
@@ -1118,7 +1118,8 @@ public partial class Main : Node3D
             case Mode.Room:
                 var rt = (RoomType)_item.Arg;
                 var rwhy = _dragStart == null ? null : _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
-                var rtext = _dragStart == null ? null : $"{Loc.T(Catalog.Rooms[rt].NameKey)} · {Dim(r)} · {Ui.Money(Catalog.RoomCost(r.Size.X, r.Size.Y))}" + (rwhy != null ? "\n" + Loc.T(rwhy) : "");
+                var rtext = _dragStart == null ? null : $"{Loc.T(Catalog.Rooms[rt].NameKey)} · {Dim(r)} · {Ui.Money(Catalog.RoomCost(r.Size.X, r.Size.Y))}"
+                    + (rwhy == null && GameState.IsZone(rt) ? "\n" + Loc.T("hud_zone_walls") : "") + (rwhy != null ? "\n" + Loc.T(rwhy) : "");
                 // rooms are drawn on the building's floor slab, not on the ground under it
                 _world.ShowGhostRect(r, rwhy == null ? new Color(Catalog.Rooms[rt].Color) : Brand.Critical, WorldView.Base(_world.ViewFloor), rtext, outline: true);
                 break;
@@ -1251,6 +1252,11 @@ public partial class Main : Node3D
         _hud.UpdateStats(_state);
     }
 
+    /// <summary>An office zone dragged with the paint tool on open floor is built with its own walls and door, like
+    /// "Room with walls" (painting a space that walls already close in, or over a room, stays painting).</summary>
+    bool ZoneDrag(Rect2I r) => _item.Mode == Mode.Room && !_roomFill
+        && _state.ZoneWantsWalls((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
+
     void ApplyDrag(Vector2I a, Vector2I b, Rect2I r)
     {
         var before = UndoHistory.Take(_state);
@@ -1267,7 +1273,7 @@ public partial class Main : Node3D
                 if (uw != null && uw != "msg_nothing_changed") Fail(uw);
                 else if (uw == null && _state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
                 break;
-            case Mode.Room when !_roomWalls:
+            case Mode.Room when !_roomWalls && !ZoneDrag(r):
                 var pw = _state.PaintRoom((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _roomFill);
                 if (pw != null && pw != "msg_nothing_changed") Fail(pw);
                 else if (_state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
@@ -1298,14 +1304,11 @@ public partial class Main : Node3D
                 if (!_sim.YardCells().Any()) _hud.Notify(Loc.T("msg_need_yard"), Brand.Amber);
                 break;
             case Mode.Room:
-                var rt = (RoomType)_item.Arg;
-                var rw = _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
-                if (rw != null) { Fail(rw); break; }
-                var added = _state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
-                // an office zone puts its own door in on the corridor side (Sim/OfficeZones.cs)
-                if (added != null && GameState.IsZone(rt) && _state.PlaceZoneDoors(added).Count == 0 && !_state.DoorsOf(added).Any())
-                    _hud.Notify(Loc.T("msg_zone_no_door"), Brand.Amber);
-                FocusRoom(_state.Rooms.FirstOrDefault(x => x.Id == added?.Id) ?? added);
+                // a room with its own walls; an office zone also puts its own door in on the corridor side (Sim/OfficeZones.cs)
+                var added = _state.DragZone((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, out var rw, out var doorless);
+                if (added == null) { Fail(rw); break; }
+                if (doorless) _hud.Notify(Loc.T("msg_zone_no_door"), Brand.Amber);
+                FocusRoom(added);
                 break;
             case Mode.Row:
                 var k = (ObjKind)_item.Arg;
@@ -1709,6 +1712,19 @@ public partial class Main : Node3D
                     ? (desks > 0 && chairs > 0 && r.Stage == Stage.Done ? Loc.T("inspect_office_ready") : "⚠ " + Loc.T("inspect_office_needs"))
                     : Loc.T("inspect_workplaces", desks));
                 actions.Add((Loc.T("co_tab_org"), () => OpenCompany(CompanyPanel.TabOrg), true));
+            }
+            if (_state.CanWallZone(r))
+            {
+                // a zone painted on open floor (before zones built their own walls): give it walls and a door
+                var open = r;
+                lines.Add("⚠ " + Loc.T("inspect_zone_open"));
+                actions.Add((Loc.T("action_zone_walls", Ui.Money(Catalog.RoomCost(r.W, r.D))), () =>
+                {
+                    var before = UndoHistory.Take(_state);
+                    var why = _state.WallZone(open);
+                    Record(before, "action_zone_walls");
+                    Act(why);
+                }, true));
             }
             if (GameState.Furnishable(r.Type) && r.Stage == Stage.Done)
             {
