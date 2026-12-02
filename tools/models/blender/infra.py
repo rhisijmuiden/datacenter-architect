@@ -236,30 +236,86 @@ def pdu():
 
 
 def diesel_tank():
+    """A 20,000 L self-bunded day tank for the generators (3 x 1 cells): a rectangular double-skin steel tank with
+    stiffening ribs and forklift pockets on a concrete plinth. On top: a walkway with a handrail, the manway, the vent
+    with its gooseneck and an overfill alarm with a beacon. Front (-Y): the contents gauge, DIESEL and flammable
+    placards, a no-smoking sign. -X end: the lockable fill cabinet. +X end: the pump and filter set feeding the
+    generators, with valves and the supply and return lines going down into the ground."""
     reset(); o = []
-    o.append(box((2.95, 0.98, 0.25), V((0, 0, 0.125)), 'concrete', 0.03))                  # bund
-    for x in (-0.9, 0.9):
-        o.append(box((0.18, 0.7, 0.3), V((x, 0, 0.38)), 'dark_steel', 0.02))
-    o.append(cyl(0.4, 2.5, V((0, 0, 0.82)), 'paint_white', 32, (0, math.radians(90), 0), 0.04))
-    for x in (-1.25, 1.25):
-        o.append(cyl(0.4, 0.02, V((x, 0, 0.82)), 'paint_light', 32, (0, math.radians(90), 0), 0))
-    o.append(cyl(0.405, 0.12, V((0, 0, 0.82)), 'accent_power', 32, (0, math.radians(90), 0), 0))
-    o.append(cyl(0.12, 0.12, V((-0.6, 0, 1.25)), 'dark_steel', 16))                          # manhole
-    o.append(cyl(0.03, 0.7, V((0.8, 0.15, 1.5)), 'steel', 10))                              # vent
-    o.append(cyl(0.05, 0.08, V((0.8, 0.15, 1.88)), 'dark_steel', 10))
-    o.append(box((0.2, 0.05, 0.2), V((0, -0.42, 0.85)), 'hazard', 0.005))
-    # details: saddle straps, level gauge, fill pipe with cap, small ladder, feed pipe to the generator
-    for x in (-0.9, 0.9):
-        o.append(torus(0.41, 0.015, V((x, 0, 0.82)), 'dark_steel', (0, math.radians(90), 0), 32, 6))
-    o.append(cyl(0.07, 0.03, V((0.2, -0.38, 1.05)), 'steel', 16, (math.radians(70), 0, 0)))
-    o.append(cyl(0.05, 0.035, V((0.2, -0.395, 1.06)), 'screen', 16, (math.radians(70), 0, 0)))
-    o.append(cyl(0.04, 0.35, V((-1.0, 0.0, 1.38)), 'steel', 10))
-    o.append(cyl(0.055, 0.06, V((-1.0, 0.0, 1.58)), 'red_paint', 12))
-    for x in (0.15, 0.45):
-        o.append(box((0.03, 0.03, 1.0), V((x, -0.48, 0.65)), 'galvanised', 0.005))
-    for k in range(4):
-        o.append(box((0.3, 0.025, 0.025), V((0.3, -0.48, 0.35 + k * 0.22)), 'galvanised', 0.004))
-    o.append(tube_path([V((1.25, 0.2, 0.6)), V((1.42, 0.2, 0.6)), V((1.45, 0.2, 0.3))], 0.02, 'dark_steel', 8))
+    L, D, H = 2.7, 0.86, 1.5
+    z0 = 0.14
+    o.append(box((2.95, 0.98, z0), V((0, 0, z0 / 2)), 'concrete', 0.03))                     # plinth
+    o.append(box((L, D, 0.1), V((0, 0, z0 + 0.05)), 'dark_steel', 0.01))                      # skid with forklift pockets
+    for x in (-0.55, 0.55):
+        o.append(box((0.24, D + 0.01, 0.07), V((x, 0, z0 + 0.05)), 'soot', 0.004))
+    t0 = z0 + 0.1
+    o.append(box((L, D, H), V((0, 0, t0 + H / 2)), 'paint_green', 0.035, segs=3))           # outer bund skin
+    for x in [-L / 2 + 0.2 + k * (L - 0.4) / 6 for k in range(7)]:                           # vertical stiffeners
+        for y in (-1, 1):
+            o.append(box((0.06, 0.03, H - 0.1), V((x, y * (D / 2 + 0.012), t0 + H / 2)), 'paint_green', 0.008))
+    for y in (-1, 1):
+        o.append(box((L - 0.1, 0.035, 0.06), V((0, y * (D / 2 + 0.015), t0 + H - 0.08)), 'paint_green', 0.008))
+    for x in (-L / 2 + 0.06, L / 2 - 0.06):                                                  # corner lifting lugs
+        for y in (-D / 2 + 0.06, D / 2 - 0.06):
+            o.append(box((0.06, 0.06, 0.08), V((x, y, t0 + H + 0.04)), 'dark_steel', 0.008))
+    top = t0 + H
+    o.append(box((L - 0.04, D - 0.04, 0.012), V((0, 0, top + 0.006)), 'dark_steel', 0.003))   # chequer plate top
+    # manway, vent with gooseneck, overfill alarm with beacon, level probe
+    o.append(cyl(0.22, 0.06, V((-0.5, 0.05, top + 0.03)), 'paint_green', 24))
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        o.append(cyl(0.012, 0.03, V((-0.5 + math.cos(a) * 0.19, 0.05 + math.sin(a) * 0.19, top + 0.07)), 'steel', 6))
+    o.append(tube_path(smooth([V((0.9, 0.2, top)), V((0.9, 0.2, top + 0.55)), V((0.9, 0.08, top + 0.7)), V((0.9, -0.02, top + 0.6))], 3), 0.03, 'galvanised', 10))
+    o.append(cyl(0.05, 0.08, V((0.9, -0.02, top + 0.56)), 'dark_steel', 12))                # flame arrester
+    o.append(box((0.16, 0.1, 0.18), V((0.3, 0.25, top + 0.1)), 'paint_light', 0.01))          # overfill alarm
+    o.append(cyl(0.035, 0.08, V((0.3, 0.25, top + 0.23)), 'glow_alert', 12))
+    o.append(cyl(0.045, 0.02, V((0.3, 0.25, top + 0.2)), 'paint_dark', 12))
+    o.append(cyl(0.03, 0.12, V((0.0, 0.2, top + 0.06)), 'steel', 10))
+    o.append(tube_path([V((0.0, 0.2, top + 0.12)), V((0.0, 0.25, top + 0.14)), V((0.22, 0.25, top + 0.14))], 0.008, 'cable_dark', 6))
+    # walkway handrail on the back edge, ladder at the front left
+    for x in (-1.2, -0.2, 0.8, 1.25):
+        o.append(cyl(0.02, 0.95, V((x, D / 2 - 0.05, top + 0.48)), 'hazard', 8))
+    o.append(tube_path([V((-1.2, D / 2 - 0.05, top + 0.95)), V((1.25, D / 2 - 0.05, top + 0.95))], 0.022, 'hazard', 8))
+    o.append(tube_path([V((-1.2, D / 2 - 0.05, top + 0.5)), V((1.25, D / 2 - 0.05, top + 0.5))], 0.018, 'hazard', 8))
+    lx = -0.95
+    for dx in (-0.2, 0.2):
+        o.append(tube_path([V((lx + dx, -D / 2 - 0.16, z0)), V((lx + dx, -D / 2 - 0.12, top)), V((lx + dx, -D / 2 - 0.05, top + 0.9))], 0.018, 'galvanised', 8))
+    for k in range(6):
+        z = z0 + 0.25 + k * 0.25
+        o.append(cyl(0.014, 0.4, V((lx, -D / 2 - 0.15 + 0.03 * k / 6, z)), 'galvanised', 8, (0, math.radians(90), 0)))
+    # front: contents gauge, placards, sign
+    fy = -D / 2 - 0.03
+    o.append(cyl(0.1, 0.04, V((0.15, fy, t0 + 1.05)), 'steel', 24, (math.radians(90), 0, 0)))
+    o.append(cyl(0.085, 0.045, V((0.15, fy - 0.003, t0 + 1.05)), 'label', 24, (math.radians(90), 0, 0)))
+    o.append(box((0.006, 0.004, 0.07), V((0.17, fy - 0.03, t0 + 1.07)), 'red_paint', 0, (0, math.radians(-35), 0)))
+    o.append(box((0.6, 0.008, 0.16), V((0.15, fy, t0 + 0.72)), 'label', 0.003))             # DIESEL plate
+    for i in range(6):
+        o.append(box((0.05, 0.006, 0.08), V((-0.05 + i * 0.08, fy - 0.006, t0 + 0.72)), 'paint_dark', 0))
+    o.append(box((0.22, 0.008, 0.22), V((0.75, fy, t0 + 0.95)), 'red_paint', 0.002, (0, math.radians(45), 0)))  # flammable diamond
+    o.append(box((0.12, 0.009, 0.12), V((0.75, fy - 0.002, t0 + 0.95)), 'label', 0, (0, math.radians(45), 0)))
+    o.append(box((0.3, 0.008, 0.18), V((0.75, fy, t0 + 0.58)), 'accent_power', 0.002))       # UN plate
+    o.append(box((0.28, 0.009, 0.006), V((0.75, fy - 0.002, t0 + 0.58)), 'paint_dark', 0))
+    o.append(cyl(0.09, 0.008, V((-0.45, fy, t0 + 1.0)), 'red_paint', 24, (math.radians(90), 0, 0)))  # no smoking
+    o.append(cyl(0.07, 0.009, V((-0.45, fy - 0.002, t0 + 1.0)), 'label', 24, (math.radians(90), 0, 0)))
+    o.append(box((0.15, 0.01, 0.018), V((-0.45, fy - 0.006, t0 + 1.0)), 'red_paint', 0, (0, math.radians(45), 0)))
+    o.append(box((L + 0.02, D + 0.06, 0.1), V((0, 0, t0 + H - 0.3)), 'accent_power', 0.01))  # amber band
+    # -X end: lockable fill cabinet with the fill pipe inside the open front
+    cx = -L / 2 - 0.08
+    o.append(box((0.16, 0.5, 0.5), V((cx, -0.05, t0 + 0.75)), 'paint_green', 0.01))
+    o.append(box((0.02, 0.44, 0.44), V((cx - 0.085, -0.05, t0 + 0.75)), 'paint_dark', 0.004))
+    o.append(box((0.03, 0.06, 0.06), V((cx - 0.1, 0.12, t0 + 0.75)), 'steel', 0.004))
+    o.append(box((0.012, 0.3, 0.05), V((cx - 0.1, -0.08, t0 + 0.92)), 'label', 0))
+    # +X end: pump and filter set, valves, supply and return down into the ground
+    px = L / 2 + 0.08
+    o.append(box((0.14, 0.4, 0.06), V((px, 0, t0 + 0.3)), 'dark_steel', 0.006))
+    o.append(cyl(0.06, 0.22, V((px, -0.1, t0 + 0.45)), 'red_paint', 16))                     # filter bowl
+    o.append(cyl(0.07, 0.03, V((px, -0.1, t0 + 0.57)), 'steel', 16))
+    o.append(cyl(0.05, 0.14, V((px, 0.1, t0 + 0.42)), 'sign_blue', 14, (math.radians(90), 0, 0)))  # pump motor
+    for y, z in ((-0.1, 0.62), (0.1, 0.5)):
+        o.append(tube_path([V((L / 2 - 0.02, y, t0 + 0.9)), V((px, y, t0 + 0.9)), V((px + 0.02, y, z0 + 0.02)), V((px + 0.02, y, 0.0))], 0.022, 'dark_steel', 8))
+        o.append(box((0.08, 0.06, 0.06), V((px, y, t0 + 0.9)), 'steel', 0.006))
+        o.append(box((0.14, 0.02, 0.02), V((px + 0.05, y, t0 + 0.97)), 'red_paint', 0.004))   # valve lever
+    o.append(box((0.008, 0.06, 0.004), V((L / 2 + 0.02, 0.35, z0 + 0.1)), 'copper', 0))       # earth strap
     save(P('diesel_tank'), o)
 
 
@@ -398,37 +454,69 @@ def odf():
 
 
 def battery_container():
+    """An outdoor battery energy storage cabinet (3 x 1 cells): a white enclosure on a concrete plinth with three bays of
+    double doors (flush swing handles, intake grilles low, an amber band and green status LEDs per bay), a roof with
+    overhang and drip edge, cooling units with fans on both ends, a gas-release warning light, horn and E-stop on the
+    -X end, battery and high-voltage warning signs, and the DC/AC cables leaving the back through a conduit box into
+    the ground."""
     reset(); o = []
-    W, D, H = 2.95, 0.95, 1.9
-    o.append(box((W, D, 0.12), V((0, 0, 0.06)), 'concrete', 0.02))
-    o.append(box((W - 0.02, D - 0.02, H), V((0, 0, 0.12 + H / 2)), 'paint_white', 0.03))
-    for i in range(36):                                                                     # corrugated sides
-        x = -W / 2 + 0.08 + i * (W - 0.16) / 35
-        for y in (-D / 2 + 0.005, D / 2 - 0.005):
-            o.append(box((0.03, 0.025, H - 0.12), V((x, y, 0.12 + H / 2)), 'paint_white', 0.006))
-    for x in (-1.1, -0.65):
-        o.append(box((0.42, 0.02, H - 0.25), V((x, -D / 2 - 0.02, 0.12 + H / 2)), 'paint_light', 0.006))
-        o.append(box((0.025, 0.03, 0.3), V((x + 0.15, -D / 2 - 0.035, 0.12 + H / 2)), 'steel', 0.004))
-    o.append(box((0.6, 0.3, 0.45), V((0.9, 0, 0.12 + H + 0.22)), 'paint_light', 0.03))     # HVAC unit
-    o += fan_shroud(0.16, V((0.9, 0, 0.12 + H + 0.47)), 0.06)
-    o.append(box((W, 0.02, 0.12), V((0, -D / 2 - 0.02, 0.12 + H * 0.85)), 'accent_power', 0.004))
-    o.append(box((0.25, 0.02, 0.25), V((0.4, -D / 2 - 0.03, 1.2)), 'hazard', 0.004))
-    # details: corner castings, door lock bars and hinges, cable entry box, fire-suppression beacon, vent grilles
-    for x in (-W / 2 + 0.06, W / 2 - 0.06):
-        for y in (-D / 2 + 0.05, D / 2 - 0.05):
-            for z in (0.17, 0.12 + H - 0.05):
-                o.append(box((0.12, 0.1, 0.1), V((x, y, z)), 'dark_steel', 0.01))
-    for x in (-1.1, -0.65):
-        for dx in (-0.08, 0.08):
-            o.append(cyl(0.012, H - 0.3, V((x + dx, -D / 2 - 0.045, 0.12 + H / 2)), 'galvanised', 8))
-        for z in (0.45, 1.65):
-            o.append(cyl(0.015, 0.06, V((x - 0.2, -D / 2 - 0.03, 0.12 + z)), 'dark_steel', 8))
-    o.append(box((0.4, 0.2, 0.3), V((1.2, -D / 2 - 0.1, 0.45)), 'paint_grey', 0.015))
-    o.append(tube_path([V((1.2, -D / 2 - 0.15, 0.3)), V((1.2, -D / 2 - 0.25, 0.14)), V((1.2, -D / 2 - 0.4, 0.06))], 0.035, 'dark_steel', 8))
-    o.append(cyl(0.05, 0.1, V((-1.3, -0.2, 0.12 + H + 0.05)), 'glow_alert', 12))
-    o.append(cyl(0.06, 0.02, V((-1.3, -0.2, 0.12 + H + 0.01)), 'paint_dark', 12))
-    for x in (0.1, 0.55):
-        o += louvres(0.3, 0.25, V((x, -D / 2 - 0.02, 1.5)), '-Y', 5)
+    W, D, H = 2.62, 0.86, 2.0
+    z0 = 0.14
+    o.append(box((2.95, 0.98, z0), V((0, 0, z0 / 2)), 'concrete', 0.03))
+    o.append(box((W, D, 0.06), V((0, 0, z0 + 0.03)), 'dark_steel', 0.006))
+    b0 = z0 + 0.06
+    o.append(box((W, D, H), V((0, 0, b0 + H / 2)), 'paint_white', 0.02))
+    # roof with overhang, drip edge and a slight fall to the back
+    o.append(box((W + 0.08, D + 0.1, 0.05), V((0, 0.01, b0 + H + 0.03)), 'paint_light', 0.012))
+    o.append(box((W + 0.1, 0.02, 0.06), V((0, -D / 2 - 0.06, b0 + H + 0.02)), 'paint_light', 0.004))
+    fy = -D / 2 - 0.01
+    bay = W / 3
+    rnd = random.Random(3)
+    for i in range(3):
+        cx = -W / 2 + bay * (i + 0.5)
+        o.append(box((0.008, 0.012, H - 0.06), V((-W / 2 + bay * i + 0.004, fy, b0 + H / 2)), 'paint_grey', 0))   # bay seam
+        for s in (-1, 1):
+            dx = cx + s * (bay / 4 - 0.004)
+            o.append(box((bay / 2 - 0.03, 0.02, H - 0.12), V((dx, fy - 0.006, b0 + H / 2)), 'paint_white', 0.006))
+            o += louvres(bay / 2 - 0.14, 0.32, V((dx, fy - 0.018, b0 + 0.3)), '-Y', 6, m='paint_light', frame='paint_grey', depth=0.025)
+        o.append(box((0.006, 0.02, H - 0.12), V((cx, fy - 0.017, b0 + H / 2)), 'paint_grey', 0))             # door gap
+        for s in (-1, 1):                                                                       # flush swing handles
+            o.append(box((0.04, 0.014, 0.16), V((cx + s * 0.045, fy - 0.02, b0 + 1.05)), 'paint_dark', 0.005))
+            o.append(cyl(0.01, 0.01, V((cx + s * 0.045, fy - 0.03, b0 + 1.12)), 'steel', 8, (math.radians(90), 0, 0)))
+        o.append(box((0.1, 0.012, 0.03), V((cx, fy - 0.022, b0 + 1.62)), 'paint_dark', 0.003))               # status LEDs
+        for k in range(3):
+            o.append(led((0.014, 0.006, 0.01), V((cx - 0.03 + k * 0.03, fy - 0.03, b0 + 1.62)), 'led_status', rnd))
+        o.append(box((0.16, 0.01, 0.16), V((cx + 0.2, fy - 0.02, b0 + 1.32)), 'hazard', 0.002, (0, math.radians(45), 0)))  # warning triangle-ish
+        o.append(box((0.03, 0.012, 0.07), V((cx + 0.2, fy - 0.024, b0 + 1.33)), 'paint_dark', 0))
+        o.append(box((0.24, 0.01, 0.07), V((cx - 0.2, fy - 0.02, b0 + 1.82)), 'label', 0.002))               # bay number
+    o.append(box((W + 0.01, 0.03, 0.1), V((0, fy - 0.02, b0 + H - 0.14)), 'accent_power', 0.004))           # amber band
+    # ends: cooling units with fans
+    for s in (-1, 1):
+        ex = s * (W / 2 + 0.11)
+        o.append(box((0.22, D - 0.1, 1.2), V((ex, 0, b0 + 0.85)), 'paint_light', 0.02))
+        o += louvres(D - 0.3, 0.42, V((ex + s * 0.11, 0, b0 + 0.5)), '+X' if s > 0 else '-X', 7, m='paint_grey', frame='paint_dark', depth=0.025)
+        fc = V((ex + s * 0.112, 0, b0 + 1.1))
+        o.append(cyl(0.2, 0.02, fc, 'paint_dark', 28, (0, math.radians(90), 0)))
+        for k in (0.4, 0.75, 1.0):
+            o.append(torus(0.19 * k, 0.006, fc + V((s * 0.012, 0, 0)), 'dark_steel', (0, math.radians(90), 0), 28, 4))
+        for k in range(4):
+            o.append(box((0.006, 0.38, 0.008), fc + V((s * 0.012, 0, 0)), 'dark_steel', 0, (math.radians(45 * k), 0, 0)))
+        o.append(box((0.24, D - 0.08, 0.04), V((ex, 0, b0 + 1.47)), 'paint_light', 0.01))
+    # -X end above the cooling unit: gas-release light, horn, E-stop
+    ex = -W / 2 - 0.02
+    o.append(box((0.04, 0.24, 0.12), V((ex, -0.15, b0 + 1.75)), 'paint_dark', 0.006))
+    o.append(box((0.045, 0.2, 0.08), V((ex - 0.005, -0.15, b0 + 1.75)), 'glow_alert', 0.004))
+    o.append(cyl(0.06, 0.06, V((ex - 0.02, 0.18, b0 + 1.78)), 'red_paint', 16, (0, math.radians(90), 0), r2=0.08))
+    o.append(box((0.04, 0.12, 0.12), V((ex, 0.2, b0 + 1.58)), 'hazard', 0.008))
+    o.append(cyl(0.035, 0.04, V((ex - 0.03, 0.2, b0 + 1.58)), 'red_paint', 16, (0, math.radians(90), 0)))
+    # back: conduit box and cables into the ground, earth bar
+    by = D / 2 + 0.05
+    o.append(box((0.6, 0.1, 0.36), V((0.6, by, b0 + 0.3)), 'paint_grey', 0.012))
+    for k in range(4):
+        x = 0.42 + k * 0.12
+        o.append(tube_path(smooth([V((x, by, b0 + 0.12)), V((x, by + 0.05, z0)), V((x, by + 0.12, 0.0))], 3), 0.022, 'cable_dark', 8))
+    o.append(box((0.3, 0.02, 0.04), V((-0.8, by - 0.03, b0 + 0.15)), 'copper', 0.004))
+    o.append(box((0.4, 0.01, 0.12), V((-0.2, by - 0.04, b0 + 1.5)), 'label', 0.002))
     save(P('battery_container'), o)
 
 

@@ -794,8 +794,14 @@ public partial class WorldView : Node3D
             var glass = new HashSet<(int x, int z, int dir)>();
             if (cut)
             {
-                foreach (var r in _state.Rooms.Where(r => r.Walled && r.BuildingId == b.Id && r.Floor == f && r.Stage == Stage.Done))
-                    foreach (var e in GameState.Perimeter(r.X, r.Z, r.W, r.D)) edges.Add(e);
+                // office zones with a glass front show their door side as a glass partition; it also stands in for the
+                // corridor's (or the next room's) side of that wall, only the facade and free solid walls stay solid
+                var rooms = _state.Rooms.Where(r => r.Walled && r.BuildingId == b.Id && r.Floor == f && r.Stage == Stage.Done).ToList();
+                var fronts = rooms.SelectMany(_state.GlassFront).ToHashSet();
+                fronts.ExceptWith(edges);
+                foreach (var r in rooms)
+                    foreach (var e in GameState.Perimeter(r.X, r.Z, r.W, r.D)) if (!fronts.Contains(e)) edges.Add(e);
+                glass.UnionWith(fronts);
                 // separate inner walls and glass partitions (free walls)
                 foreach (var w in _state.Walls.Where(w => w.BuildingId == b.Id && w.Floor == f && w.Stage == Stage.Done && !_state.IsPlanned(w.Id)))
                     foreach (var e in w.Edges()) (w.Glass ? glass : edges).Add(e);
@@ -842,20 +848,62 @@ public partial class WorldView : Node3D
         }
     }
 
-    static readonly Color GlassTint = new("#a9d8ee", 0.32f);
+    /// <summary>Partition glass: clear, a faint green edge tint, sharp reflections.</summary>
+    static readonly StandardMaterial3D PartitionGlass = new()
+    {
+        AlbedoColor = new Color(0.72f, 0.84f, 0.86f, 0.16f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        Roughness = 0.04f, Metallic = 0.25f, MetallicSpecular = 0.9f, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+    };
+    /// <summary>Frosted manifestation band at eye height, so nobody walks into the glass.</summary>
+    static readonly StandardMaterial3D Frosted = new()
+    {
+        AlbedoColor = new Color(0.94f, 0.96f, 0.97f, 0.62f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.85f,
+    };
+    /// <summary>Anodised aluminium of the partition frames.</summary>
+    static readonly StandardMaterial3D PartitionFrame = new() { AlbedoColor = new Color("#9aa1a7"), Roughness = 0.32f, Metallic = 0.75f };
 
-    /// <summary>Glass partitions: a see-through pane with a slim dark frame on top and at the floor.</summary>
+    /// <summary>
+    /// Glass partitions (free glass walls and the glass fronts of office zones): a clear pane per straight run, an
+    /// aluminium head and floor track, slim mullions at every metre and a frosted band at eye height (with a thin second
+    /// line above it) when the wall is drawn tall enough to show it.
+    /// </summary>
     void GlassWalls(Node3D root, IEnumerable<(int x, int z, int dir)> edges, float y, float h)
     {
         var list = edges.ToList();
-        Walls(root, list, y, h, GlassTint, GlassTint, null);
-        foreach (var (x, z, dir) in list)
+        foreach (var dir in new[] { 0, 1 })
+            foreach (var g in list.Where(e => e.dir == dir).GroupBy(e => dir == 0 ? e.x : e.z))
+            {
+                var along = g.Select(e => dir == 0 ? e.z : e.x).Distinct().OrderBy(v => v).ToList();
+                var start = along[0]; var prev = start;
+                for (var i = 1; i <= along.Count; i++)
+                {
+                    if (i < along.Count && along[i] == prev + 1) { prev = along[i]; continue; }
+                    GlassRun(root, dir, g.Key, start, prev - start + 1, y, h);
+                    if (i < along.Count) { start = along[i]; prev = start; }
+                }
+            }
+    }
+
+    void GlassRun(Node3D root, int dir, int key, int start, int len, float y, float h)
+    {
+        Vector3 At(float along, float up) => dir == 0 ? new Vector3(key, y + up, along) : new Vector3(along, y + up, key);
+        Vector3 Size(float along, float up, float across) => dir == 0 ? new Vector3(across, up, along) : new Vector3(along, up, across);
+        MeshInstance3D Part(Vector3 pos, Vector3 size, Material m, bool shadow)
         {
-            var mid = dir == 0 ? new Vector3(x, 0, z + 0.5f) : new Vector3(x + 0.5f, 0, z);
-            var size = dir == 0 ? new Vector3(0.16f, 0.08f, 1f) : new Vector3(1f, 0.08f, 0.16f);
-            Box(root, mid + new Vector3(0, y + h - 0.04f, 0), size, new Color("#3a4652"), 0.5f, 0.4f);
-            Box(root, mid + new Vector3(0, y + 0.04f, 0), size, new Color("#3a4652"), 0.5f, 0.4f);
+            var mi = new MeshInstance3D { Mesh = new BoxMesh { Size = size }, Position = pos, MaterialOverride = m };
+            if (!shadow) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+            root.AddChild(mi);
+            return mi;
         }
+        var mid = start + len / 2f;
+        const float track = 0.06f;
+        Part(At(mid, h / 2), Size(len, h - 2 * track, 0.022f), PartitionGlass, false);
+        Part(At(mid, track / 2), Size(len, track, 0.09f), PartitionFrame, true);
+        Part(At(mid, h - track / 2), Size(len, track, 0.09f), PartitionFrame, true);
+        for (var k = 0; k <= len; k++)
+            Part(At(start + k, h / 2), Size(0.045f, h - 2 * track, 0.07f), PartitionFrame, true);
+        if (h > 1.2f) Part(At(mid, 1.05f), Size(len - 0.05f, 0.12f, 0.026f), Frosted, false);
+        if (h > 1.6f) Part(At(mid, 1.5f), Size(len - 0.05f, 0.025f, 0.026f), Frosted, false);
     }
 
     /// <summary>Draw wall edges as merged runs so a long wall is one mesh.</summary>

@@ -30,7 +30,7 @@ public static partial class TestRunner
     static int Capacity(GameState g, Room r) => r.Type switch
     {
         RoomType.Meeting or RoomType.Canteen or RoomType.Executive => g.In(r, ObjKind.Chair).Count(),
-        RoomType.Lounge => g.In(r, ObjKind.Sofa).Count() * 2 + g.In(r, ObjKind.Chair).Count(),
+        RoomType.Lounge => g.In(r, ObjKind.Sofa).Count() * 2 + g.In(r, ObjKind.Chair, ObjKind.Armchair).Count(),
         RoomType.Soc => g.In(r, ObjKind.SocDesk).Count(),
         RoomType.Lab => g.In(r, ObjKind.LabBench).Count(),
         _ => g.In(r, ObjKind.Desk).Count(),
@@ -123,5 +123,42 @@ public static partial class TestRunner
         help.AutoArea = 1;
         Check(h.RefurnishResized(0) == 1 && h.In(help, ObjKind.Desk).Count() == before, "a resized zone is laid out anew");
         Check(h.RefurnishResized(0) == 0, "and only once");
+
+        OfficePieceTests();
+    }
+
+    /// <summary>Last HD round: printers, whiteboards, armchairs and lockers in the zones, and glass fronts on the door side.</summary>
+    static void OfficePieceTests()
+    {
+        var g = ZoneSite();
+        var team = Zone(g, RoomType.Office, 4, 11, 11);
+        Check(g.In(team, ObjKind.Printer).Count() == 1, "a team office gets a printer");
+        Check(g.In(team, ObjKind.Whiteboard).Count() == 1, "and a whiteboard for the teams");
+        var meet = Zone(g, RoomType.Meeting, 16, 6, 6);
+        Check(g.In(meet, ObjKind.Whiteboard).Count() == 1, "a meeting room gets a whiteboard");
+        var lounge = Zone(g, RoomType.Lounge, 23, 10, 6);
+        Check(g.In(lounge, ObjKind.Armchair).Count() >= 2 && !g.In(lounge, ObjKind.Chair).Any(), "the lounge has armchairs, no office chairs");
+        var sec = Zone(g, RoomType.Security, 34, 6, 5);
+        Check(g.In(sec, ObjKind.Lockers).Any() && !g.In(sec, ObjKind.Cabinet).Any(), "the security room has staff lockers");
+        foreach (var z in new[] { team, meet, lounge, sec })
+        {
+            var sim = new Simulation(g);
+            foreach (var c in g.Objects.Where(o => Catalog.IsSeat(o.Kind) && o.Floor == z.Floor && z.Contains(o.X, o.Z)))
+                Check(sim.Nav.Find(new Pt(20, 19, 0), 0, (x, q) => x == c.X && q == c.Z, NavMode.Walk) != null, $"{z.Type}: seat {c.X},{c.Z} still reachable");
+        }
+        Check(Catalog.IsSeat(ObjKind.Armchair) && !Catalog.Objects[ObjKind.Armchair].Blocks, "people sit in armchairs");
+
+        // glass fronts: the whole door side of a team office or meeting room, never the CEO office, canteen or security room
+        var front = g.GlassFront(team).ToList();
+        Check(front.Count == team.W && front.All(e => e.dir == 1 && e.z == 18), $"the team office shows its corridor side as glass ({front.Count})");
+        Check(g.GlassFront(meet).Count() == meet.W, "so does the meeting room");
+        Check(!g.GlassFront(lounge).Any() && !g.GlassFront(sec).Any(), "the lounge and the security room keep solid walls");
+        var e = ZoneSite();
+        var ceo = Zone(e, RoomType.Executive, 4, 5, 6);
+        var board = Zone(e, RoomType.Executive, 12, 8, 6);
+        Check(!e.GlassFront(ceo).Any() && e.GlassFront(board).Count() == board.W, "the directors' room has a glass front, the CEO office not");
+        var help = Zone(e, RoomType.Office, 22, 10, 8);
+        e.SetStyle(help, InteriorStyle.Tech);
+        Check(!e.GlassFront(help).Any(), "a helpdesk keeps solid walls");
     }
 }

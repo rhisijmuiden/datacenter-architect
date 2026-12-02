@@ -50,6 +50,8 @@ public enum ObjKind
     ReceptionDesk, LogoWall, SpeedGate, CheckInKiosk, GuardPodium,
     // street furniture (outdoor HD pass). Numbered with a gap after DistSwitch so kinds other branches add in between keep their numbers.
     WasteBin = DistSwitch + 40, Planter, Flagpole, SmokingShelter, SiteSign,
+    // small office pieces the office zones place (last HD round). Own gap after DistSwitch, clear of the street furniture.
+    Printer = DistSwitch + 60, Whiteboard, Armchair, Lockers,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -104,6 +106,9 @@ public static class Catalog
     /// <summary>Things that link all floors of a building: the freight lift, the passenger lift and stairs.</summary>
     public static bool IsShaft(ObjKind k) => k is ObjKind.Lift or ObjKind.PassengerLift or ObjKind.Stairs;
 
+    /// <summary>Something a person sits on at work or on a break: an office chair or a lounge armchair.</summary>
+    public static bool IsSeat(ObjKind k) => k is ObjKind.Chair or ObjKind.Armchair;
+
     /// <summary>Whether people moving this way may use a floor link: carried loads need the freight lift.</summary>
     public static bool ShaftAllows(ObjKind k, NavMode m) => k == ObjKind.Lift || (m == NavMode.Walk && IsShaft(k));
 
@@ -139,6 +144,10 @@ public static class Catalog
         [ObjKind.Microwave] = new(ObjKind.Microwave, "obj_microwave", 1, 1, 650, Where.Room, true),
         [ObjKind.Coffee] = new(ObjKind.Coffee, "obj_coffee", 1, 1, 2900, Where.Room, true, PowerKw: 0.3),
         [ObjKind.Sofa] = new(ObjKind.Sofa, "obj_sofa", 2, 1, 1600, Where.Room, true),
+        [ObjKind.Printer] = new(ObjKind.Printer, "obj_printer", 1, 1, 3200, Where.Room, true, PowerKw: 0.4),
+        [ObjKind.Whiteboard] = new(ObjKind.Whiteboard, "obj_whiteboard", 2, 1, 450, Where.Room, true),
+        [ObjKind.Armchair] = new(ObjKind.Armchair, "obj_armchair", 1, 1, 750, Where.Room, false),
+        [ObjKind.Lockers] = new(ObjKind.Lockers, "obj_lockers", 1, 1, 520, Where.Room, true),
         [ObjKind.Terminal] = new(ObjKind.Terminal, "obj_terminal", 1, 1, 2400, Where.Room, true, PowerKw: 0.2),
         [ObjKind.CrashCart] = new(ObjKind.CrashCart, "obj_crashcart", 1, 1, 1900, Where.Hall, false),
         [ObjKind.Tree] = new(ObjKind.Tree, "obj_tree", 1, 1, 350, Where.Outside, true),

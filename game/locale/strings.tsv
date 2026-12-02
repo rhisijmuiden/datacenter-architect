@@ -167,6 +167,10 @@ obj_vending	Vending machine	Frisdrankautomaat
 obj_microwave	Microwave	Magnetron
 obj_coffee	Coffee machine	Koffieautomaat
 obj_sofa	Sofa	Bank
+obj_printer	Printer	Printer
+obj_whiteboard	Whiteboard	Whiteboard
+obj_armchair	Armchair	Fauteuil
+obj_lockers	Lockers	Lockers
 obj_terminal	Work terminal	Werkterminal
 obj_crashcart	Crash cart	Monitorkarretje
 obj_tree	Tree	Boom
