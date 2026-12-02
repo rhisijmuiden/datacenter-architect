@@ -125,6 +125,62 @@ public static partial class TestRunner
         Check(h.RefurnishResized(0) == 0, "and only once");
 
         OfficePieceTests();
+        ZonePaintTests();
+    }
+
+    /// <summary>
+    /// Bug 2026-12-02 (Reinder, v0.11.0): dragging an office zone with the default room tool (the paint brush) gave it
+    /// neither walls nor a door. The brush on open floor now builds the zone with its own walls and door; painting a space
+    /// that walls already close in stays painting; zones painted open in older saves can still get walls and a door.
+    /// </summary>
+    static void ZonePaintTests()
+    {
+        // the paint brush on open floor next to the corridor: walls and the door on the corridor side
+        var g = ZoneSite();
+        Check(g.ZoneWantsWalls(RoomType.Office, 4, 12, 6, 6, 0), "a zone painted on open floor wants its own walls");
+        var r = g.DragZone(RoomType.Office, 4, 12, 6, 6, 0, out var why, out var doorless);
+        Check(why == null && r != null && r.Walled && !doorless, $"the brush builds the zone with walls ({why})");
+        Check(r != null && g.DoorsOf(r).Any(d => d.Z == 18 && d.Dir == 1), "and its own door on the corridor");
+        Check(r != null && g.In(r, ObjKind.Desk).Count() == 4, "and lays it out");
+        Check(!g.ZoneWantsWalls(RoomType.Meeting, 4, 12, 6, 6, 0), "painting over a zone changes its type, no new walls");
+        Check(!g.ZoneWantsWalls(RoomType.DataHall, 12, 4, 6, 6, 0), "other room types keep the paint tool");
+        Check(!g.ZoneWantsWalls(RoomType.Office, 50, 50, 4, 4, 0), "not outside a building");
+
+        // no corridor at all: the door opens onto the open office floor
+        var o = GameState.New(new NewGameOptions { Company = "Polder Datacenters", Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+        o.Options.Events = false;
+        o.AddBuilding(BuildingKind.Office, 2, 2, 30, 30, 1);
+        var mid = o.DragZone(RoomType.Meeting, 12, 12, 6, 6, 0, out _, out var noDoor);
+        Check(mid != null && mid.Walled && !noDoor && o.DoorsOf(mid).Any(), "a zone in the middle of an open floor opens onto that floor");
+
+        // a space the player closed in with walls: painting it just gives it the type
+        var c = ZoneSite();
+        c.AddWalls(0, 4, 10, 10, 10);
+        c.AddWalls(0, 4, 10, 4, 18);
+        c.AddWalls(0, 10, 10, 10, 18);
+        Check(!c.ZoneWantsWalls(RoomType.Office, 4, 10, 6, 8, 0), "a closed space is painted, not walled again");
+
+        // an older save: a zone painted open on the floor gets its walls and door from the inspector
+        var s = ZoneSite();
+        Check(s.PaintRoom(RoomType.Office, 4, 12, 6, 6, 0) == null, "paint a zone the old way");
+        var open = s.Rooms.First(q => q.Type == RoomType.Office);
+        Check(!open.Walled && !s.DoorsOf(open).Any() && s.CanWallZone(open), "it lies open, without walls or a door");
+        Check(s.WallZone(open) == null, "walls and door can be added");
+        var walled = s.Rooms.First(q => q.Id == open.Id);
+        Check(walled.Walled && walled.X == 4 && walled.Z == 12 && walled.W == 6 && walled.D == 6, "same room, now with walls");
+        Check(s.DoorsOf(walled).Any(d => d.Z == 18 && d.Dir == 1), "with its own door on the corridor");
+        Check(!s.CanWallZone(walled), "and the button goes away");
+        Check(s.In(walled, ObjKind.Desk).Count() == 4, "laid out with the doorway clear");
+        var sim = new Simulation(s);
+        foreach (var ch in s.In(walled, ObjKind.Chair))
+            Check(sim.Nav.Find(new Pt(20, 19, 0), 0, (x, q) => x == ch.X && q == ch.Z, NavMode.Walk) != null, $"chair {ch.X},{ch.Z} reachable after walling");
+
+        // and a save keeps it all
+        SaveSystem.Save(g, "unit-test-zone-paint");
+        var l = SaveSystem.Load("unit-test-zone-paint");
+        var lr = l?.Rooms.FirstOrDefault(q => q.Id == r?.Id);
+        Check(lr != null && lr.Walled && l.DoorsOf(lr).Any(d => d.Z == 18) && !l.CanWallZone(lr), "a save keeps the zone's walls and door");
+        SaveSystem.Delete("unit-test-zone-paint");
     }
 
     /// <summary>Last HD round: printers, whiteboards, armchairs and lockers in the zones, and glass fronts on the door side.</summary>
