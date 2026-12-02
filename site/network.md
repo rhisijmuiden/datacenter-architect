@@ -75,6 +75,8 @@ Traffic goes to the IX and peers first and the rest over transit. Each online ra
 
 {% include shot.html src="network-panel" caption="Infrastructure › Network: carriers, ports and commits, the IX, peering requests and warnings for single points of failure." %}
 
+{% include shot.html src="mmr" caption="The meet-me room: frames full of patch cords under the yellow fiber runner." %}
+
 ## Network redundancy
 
 The network screen shows N, N+1 or 2N per link and warns about **single points of failure**:

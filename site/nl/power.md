@@ -78,6 +78,10 @@ Een hal heeft **A/B-voeding** als hij al zijn racks laat draaien nadat zijn groo
 
 **32 A-racks** (producten van 7,4 kW) hebben A/B-voeding **en** warme/koude gangen in de hal nodig.
 
+{% include shot.html src="ups-room" caption="Een UPS-ruimte in first person: modulaire UPS'en, kabelladders erboven en rubbermatten ervoor." %}
+
+{% include shot.html src="switch-room" caption="De schakelruimte: de hoofdverdeler met zijn schakelaars en mimic-schema." %}
+
 ## Noodstroom
 
 ### Generatoren
@@ -93,6 +97,10 @@ Generatoren (1 MW per stuk, een 20ft-container van 6 × 3 m op een bodemtank van
 ### UPS-autonomie
 
 De UPS overbrugt de seconden tot de generatoren draaien. De autonomie in minuten is **accu-kWh ÷ draaiende IT-kW × 60**. Vier accukasten (160 kWh) op 240 kW racks geven 40 minuten. UPS'en en accu's gaan vijf jaar mee; daarna moeten ze voor de halve prijs vervangen worden.
+
+{% include shot.html src="gensets" caption="Netuitval: de rode alarmbalk, en de generatoren starten met zwarte rook bij een koude start." %}
+
+{% include shot.html src="yard" caption="Een dubbelwandige dieseltank en een batterijcontainer op het buitenterrein." %}
 
 ## Energie
 
