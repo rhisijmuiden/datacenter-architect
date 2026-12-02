@@ -2573,7 +2573,10 @@ public partial class Main : Node3D
         // --energy-demo: solar fields, wind turbines and batteries, 45 measured days and the green label (screenshots)
         if (args.Contains("--energy-demo") && _state != null) EnergyDemo(_state);
         if (args.Contains("--env-demo")) EnvDemo(args.Contains("--close"));
-        if (args.Contains("--outdoor-demo")) OutdoorDemo(args.Contains("--close") ? 1 : args.Contains("--gate") ? 2 : args.Contains("--seats") ? 3 : args.Contains("--yard") ? 4 : 0);
+        if (args.Contains("--outdoor-demo")) OutdoorDemo(args.Contains("--close") ? 1 : args.Contains("--gate") ? 2 : args.Contains("--seats") ? 3 : args.Contains("--yard") ? 4 : args.Contains("--trees") ? 5 : 0);
+        // these demos set their own summer afternoon: --time still wins (winter trees, night)
+        if ((args.Contains("--env-demo") || args.Contains("--outdoor-demo")) && tmi >= 0 && tmi + 1 < args.Length)
+            _state.Hours = (DateTime.Parse(args[tmi + 1], System.Globalization.CultureInfo.InvariantCulture) - GameState.Epoch).TotalHours;
         if (args.Contains("--nettree-demo") && _state != null)
         {
             // network tree: without the spine the demo hall runs on two Edge 48s, not every rack gets a B port
@@ -2766,6 +2769,7 @@ public partial class Main : Node3D
             case 2: _cam.SetView(0.9f, 0.28f, 13, new Vector3(px - 4, 1, pz + 7)); break;
             case 3: _cam.SetView(0.1f, 0.22f, 9, new Vector3(px + 6, 0.6f, pz + 1)); break;
             case 4: _cam.SetView(0.75f, 0.26f, 8, new Vector3(px + 17.5f, 0.9f, pz + 11)); break;
+            case 5: _cam.SetView(0.75f, 0.1f, 12, new Vector3(px + 19, 3, pz + 13)); break;
             default: _cam.SetView(0.5f, 0.45f, 34, new Vector3(px + 8, 0, pz + 7)); break;
         }
     }
