@@ -41,6 +41,9 @@ uniform float metres;
 uniform float moss;
 uniform float floor_h;
 uniform float slab;
+global uniform float wx_wet;
+global uniform float wx_snow;
+global uniform float wx_frost;
 varying vec3 wpos;
 varying vec3 wnrm;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -72,8 +75,14 @@ void fragment() {
     float m = moss * (1.0 - smoothstep(0.0, 1.2, wpos.y)) * smoothstep(0.45, 0.75, fbm(vec2(u, wpos.y) * 1.3));
     col = mix(col, col * vec3(0.62, 0.78, 0.48), m * 0.6);
     if (top) col = base;
+    // rain soaks the wall: darker, more so where the streaks run and at the foot; a little gloss
+    float soak = wx_wet * clamp(0.55 + streak * 0.6 + splash * 0.4, 0.0, 1.0);
+    col *= 1.0 - soak * 0.32;
+    // snow on sills, copings and other tops; frost greys the wall a touch on cold mornings
+    if (top) col = mix(col, vec3(0.9, 0.93, 0.97), smoothstep(0.0, 0.3, wx_snow * 1.2 - (1.0 - fbm(wpos.xz * 1.7)) * 0.5));
+    col = mix(col, vec3(0.82, 0.86, 0.9), wx_frost * 0.12);
     ALBEDO = col;
-    ROUGHNESS = clamp(0.86 - streak * 0.08 + splash * 0.06, 0.0, 1.0);
+    ROUGHNESS = clamp(0.86 - streak * 0.08 + splash * 0.06 - soak * 0.38, 0.0, 1.0);
     if (has_normal && !top) {
         // normal maps may be imported as two channels (RG): rebuild the third
         vec2 nxy = (texture(normal_tex, uv).rg * 2.0 - 1.0) * 0.9;

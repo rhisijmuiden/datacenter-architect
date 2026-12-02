@@ -68,6 +68,7 @@ public partial class WorldView
     static void RoadDetail(Node3D root, int s)
     {
         var kerb = Textured(new StandardMaterial3D { AlbedoColor = Lift(new Color("#b9b5ad")), Roughness = 0.85f }, "concrete_floor_02", 1.2f, 10, 0.6f);
+        WeatherCoat.Ground(kerb, false);
         var kerbs = new List<Transform3D>();
         var lines = new List<Transform3D>();
         var grates = new List<Transform3D>();

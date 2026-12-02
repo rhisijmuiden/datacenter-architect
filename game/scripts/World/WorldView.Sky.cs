@@ -32,7 +32,10 @@ public partial class WorldView
     public int SnapFrames;
 
     DirectionalLight3D _moon;
-    GpuParticles3D _rain, _snow;
+    GpuParticles3D _rain, _snow, _splash;
+    // night and weather in HD (World/WeatherCoat.cs): ground that stays wet after a shower, frost, bare trees, mist
+    float _damp, _frost, _bare = -1, _mist, _twinkle;
+    int _coverRev = -1, _splashDetail = -1;
     StandardMaterial3D _grassMat, _plotGrassMat, _crownMat, _crown2Mat, _fieldMat;
     /// <summary>Shared materials that change with the time of day and the season.</summary>
     public static readonly StandardMaterial3D WindowMat = new() { AlbedoColor = new Color("#34536e"), Roughness = 0.2f, EmissionEnabled = true, Emission = new Color("#ffd98a"), EmissionEnergyMultiplier = 0 };
@@ -115,7 +118,7 @@ public partial class WorldView
     };
 
     Season _lastSeason = (Season)(-1);
-    float _lastSnow = -1;
+    float _lastSnow = -1, _lastFrost = -1;
 
     /// <summary>Called every frame from Sync: eases the light, sky, weather and season colours to the game clock.</summary>
     void UpdateSky(double delta)
@@ -151,8 +154,10 @@ public partial class WorldView
         _snowK = Mathf.Lerp(_snowK, (float)w.SnowCover, SnapFrames > 0 ? 1 : Mathf.Min(1, dt * 0.25f));
         if (SnapFrames > 0) SnapFrames--;
 
-        // --- sun and moon ---
         var hour = (float)date.TimeOfDay.TotalHours;
+        WeatherSurfaces(w, dt, hour, date, wetT);
+
+        // --- sun and moon ---
         var yaw = -38 - (hour - 13) * 12;
         var lightElev = Mathf.Max(elev, 10);
         if (Sun != null)
@@ -209,10 +214,12 @@ public partial class WorldView
             WalkLook(env);
             UpdatePlumes();
             env.FogDensity = Indoor ? 0.0006f : 0.0007f + _fogK * 0.0075f + night * 0.0008f;
+            NightAir(env, night, hour, date);
         }
 
         // --- precipitation follows the camera ---
         var r = Mathf.Clamp(WeatherRadius, 18, 90);
+        Splashes(r);
         foreach (var (p, amount) in new[] { (_rain, _wet), (_snow, _flakes) })
         {
             var on = amount > 0.02f && !Indoor;
@@ -238,15 +245,16 @@ public partial class WorldView
         {
             _lampEnergy = lamp;
             foreach (var n in GetTree().GetNodesInGroup(Models.NightLightGroup))
-                if (n is Light3D l) { l.LightEnergy = lamp; l.Visible = lamp > 0.02f; }
+                if (n is Light3D l) { l.LightEnergy = lamp * (l.HasMeta(LampGain) ? (float)l.GetMeta(LampGain) : 1f); l.Visible = lamp > 0.02f; }
         }
 
         // --- seasons and snow ---
-        if (_lastSeason != w.Season || Mathf.Abs(_snowK - _lastSnow) > 0.01f)
+        if (_lastSeason != w.Season || Mathf.Abs(_snowK - _lastSnow) > 0.01f || Mathf.Abs(_frost - _lastFrost) > 0.02f)
         {
-            _lastSeason = w.Season; _lastSnow = _snowK;
+            _lastSeason = w.Season; _lastSnow = _snowK; _lastFrost = _frost;
             var (leaf, leaf2, tint) = SeasonColors(w.Season);
-            var snowy = _snowK * 0.85f;
+            // hoar frost whitens the grass on cold clear mornings
+            var snowy = Mathf.Max(_snowK * 0.85f, _frost * 0.45f);
             if (_grassMat != null) _grassMat.AlbedoColor = Lift(Mul(Brand.Grass, tint).Lerp(SnowColor, snowy));
             if (_hillMat != null) _hillMat.AlbedoColor = Lift(Mul(Brand.Grass, tint).Lerp(SnowColor, snowy));
             if (_plotGrassMat != null) _plotGrassMat.AlbedoColor = Lift(Mul(Brand.PlotGrass, tint).Lerp(SnowColor, snowy));
@@ -262,6 +270,6 @@ public partial class WorldView
             RoofMat.AlbedoColor = RoofColor.Lerp(SnowColor, _snowK);
             RoofTopMat.AlbedoColor = RoofTopColor.Lerp(SnowColor, _snowK);
         }
-        UpdateGrassField(_wind, _snowK, _grassColour);
+        UpdateGrassField(_wind, Mathf.Max(_snowK, _frost * 0.5f), _grassColour);
     }
 }

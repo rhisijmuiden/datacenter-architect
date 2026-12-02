@@ -23,30 +23,69 @@ kit.PALETTE.update({
     'solar_cell': ((0.07, 0.12, 0.22, 1), 0.3, 0.12),
     'alu': ((0.75, 0.77, 0.79, 1), 0.8, 0.3),
     'turbine_white': ((0.93, 0.94, 0.95, 1), 0.0, 0.4),
+    'weldmesh': ((0.13, 0.145, 0.16, 1), 0.2, 0.45),
+    'sign_white': ((0.92, 0.93, 0.92, 1), 0.0, 0.5),
 })
 
 
+def access_pillar(o, x, z, face=1):
+    """Drive-up access pillar: a steel column at car-window height with a card reader, keypad, intercom speaker, camera
+    and a rain hood; on a concrete pad, protected by a yellow bollard."""
+    o.append(box(gs(0.4, 0.1, 0.4), g(x, 0.05, z), 'concrete', 0.015))
+    o.append(box(gs(0.14, 1.25, 0.14), g(x, 0.72, z), 'paint_dark', 0.02))
+    o.append(box(gs(0.26, 0.42, 0.16), g(x, 1.3, z), 'paint_grey', 0.03))
+    o.append(box(gs(0.3, 0.04, 0.22), g(x, 1.53, z + face * 0.02), 'paint_dark', 0.01))      # hood
+    o.append(box(gs(0.18, 0.1, 0.01), g(x, 1.4, z + face * 0.082), 'screen', 0.004))         # display
+    o.append(box(gs(0.12, 0.08, 0.01), g(x, 1.27, z + face * 0.082), 'paint_dark', 0.003))   # card reader
+    o.append(box(gs(0.05, 0.015, 0.012), g(x, 1.27, z + face * 0.088), 'glow_ok', 0.002))
+    for i in range(3):
+        for j in range(3):
+            o.append(box(gs(0.022, 0.018, 0.008), g(x - 0.035 + i * 0.035, 1.19 - j * 0.026, z + face * 0.084), 'steel', 0.002))  # keypad
+    o.append(cyl(0.035, 0.01, g(x, 1.11, z + face * 0.083), 'paint_dark', 12, (math.radians(90), 0, 0), 0))  # speaker grille
+    o.append(cyl(0.018, 0.03, g(x, 1.47, z + face * 0.085), 'glass', 10, (math.radians(90), 0, 0), 0))     # camera
+    o.append(cyl(0.06, 0.8, g(x - 0.35, 0.4, z + face * 0.25), 'hazard', 14, bevel=0.01))   # guard bollard
+    o.append(box(gs(0.125, 0.06, 0.125), g(x - 0.35, 0.62, z + face * 0.25), 'paint_dark', 0.005))
 
+
+def site_sign(o, x, y, z, face=1):
+    """A blue site sign with a white border and pictogram blocks (private property, CCTV)."""
+    o.append(box(gs(0.5, 0.35, 0.012), g(x, y, z), 'sign_white', 0.004))
+    o.append(box(gs(0.46, 0.31, 0.004), g(x, y, z + face * 0.008), 'sign_blue', 0.0))
+    o.append(box(gs(0.12, 0.08, 0.004), g(x - 0.13, y + 0.06, z + face * 0.011), 'sign_white', 0.0))  # camera pictogram
+    o.append(cyl(0.02, 0.004, g(x - 0.08, y + 0.06, z + face * 0.012), 'sign_white', 10, (math.radians(90), 0, 0), 0))
+    for k in range(3):
+        o.append(box(gs(0.2 - k * 0.04, 0.02, 0.004), g(x + 0.08, y + 0.08 - k * 0.05, z + face * 0.011), 'sign_white', 0.0))
 
 
 
 def ped_gate():
+    """Personnel gate: square posts, a mesh-filled leaf in a welded frame with a kick plate, a magnetic lock, a hydraulic
+    closer, a lever handle, and a card reader with keypad on the post at the outside."""
     reset(); o = []
     for x in (-0.45, 0.45):
-        o.append(box(gs(0.1, 2.2, 0.1), g(x, 1.1, 0), 'paint_dark', 0.02))
-    o.append(box(gs(1.0, 0.08, 0.08), g(0, 2.16, 0), 'paint_dark', 0.02))
-    o.append(box(gs(0.8, 0.04, 0.04), g(0, 0.15, 0.03), 'paint_dark', 0.01))                   # door frame
-    o.append(box(gs(0.8, 0.04, 0.04), g(0, 2.0, 0.03), 'paint_dark', 0.01))
-    for i in range(9):
-        o.append(box(gs(0.025, 1.85, 0.025), g(-0.36 + i * 0.09, 1.07, 0.03), 'paint_dark', 0))
-    o.append(box(gs(0.14, 0.22, 0.08), g(-0.45, 1.3, 0.09), 'paint_grey', 0.02))               # card reader
-    o.append(box(gs(0.08, 0.04, 0.01), g(-0.45, 1.36, 0.135), 'glow_ok', 0))
-    o.append(box(gs(0.03, 0.03, 0.14), g(0.32, 1.05, 0.1), 'steel', 0.008))                    # handle
+        o.append(box(gs(0.1, 2.25, 0.1), g(x, 1.125, 0), 'paint_dark', 0.015))
+        o.append(box(gs(0.12, 0.02, 0.12), g(x, 2.26, 0), 'paint_dark', 0.005))
+        o.append(box(gs(0.2, 0.08, 0.2), g(x, 0.04, 0), 'concrete', 0.012))
+    o.append(box(gs(1.0, 0.08, 0.08), g(0, 2.2, 0), 'paint_dark', 0.015))
+    # leaf: frame, weld-mesh infill, kick plate
+    for y in (0.12, 1.98):
+        o.append(box(gs(0.78, 0.05, 0.04), g(0, y, 0.03), 'paint_dark', 0.008))
+    for x in (-0.37, 0.37):
+        o.append(box(gs(0.04, 1.9, 0.04), g(x, 1.05, 0.03), 'paint_dark', 0.008))
+    o.append(box(gs(0.7, 1.8, 0.004), g(0, 1.05, 0.03), 'weldmesh', 0))
+    o.append(box(gs(0.7, 0.3, 0.006), g(0, 0.28, 0.04), 'steel', 0.002))
+    o.append(box(gs(0.03, 0.03, 0.14), g(0.3, 1.05, 0.1), 'steel', 0.008))                    # lever handle
+    o.append(box(gs(0.03, 0.12, 0.04), g(0.3, 1.05, 0.06), 'steel', 0.006))
+    o.append(box(gs(0.24, 0.05, 0.06), g(0.2, 2.14, 0.08), 'paint_grey', 0.01))                 # mag lock
+    o.append(box(gs(0.3, 0.05, 0.05), g(-0.2, 2.06, 0.09), 'paint_grey', 0.01))                 # closer
+    o.append(box(gs(0.22, 0.02, 0.02), g(-0.08, 2.1, 0.12), 'steel', 0.004))
+    o.append(box(gs(0.12, 0.2, 0.06), g(-0.45, 1.3, 0.08), 'paint_grey', 0.02))                # reader + keypad
+    o.append(box(gs(0.08, 0.04, 0.01), g(-0.45, 1.36, 0.112), 'glow_ok', 0))
+    for i in range(3):
+        for j in range(3):
+            o.append(box(gs(0.02, 0.016, 0.006), g(-0.475 + i * 0.025, 1.29 - j * 0.022, 0.112), 'steel', 0.002))
+    site_sign(o, 0.0, 1.6, 0.06)
     save(P('ped_gate'), o)
-
-
-
-
 
 
 def sliding_gate(cells):
@@ -55,9 +94,26 @@ def sliding_gate(cells):
     for x in (-half + 0.07, half - 0.07):
         o.append(box(gs(0.16, h, 0.16), g(x, h / 2, 0), 'paint_dark', 0.02))
         o.append(box(gs(0.2, 0.04, 0.2), g(x, h + 0.02, 0), 'paint_dark', 0.01))
-    o.append(box(gs(0.35, 0.7, 0.3), g(half + 0.25, 0.35, 0.25), 'paint_grey', 0.04))        # motor housing
-    o.append(box(gs(0.22, 0.14, 0.22), g(half - 0.07, h + 0.1, 0), 'glow_power', 0.03))      # warning light
+    # gate motor on its concrete plinth: cast housing with a vent strip and a key release
+    o.append(box(gs(0.5, 0.1, 0.4), g(half + 0.25, 0.05, 0.25), 'concrete', 0.015))
+    o.append(box(gs(0.34, 0.6, 0.28), g(half + 0.25, 0.4, 0.25), 'paint_grey', 0.05, segs=3))
+    o.append(box(gs(0.36, 0.06, 0.3), g(half + 0.25, 0.72, 0.25), 'paint_dark', 0.025))
+    for k in range(4):
+        o.append(box(gs(0.2, 0.012, 0.01), g(half + 0.25, 0.3 + k * 0.05, 0.395), 'paint_dark', 0.002))
+    o.append(cyl(0.02, 0.02, g(half + 0.25, 0.58, 0.395), 'steel', 10, (math.radians(90), 0, 0), 0))
+    o.append(box(gs(0.14, 0.04, 0.14), g(half + 0.25, 0.12, 0.12), 'galvanised', 0.005))       # rack pinion cover
+    # amber beacon on a bracket, and photocell posts either side of the opening
+    o.append(box(gs(0.2, 0.04, 0.2), g(half - 0.07, h + 0.06, 0), 'paint_dark', 0.01))
+    o.append(cyl(0.07, 0.16, g(half - 0.07, h + 0.16, 0), 'glow_power', 14, bevel=0.02))
+    for x in (-half + 0.07, half - 0.07):
+        for zz in (-0.35, 0.45):
+            o.append(box(gs(0.08, 0.6, 0.08), g(x + (0.15 if x > 0 else -0.15), 0.3, zz), 'paint_dark', 0.01))
+            o.append(box(gs(0.07, 0.1, 0.06), g(x + (0.15 if x > 0 else -0.15), 0.52, zz), 'paint_light', 0.01))
+            o.append(box(gs(0.03, 0.03, 0.01), g(x + (0.15 if x > 0 else -0.15), 0.52, zz + (0.035 if zz < 0 else -0.035)), 'glow_alert', 0.002))
     o.append(box(gs(span * 2, 0.06, 0.1), g(span / 2, 0.03, 0.12), 'galvanised', 0.01))       # ground rail
+    o.append(box(gs(0.14, h - 0.3, 0.06), g(-half + 0.2, (h - 0.3) / 2 + 0.15, 0.12), 'paint_dark', 0.01))  # catch post guide
+    access_pillar(o, half + 0.35, 1.05)
+    site_sign(o, -half + 0.07, 1.7, 0.1)
     save(P(f'gate_posts_{cells}'), o)
     reset(); o = []
     o.append(box(gs(span, 0.1, 0.08), g(0, h - 0.2, 0.12), 'paint_dark', 0.02))
@@ -67,7 +123,9 @@ def sliding_gate(cells):
         o.append(box(gs(0.04, h - 0.4, 0.04), g(-span / 2 + i * span / bars, (h - 0.1) / 2 + 0.1, 0.12), 'paint_dark', 0.008))
     a = math.atan2(h - 0.4, span)
     o.append(box(gs(math.hypot(span, h) * 0.9, 0.06, 0.05), g(0, (h - 0.1) / 2 + 0.1, 0.12), 'paint_dark', 0.01, (0, a, 0)))
+    o.append(box(gs(span - 0.1, h - 0.5, 0.004), g(0, (h - 0.1) / 2 + 0.1, 0.1), 'weldmesh', 0))   # anti-climb mesh behind the bars
     o.append(box(gs(span, 0.06, 0.09), g(0, h - 0.1, 0.12), 'accent_power', 0.01))
+    o.append(box(gs(0.05, h - 0.35, 0.12), g(-span / 2 - 0.02, (h - 0.35) / 2 + 0.12, 0.12), 'rubber', 0.015))   # safety edge
     for x in (-span / 2 + 0.3, span / 2 - 0.3):
         o.append(cyl(0.08, 0.06, g(x, 0.08, 0.12), 'steel', 12, (0, math.radians(90), 0), 0))  # rollers
     save(P(f'gate_leaf_{cells}'), o)
@@ -228,12 +286,6 @@ def roof_unit():
         o.append(box(gs(0.1, 0.025, 0.03), g(x, 0.88, 0.815), 'steel', 0.004))
     o.append(box(gs(0.2, 0.1, 0.012), g(-0.15, 0.85, 0.81), 'steel', 0.003))
     save(P('roof_unit'), o, keep_separate=())
-
-
-
-
-
-
 
 
 if __name__ == '__main__':

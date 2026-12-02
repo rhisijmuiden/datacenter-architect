@@ -254,6 +254,7 @@ public partial class WorldView : Node3D
         // hills on the horizon and the details of the public roads (World/WorldView.Land.cs)
         Hills(root, s);
         RoadDetail(root, s);
+        StreetLamps(root, s);
     }
 
     static MultiMeshInstance3D Multi(Node3D root, Mesh mesh, List<Transform3D> xf, Color c, bool shadow = true)
@@ -829,6 +830,10 @@ public partial class WorldView : Node3D
             Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.27f, b.Z + b.D / 2f), new Vector3(b.W - 0.6f, 0.08f, b.D - 0.6f), new Color("#8a949c")).MaterialOverride = RoofTopMat;
             if (b.Kind == BuildingKind.Datacenter) Box(root, new Vector3(b.X + b.W / 2f, roofY - 0.25f, b.Z + b.D + 0.16f), new Vector3(b.W, 0.25f, 0.06f), Brand.Power);
             if (_state.Logo.OnBuildings) BuildingSign(root, b, roofY);
+            // tall buildings carry red obstacle lights on the roof corners
+            if (b.Floors >= 3)
+                foreach (var (cx, cz) in new[] { (b.X + 0.4f, b.Z + 0.4f), (b.X + b.W - 0.4f, b.Z + 0.4f), (b.X + 0.4f, b.Z + b.D - 0.4f), (b.X + b.W - 0.4f, b.Z + b.D - 0.4f) })
+                    WeatherCoat.AviationLight(root, new Vector3(cx, roofY + 0.95f, cz));
             // a few rooftop units so the roof is not empty, unless the player put plant there
             var roofPlant = _state.Objects.Any(o => o.Floor == GameState.RoofFloor && b.Contains(o.X, o.Z));
             for (var i = 0; i < (roofPlant || b.Raising ? 0 : Math.Min(4, b.W / 6)); i++)
