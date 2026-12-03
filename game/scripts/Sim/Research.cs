@@ -36,6 +36,9 @@ public static class ResearchTree
         new("net_optics", Branch.Network, 30, 120_000, None, 0, 0),
         new("net_sdn", Branch.Network, 50, 220_000, R("net_optics"), 0, 1),
         new("net_ddos", Branch.Network, 60, 250_000, R("net_sdn"), 0, 2),
+        // multi-site M3: your own light over rented fiber, then your own trench between campuses
+        new("net_dwdm", Branch.Network, 60, 260_000, R("net_optics"), 0, 2),
+        new("net_darkfiber", Branch.Network, 110, 600_000, R("net_dwdm"), 0, 3),
         // construction
         new("bld_prefab", Branch.Construction, 40, 150_000, None, 0, 0),
         new("bld_rows", Branch.Construction, 50, 200_000, R("bld_prefab"), 0, 1),

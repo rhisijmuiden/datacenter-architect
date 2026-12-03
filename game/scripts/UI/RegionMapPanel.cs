@@ -38,8 +38,11 @@ public partial class RegionMapPanel : Modal
         var europe = Ui.Secondary("map_europe", () => { _map.ShowEurope(); Changed(); });
         europe.AddThemeFontSizeOverride("font_size", 13);
         bar.AddChild(europe);
+        var bb = Ui.Secondary("bb_title", () => ShowBackbone());
+        bb.AddThemeFontSizeOverride("font_size", 13);
+        bar.AddChild(bb);
         bar.AddChild(new VSeparator());
-        foreach (var (layer, key, color) in new[] { (MapLayer.Plots, "map_layer_plots", Brand.Amber), (MapLayer.Power, "map_layer_power", Brand.Power), (MapLayer.Fiber, "map_layer_fiber", Brand.Fiber), (MapLayer.Rivals, "map_layer_rivals", new Color("#c58bff")) })
+        foreach (var (layer, key, color) in new[] { (MapLayer.Plots, "map_layer_plots", Brand.Amber), (MapLayer.Power, "map_layer_power", Brand.Power), (MapLayer.Fiber, "map_layer_fiber", Brand.Fiber), (MapLayer.Rivals, "map_layer_rivals", new Color("#c58bff")), (MapLayer.Backbone, "map_layer_backbone", new Color("#c58bff")) })
         {
             var l = layer;
             var b = new Button { Text = key, ToggleMode = true, ButtonPressed = true, CustomMinimumSize = new Vector2(0, 34) };
@@ -62,7 +65,8 @@ public partial class RegionMapPanel : Modal
         var frame = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(560, 560) };
         frame.AddThemeStyleboxOverride("panel", Ui.Box(new Color("#0d2131"), 10, Brand.Line, 1, 0));
         _map = new RegionMap { Company = _company, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
-        _map.Picked = Changed;
+        _map.Picked = () => Changed();
+        _map.LinkPicked = l => ShowBackbone(l);
         frame.AddChild(_map);
         split.AddChild(frame);
         _scroll = new StableScroll { CustomMinimumSize = new Vector2(370, 560), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
@@ -83,6 +87,9 @@ public partial class RegionMapPanel : Modal
         Changed();
     }
 
+    /// <summary>Frame a few cities on the map (screenshots).</summary>
+    public void ShowCities(params string[] ids) => _map.ShowCities(ids);
+
     public override void SelectTab(int tab) { }
 
     /// <summary>Switch layers from outside (screenshots); the buttons follow.</summary>
@@ -93,7 +100,17 @@ public partial class RegionMapPanel : Modal
         _map.QueueRedraw();
     }
 
-    void Changed() { _sig = null; _scroll.ScrollVertical = 0; Refresh(true); }
+    void Changed(bool keepMode = false)
+    {
+        if (!keepMode) { _backbone = false; _map.Link = null; _map.Planned = null; }
+        else _keepScroll = true;
+        _sig = null;
+        if (!_keepScroll) _scroll.ScrollVertical = 0;
+        _keepScroll = false;
+        Refresh(true);
+    }
+
+    bool _keepScroll;
 
     public override void _Process(double delta)
     {
@@ -108,11 +125,12 @@ public partial class RegionMapPanel : Modal
         var c = _company();
         if (c == null) return;
         var hq = c.Hq;
-        var sig = $"{_map.City}|{_map.Plot?.Id}|{Loc.Language}|{c.Campuses.Count}|{c.Active}|{hq.Money / 100_000}|{(int)hq.Day}|{string.Join(",", c.Campuses.Select(x => x.CampusName))}";
+        var sig = $"{_backbone}|{(_backbone ? BackboneSig(c) : "")}|{_map.City}|{_map.Plot?.Id}|{Loc.Language}|{c.Campuses.Count}|{c.Active}|{hq.Money / 100_000}|{(int)hq.Day}|{string.Join(",", c.Campuses.Select(x => x.CampusName))}";
         if (!force && sig == _sig) return;
         _sig = sig;
         foreach (var n in _side.GetChildren()) n.QueueFree();
-        if (_map.Plot != null) PlotCard(c, _map.Plot);
+        if (_backbone) BackboneCard(c);
+        else if (_map.Plot != null) PlotCard(c, _map.Plot);
         else if (_map.City != null) CityCard(c, Cities.Get(_map.City));
         else Overview(c);
         _map.QueueRedraw();
@@ -133,10 +151,19 @@ public partial class RegionMapPanel : Modal
             head.AddChild(Title($"{i + 1}. {Main.CampusLabel(s)}"));
             if (!ReferenceEquals(s, c.Current)) head.AddChild(Small("campus_go", () => _goTo?.Invoke(s.CampusId)));
             v.AddChild(head);
-            var where = Loc.T(s.CityDef.Key) + (s.Branch ? " · " + Loc.T("campus_km", N(Cities.Km(home, s.CityDef))) : "") + (s.PlotDef is { } p ? " · " + p.Name : "");
+            var where = Loc.T(s.CityDef.Key) + (s.Branch ? " · " + Loc.T("campus_km", N(Cities.Km(home, s.CityDef))) : "") + (s.PlotDef is { } p ? " · " + p.Name : "")
+                + (s.Branch && s.GeoRoute(c.Hq.CampusId) is { } r ? " · " + N(r.Rtt, "0.0") + " ms" : "");
             v.AddChild(Plain(where, 12, Brand.InkDim));
             v.AddChild(Plain(Loc.T("campus_line", s.PlotSize, s.Infra.LiveRacks, N(s.Infra.ItRunningKw, "0")), 12, Brand.InkDim));
             _side.AddChild(card);
+        }
+        if (c.Campuses.Count > 1)
+        {
+            var bb = Ui.Secondary("", () => ShowBackbone());
+            bb.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
+            bb.Text = Loc.T("bb_open", c.Hq.Links.Count(l => l.Live), c.Hq.GeoContracts.Count());
+            bb.AddThemeFontSizeOverride("font_size", 13);
+            _side.AddChild(bb);
         }
         _side.AddChild(Ui.Heading("map_cities", 12, Brand.InkDim));
         foreach (var city in Cities.All.OrderBy(x => Cities.Km(home, x)))

@@ -97,7 +97,7 @@ public partial class GameState
             Revenue = MonthlyRevenue + HostingMonthly,
             Pue = inf.Pue, Uptime = Math.Clamp(uptime, 0, 1), ItKw = inf.ItRunningKw, FacilityKw = inf.FacilityKw,
             Gbps = Net.DemandGbps, Reputation = Reputation, Esg = Esg,
-            LiveRacks = inf.LiveRacks, Customers = Deals.Count(d => d.State == DealState.Active),
+            LiveRacks = inf.LiveRacks, Customers = Deals.Count(d => d.State == DealState.Active && !d.Mirror),
             Staff = Staff.Count, HostingCustomers = Hosting?.TotalCustomers ?? 0,
         };
         _upAcc = _upHours = 0; _dayIn = _dayOut = 0;

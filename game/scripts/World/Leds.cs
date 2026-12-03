@@ -10,7 +10,7 @@ namespace DatacenterArchitect.World;
 /// </summary>
 public static class Leds
 {
-    static ShaderMaterial _port, _amber, _status, _burnIn;
+    static ShaderMaterial _port, _amber, _status, _burnIn, _wave;
     static Shader _shader;
 
     /// <summary>Data port activity: green, flickers on and off at random like traffic.</summary>
@@ -18,6 +18,12 @@ public static class Leds
 
     /// <summary>Data port activity on a link that is busy or negotiating: amber, flickers.</summary>
     public static ShaderMaterial PortAmber => _amber ??= Make(new Color("#ffb23e"), 7f, 0.5f, 0f);
+
+    /// <summary>Multi-site M3: the wavelength colour of the backbone (DWDM cabinets, the map's light pulses).</summary>
+    public static readonly Color Violet = new("#b873ff");
+
+    /// <summary>A locked wavelength on a DWDM card: violet, a calm slow pulse with now and then a flicker of traffic.</summary>
+    public static ShaderMaterial Wave => _wave ??= Make(Violet, 2.2f, 0.18f, 0.6f);
 
     /// <summary>Status LED: steady green with a slow, soft heartbeat.</summary>
     public static ShaderMaterial Status => _status ??= Make(Brand.Ok, 0.6f, 0.0f, 1f);

@@ -360,7 +360,7 @@ public partial class GameState
         }
         if (rng.NextDouble() < 1 / 240.0)
         {
-            var deals = Deals.Where(d => d.State == DealState.Active && !d.Legacy && !d.Tender).ToList();
+            var deals = Deals.Where(d => d.State == DealState.Active && !d.Legacy && !d.Tender && !d.Mirror).ToList();
             if (deals.Count >= 3)
             {
                 var d = deals[rng.Next(deals.Count)];

@@ -271,6 +271,7 @@ public static class Models
         [ObjKind.Printer] = "printer", [ObjKind.Whiteboard] = "whiteboard", [ObjKind.Armchair] = "armchair", [ObjKind.Lockers] = "lockers",
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
         [ObjKind.BurnInRack] = "burnin_rack", [ObjKind.DdosScrubber] = "ddos_scrubber", [ObjKind.HostingWall] = "hosting_wall", [ObjKind.Gong] = "gong",
+        [ObjKind.Dwdm] = "dwdm",
     };
 
     /// <summary>Glowing brand colours and lamp heads of the made models.</summary>
@@ -281,11 +282,13 @@ public static class Models
         "glow_fiber" => Mat(Brand.Fiber, 0.4f, 0, true),
         "glow_ok" => Mat(Brand.Ok, 0.4f, 0, true),
         "glow_alert" => Mat(Brand.Critical, 0.4f, 0, true),
+        "glow_wave" => Mat(Leds.Violet, 0.4f, 0, true),
         "lamp" => LampMat,
         "led_port" => Leds.Port,
         "led_port_amber" => Leds.PortAmber,
         "led_status" => Leds.Status,
         "led_burnin" => Leds.BurnIn,
+        "led_wave" => Leds.Wave,
         "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),

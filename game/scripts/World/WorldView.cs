@@ -342,7 +342,7 @@ public partial class WorldView : Node3D
         if (_layoutRev != _state.LayoutRevision) { _layoutRev = _state.LayoutRevision; RebuildLayout(); _siteTimer = 0; _lampEnergy = -1; }
         if (_objRev != _state.Revision) { _objRev = _state.Revision; RebuildObjects(); _lampEnergy = -1; }
         _siteTimer -= delta;
-        if (_siteTimer <= 0) { _siteTimer = 0.35; RebuildSites(); }
+        if (_siteTimer <= 0) { _siteTimer = 0.35; RebuildSites(); SyncBackbone(); }
         if (_stock != _state.MaterialStock) { _stock = _state.MaterialStock; RebuildPallets(); }
         SyncAgents(delta);
         SyncBikes();

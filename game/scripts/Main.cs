@@ -2893,6 +2893,8 @@ public partial class Main : Node3D
         // --campus-demo [map|growth|switched]: multi-site M1/M2, a second campus in Frankfurt being built (tabs, region map, Growth › Locations);
         // --map-city <id> and --map-plot <id> open the map on a city or plot, --map-layers plots,power,fiber,rivals picks the layers, --map-hour H sets the clock
         if (args.Contains("--campus-demo") && _state != null) CampusDemo(args);
+        // --backbone-demo [map|card|plan|contracts|mmr|post]: multi-site M3, the backbone between campuses and geo contracts
+        if (args.Contains("--backbone-demo") && _state != null) BackboneDemo(args);
         // --bms-demo: a second datacenter with three more halls in different states, then building management (infra sketch board 9)
         if (args.Contains("--bms-demo") && _state != null)
         {
