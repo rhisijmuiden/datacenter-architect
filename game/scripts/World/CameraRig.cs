@@ -69,6 +69,9 @@ public partial class CameraRig : Node3D
         else if (e.IsActionPressed("cam_rotate_right")) RotateStep(-1);
     }
 
+    /// <summary>Pans like the WASD keys; <paramref name="dir"/> is screen right/down, each -1..1.</summary>
+    public void Nudge(Vector2 dir, float dt) => Pan(dir.X, dir.Y, Distance * dt * 0.9f);
+
     void Pan(float dx, float dy, float scale)
     {
         var right = new Vector3(Mathf.Cos(Yaw), 0, -Mathf.Sin(Yaw));

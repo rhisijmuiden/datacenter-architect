@@ -504,14 +504,26 @@ public partial class Hud : Control
     };
 
     const float BarHeight = 66, TrayHeight = 176;
-    PanelContainer _tray;
+    PanelContainer _tray, _bar;
+
+    /// <summary>
+    /// The open part of the screen for edge panning, in this control's space: right of the rail and above the
+    /// build bar (and its tray when open), so the player never has to drag onto the HUD to pan.
+    /// </summary>
+    public Rect2 WorldArea()
+    {
+        var left = 12 + RailWidth;
+        var top = _bar != null && _bar.IsVisibleInTree() ? _bar.Position.Y : Size.Y;
+        if (TrayOpen) top = Mathf.Min(top, _tray.Position.Y);
+        return new Rect2(left, 0, Mathf.Max(1, Size.X - left), Mathf.Max(1, top));
+    }
     ScrollContainer _trayScroll;
     Label _trayTitle;
 
     void BuildLeft()
     {
         // category bar along the bottom edge; the select tool is the first entry
-        var bar = new PanelContainer();
+        var bar = _bar = new PanelContainer();
         bar.AnchorTop = bar.AnchorBottom = 1;
         bar.OffsetLeft = LeftEdge; bar.OffsetBottom = -12; bar.OffsetTop = -12 - BarHeight;
         bar.GrowVertical = GrowDirection.Begin;
@@ -562,6 +574,7 @@ public partial class Hud : Control
         _floorsRow.AddChild(fl);
         _floors = new SpinBox { MinValue = 1, MaxValue = Catalog.MaxFloors, Value = 1, CustomMinimumSize = new Vector2(90, 0) };
         _floors.ValueChanged += val => FloorsChanged?.Invoke((int)val);
+        KeepKeysForWorld(_floors);
         _floorsRow.AddChild(_floors);
         _basement = new CheckBox { Text = "hud_basement", TooltipText = "hud_basement_tip", FocusMode = FocusModeEnum.None };
         _basement.Toggled += on => BasementChanged?.Invoke(on);
@@ -1325,4 +1338,41 @@ public partial class Hud : Control
             if (IsInstanceValid(p)) p.QueueFree();
         }));
     }
+    /// <summary>
+    /// A number field in the build bar must not keep the keyboard: digits and editing keys go into the field,
+    /// Enter/Esc or any other key (WASD, R, ...) lets go of it and is passed on to the camera and the build tools.
+    /// The arrow buttons let go too, so the next key press moves the camera again.
+    /// </summary>
+    public static void KeepKeysForWorld(SpinBox box)
+    {
+        var edit = box.GetLineEdit();
+        edit.SelectAllOnFocus = true;
+        edit.TextSubmitted += _ => edit.ReleaseFocus();
+        // typing only changes the value on Enter or when the field lets go, so a change here is an arrow click or the wheel
+        box.ValueChanged += _ => edit.ReleaseFocus();
+        edit.GuiInput += e =>
+        {
+            if (e is not InputEventKey { Pressed: true } k) return;
+            if (FieldKey(k)) return;
+            var submit = k.Keycode is Key.Enter or Key.KpEnter;
+            // the typed number counts, then the field lets go
+            if (submit) { box.Apply(); edit.ReleaseFocus(); edit.AcceptEvent(); return; }
+            if (k.Keycode == Key.Escape) { edit.Text = box.Value.ToString(); edit.ReleaseFocus(); edit.AcceptEvent(); return; }
+            box.Apply();
+            edit.ReleaseFocus();
+            edit.AcceptEvent();
+            // hand the key to the game as if the field had never had it
+            Input.ParseInputEvent(k);
+        };
+    }
+
+    /// <summary>Keys that belong in a number field: digits, minus, editing and cursor keys (plus Ctrl shortcuts like copy/paste).</summary>
+    public static bool FieldKey(InputEventKey k)
+    {
+        if (k.CtrlPressed || k.MetaPressed) return k.Keycode is Key.A or Key.C or Key.V or Key.X or Key.Z or Key.Y;
+        return k.Keycode is >= Key.Key0 and <= Key.Key9 or >= Key.Kp0 and <= Key.Kp9
+            or Key.Minus or Key.KpSubtract or Key.Period or Key.KpPeriod
+            or Key.Backspace or Key.Delete or Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End;
+    }
 }
+
