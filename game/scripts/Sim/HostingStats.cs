@@ -249,7 +249,7 @@ public partial class GameState
             for (var k = 0; k < tk.Length; k++) { pick -= tk[k]; if (pick <= 0) { kind = (TicketKind)k; break; } }
             var open = HostingCatalog.Products.Where(d => h.Count(h.Customers, d.Product) > 0).Select(d => d.Product).ToList();
             var prod = kind == TicketKind.Abuse || open.Count == 0 ? HostProduct.Vps : open[rng.Next(open.Count)];
-            h.Recent.Insert(0, new HostTicket { Day = day + rng.NextDouble() * 0.99, Kind = kind, Product = prod, Customer = Org.Company(rng), Variant = rng.Next(3) });
+            h.Recent.Insert(0, new HostTicket { Day = day + rng.NextDouble() * 0.99, Kind = kind, Product = prod, Customer = Org.Company(rng), Variant = rng.Next(HostingCatalog.TicketVariants) });
         }
         if (h.Recent.Count > 14) h.Recent.RemoveRange(14, h.Recent.Count - 14);
     }

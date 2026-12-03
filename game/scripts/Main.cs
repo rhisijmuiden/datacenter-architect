@@ -594,9 +594,11 @@ public partial class Main : Node3D
         foreach (var (key, arg, at) in notes)
         {
             ProgressNote(key, arg);
+            // hosting phase D: a note with a dry, funny version uses it while funny texts are on
+            var shown = AppSettings.Instance.FunnyTexts && Loc.Has(key + "_fun") ? key + "_fun" : key;
             // a single count of 1 picks the singular text where there is one ("a new customer request")
-            var text = arg != null && arg.Contains('¦') ? Loc.T(key, arg.Split('¦').Select(ArgText).ToArray<object>())
-                : arg == "1" ? Loc.N(key, 1, ArgText(arg)) : Loc.T(key, ArgText(arg));
+            var text = arg != null && arg.Contains('¦') ? Loc.T(shown, arg.Split('¦').Select(ArgText).ToArray<object>())
+                : arg == "1" ? Loc.N(shown, 1, ArgText(arg)) : Loc.T(shown, ArgText(arg));
             Action go = at is { } place ? () => ShowPlace(place) : null;
             // a grid failure jumps to the generators
             if (key is "msg_ev_outage_gen" or "msg_ev_outage_dark") go = ShowGenerators;
@@ -2724,7 +2726,25 @@ public partial class Main : Node3D
         }
         if (args.Contains("--rep-demo")) RepDemo();
         if (args.Contains("--growth-demo")) GrowthDemo();
-        if (args.Contains("--hosting-demo")) HostingDemo(args.Contains("--hosting-hall"));
+        if (args.Contains("--hosting-demo"))
+        {
+            HostingDemo(args.Contains("--hosting-hall"));
+            // hosting phase D: --hosting-event Viral|Miner|DnsIntern|Oops|RivalDown puts an event on the overview,
+            // --host-vans x[,x..] puts the hosting company's vans on the public road
+            var hev = Array.IndexOf(args, "--hosting-event");
+            if (hev >= 0 && hev + 1 < args.Length && Enum.TryParse<HostEventKind>(args[hev + 1], out var hk)) { _state.TriggerHostEvent(hk, 3); _state.ClearNotes(); }
+            var hvi = Array.IndexOf(args, "--host-vans");
+            if (hvi >= 0 && hvi + 1 < args.Length)
+                foreach (var (x, i) in args[hvi + 1].Split(',').Select((v, i) => (float.Parse(v, System.Globalization.CultureInfo.InvariantCulture), i))) _world.DemoVan(x, i % 2 == 0);
+            if (args.Contains("--overlay-network")) SetOverlay(OverlayMode.Network);
+            // the demo resets the camera: --cam yaw,pitch,distance,x,z wins again
+            var hci = Array.IndexOf(args, "--cam");
+            if (hci >= 0 && hci + 1 < args.Length)
+            {
+                var v = args[hci + 1].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                _cam.SetView(v[0], v[1], v[2], new Vector3(v[3], 0, v[4]));
+            }
+        }
         if (args.Contains("--progress-demo")) await ProgressDemo();
         if (args.Contains("--photo")) StartPhoto();
         if (args.Contains("--award-demo")) AwardDemo(args.Contains("--close"));
@@ -3248,7 +3268,9 @@ public partial class Main : Node3D
         foreach (var (x, z) in new[] { (33, 25), (33, 22), (30, 25), (32, 25), (31, 25) })
             if ((scrub = s.AddObject(ObjKind.DdosScrubber, x, z, 0, 0)) != null) break;
         foreach (var o in s.Objects) if (o.Status != ObjStatus.Live && o.Kind != ObjKind.Rack) o.Status = ObjStatus.Live;
-        GD.Print($"hosting hall demo: support floor {a} pieces, burn-in {b2} pieces, scrubber {(scrub == null ? "none" : $"{scrub.X},{scrub.Z}")}");
+        GD.Print($"hosting hall demo: support floor {a} pieces, burn-in {b2} pieces, scrubber {(scrub == null ? "none" : $"{scrub.X},{scrub.Z}")}, plot {s.PlotSize}, " +
+                 $"wall {string.Join(";", s.Objects.Where(o => o.Kind == ObjKind.HostingWall).Select(o => $"{o.X},{o.Z},r{o.Rot}"))}, gong {string.Join(";", s.Objects.Where(o => o.Kind == ObjKind.Gong).Select(o => $"{o.X},{o.Z},r{o.Rot}"))}, " +
+                 $"hosting halls {string.Join(";", s.Rooms.Where(GameState.IsHostingHall).Select(r => $"{r.X},{r.Z},{r.W}x{r.D}"))}");
     }
 
     void RepDemo()

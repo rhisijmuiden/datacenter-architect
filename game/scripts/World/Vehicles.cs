@@ -115,11 +115,36 @@ public static class Vehicles
         return Car(model, paint);
     }
 
-    public static VehicleRig Car(string model, int paint)
+    public static VehicleRig Car(string model, int paint) => Build(model, Body(model, paint));
+
+    static readonly Dictionary<(string model, Color paint), ArrayMesh> Branded = new();
+
+    /// <summary>A vehicle in a brand's own colour (hosting phase D: the hosting company's vans).</summary>
+    public static VehicleRig Car(string model, Color paint)
+    {
+        if (!Branded.TryGetValue((model, paint), out var mesh))
+        {
+            var src = Assets.Mesh("made/" + model + ".glb");
+            if (src != null)
+            {
+                mesh = (ArrayMesh)src.Duplicate();
+                var mat = Paint(paint, 0.25f);
+                for (var i = 0; i < mesh.GetSurfaceCount(); i++)
+                {
+                    var m = src.SurfaceGetMaterial(i);
+                    var n = m?.ResourceName ?? "";
+                    mesh.SurfaceSetMaterial(i, n == "body" ? mat : Remap(n, m));
+                }
+            }
+            Branded[(model, paint)] = mesh;
+        }
+        return Build(model, mesh);
+    }
+
+    static VehicleRig Build(string model, ArrayMesh body)
     {
         var spec = Cars[model];
         var rig = new VehicleRig { Name = "Car" };
-        var body = Body(model, paint);
         if (body != null)
         {
             var mi = new MeshInstance3D { Mesh = body, Name = "Body" };

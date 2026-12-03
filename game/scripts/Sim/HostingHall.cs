@@ -219,7 +219,7 @@ public partial class GameState
         var caught = (int)Math.Round(n * share);
         h.DoaCaught += caught; h.DoaField += n - caught;
         // a server that dies at a customer means tickets
-        if (n - caught > 0) h.Backlog += (n - caught) * 3;
+        if (n - caught > 0) { h.Backlog += (n - caught) * 3; Incident(day + 0.4, IncidentKind.Doa, 0, 0, (n - caught).ToString()); }
         // DDoS attacks: gamers attract them; a scrubber in the meet-me room cleans the traffic before it reaches the hall
         var gamers = h.Count(h.Customers, HostProduct.Game);
         var chance = Math.Min(0.035, 0.002 + gamers / 9000.0);
@@ -232,6 +232,7 @@ public partial class GameState
             {
                 h.DdosScrubbed++;
                 Notes.Add(("msg_host_ddos_scrubbed", gbps.ToString("0")));
+                Incident(day + 0.85, IncidentKind.DdosScrubbed, 35, 0, gbps.ToString("0"));
             }
             else
             {
@@ -242,6 +243,7 @@ public partial class GameState
                 var lose = Math.Min(gamers, (int)Math.Round(gamers * 0.02 * hit));
                 h.Customers[HostProduct.Game] = gamers - lose; h.Churned += lose; tally.Churn[(int)ChurnReason.Outage] += lose;
                 Notes.Add((Scrubbers > 0 ? "msg_host_ddos_partly" : "msg_host_ddos_down", gbps.ToString("0")));
+                Incident(day + 0.85, IncidentKind.Ddos, (int)Math.Round(14 + 100 * hit), hit > 0.5 ? 2 : 1, gbps.ToString("0"));
             }
         }
         // the gong: a big contract signed, or another thousand customers
