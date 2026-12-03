@@ -1762,7 +1762,7 @@ public partial class WorldView : Node3D
             }
             // overhead: fibre tray over the rack fronts, power ladder or busbar over the backs (WorldView.Cabling.cs).
             // Trays are only laid where racks stand (placed or live), so they grow with the hall.
-            HallCabling(runs, r, racks, y);
+            HallCabling(runs, r, racks, CableRoutes.Rows(_state, r, racks), y);
         }
         // meet-me rooms: a yellow FiberRunner over the frames, routers and switches
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.MeetMe && r.Stage == Stage.Done && r.Floor == _viewFloor))
@@ -1774,6 +1774,8 @@ public partial class WorldView : Node3D
         }
         if (tiles.Count > 0) MultiMat(_objects, new QuadMesh { Size = new Vector2(0.6f, 0.6f), Orientation = PlaneMesh.OrientationEnum.Y }, tiles, HallLook.Grate);
         AislePanels(glass, frames);
+        // the runs carry on from the row ends to the meet-me room and the UPS/switch room (WorldView.CableRoutes.cs)
+        RouteCabling(runs);
         DrawCabling(runs);
     }
 
