@@ -55,3 +55,27 @@ relative numbers and the CPU-side timings mean anything there.
 
 "After" also draws about twenty servers per rack (around 200 000 server fronts at 10 000 racks), which "before"
 did not have. Simulation per frame at 10 000 racks: about 3 ms on average (debug build; release builds are faster).
+
+## Rebuild pass (2026-12-03)
+
+The HD rounds made placing a rack in a 10 000-rack hall slow again (about 200 ms, headless, debug build). Measured with
+`--bench 10000` and fixed:
+
+- **Pathfinding grid** (`Nav.Rebuild`): looked up the building under every cell of every floor id (ten of them) with a
+  search through the buildings. It now marks the buildings on a grid once and skips floors no finished building has.
+- **Grass mask** (`WorldView.GrassMask`): wrote the mask texel by texel through the engine and searched buildings and
+  objects per texel. It now fills a byte array from a grid of blocked cells and hands it over in one call.
+- **Paving** (`WorldView.Surfaces`): searched the buildings for every cell once per surface type. One pass now works
+  out the surface and "open grass" per cell; surface types that are not on the plot are skipped.
+- **Overhead cabling** (`WorldView.DrawCabling`): every rack placement recreated every tray, ladder and busbar chunk.
+  Chunks now live under their own node with a hash of their segments, and only changed chunks are replaced.
+- **MultiMesh filling** (`Assets.Fill`): instance transforms, colours and custom data go to the engine in one buffer
+  instead of one call per instance (used by `Assets.Many`, `WorldView.Multi/MultiMat`, room lights, `ServerFill`).
+- **Overlays** (`Overlay.Sync`): the power overlay took about 34 ms and rebuilt twice a second. It now rebuilds at once
+  when something is built or removed and otherwise every 3 s. The bench reports `overlay_rebuild_ms` per overlay.
+
+| 10 000 racks, headless debug | before | after |
+|---|---|---|
+| Place one rack | 200 ms | 70-80 ms |
+| Full touch (walls, paving, fences) | 476 ms | 160-220 ms |
+| Power overlay rebuild | 34 ms, twice a second | 34 ms, on change or every 3 s |

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace DatacenterArchitect.World;
@@ -157,12 +158,7 @@ public static class ServerFill
     {
         var units = For(rackId);
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, UseCustomData = true, Mesh = PlateMesh, InstanceCount = units.Count };
-        for (var i = 0; i < units.Count; i++)
-        {
-            mm.SetInstanceTransform(i, Plate(units[i]));
-            mm.SetInstanceColor(i, units[i].Color);
-            mm.SetInstanceCustomData(i, Custom(units[i], rackId, live));
-        }
+        Assets.Fill(mm, units.Select(Plate).ToList(), units.Select(u => u.Color).ToList(), units.Select(u => Custom(u, rackId, live)).ToList());
         return new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Material, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     }
 

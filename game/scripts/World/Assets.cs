@@ -176,15 +176,33 @@ public static class Assets
     public static float Top(string path, float scale) => Mesh(path) is { } m ? m.GetAabb().End.Y * scale : 0;
 
     /// <summary>One MultiMesh drawing many copies of a model; per-instance colours tint the foliage shader.</summary>
+    /// <summary>
+    /// Writes all instance transforms (and colours, custom data) of a MultiMesh in one engine call. Setting them one by one
+    /// costs an engine call per instance, which adds up to many milliseconds for big halls. The buffer layout per
+    /// instance is the transform as three rows of four floats, then the colour, then the custom data.
+    /// </summary>
+    public static void Fill(MultiMesh mm, IReadOnlyList<Transform3D> xf, IReadOnlyList<Color> colors = null, IReadOnlyList<Color> custom = null)
+    {
+        var stride = 12 + (colors != null ? 4 : 0) + (custom != null ? 4 : 0);
+        var buf = new float[xf.Count * stride];
+        var k = 0;
+        for (var i = 0; i < xf.Count; i++)
+        {
+            var t = xf[i];
+            buf[k++] = t.Basis.X.X; buf[k++] = t.Basis.Y.X; buf[k++] = t.Basis.Z.X; buf[k++] = t.Origin.X;
+            buf[k++] = t.Basis.X.Y; buf[k++] = t.Basis.Y.Y; buf[k++] = t.Basis.Z.Y; buf[k++] = t.Origin.Y;
+            buf[k++] = t.Basis.X.Z; buf[k++] = t.Basis.Y.Z; buf[k++] = t.Basis.Z.Z; buf[k++] = t.Origin.Z;
+            if (colors != null) { var c = colors[i]; buf[k++] = c.R; buf[k++] = c.G; buf[k++] = c.B; buf[k++] = c.A; }
+            if (custom != null) { var c = custom[i]; buf[k++] = c.R; buf[k++] = c.G; buf[k++] = c.B; buf[k++] = c.A; }
+        }
+        mm.Buffer = buf;
+    }
+
     public static MultiMeshInstance3D Many(Node3D parent, Mesh mesh, IReadOnlyList<Transform3D> xf, IReadOnlyList<Color> colors = null, bool shadow = true, float visibleTo = 0)
     {
         if (mesh == null || xf.Count == 0) return null;
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = colors != null, Mesh = mesh, InstanceCount = xf.Count };
-        for (var i = 0; i < xf.Count; i++)
-        {
-            mm.SetInstanceTransform(i, xf[i]);
-            if (colors != null) mm.SetInstanceColor(i, colors[i]);
-        }
+        Fill(mm, xf, colors);
         var mi = new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
         if (visibleTo > 0) { mi.VisibilityRangeEnd = visibleTo; mi.VisibilityRangeEndMargin = visibleTo * 0.1f; mi.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self; }
         parent.AddChild(mi);

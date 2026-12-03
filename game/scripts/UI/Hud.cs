@@ -435,7 +435,7 @@ public partial class Hud : Control
         var facility = inf.ItDemandKw * (inf.Pue > 0 ? inf.Pue : 1) + inf.OtherKw;
         var backupRatio = inf.BackupKw <= 0 ? (facility > 0 ? 2 : 0) : facility / inf.BackupKw;
         var fuel = inf.FuelHours > 0 ? $" · {inf.FuelHours:0} h" : "";
-        SetBar(_bars["res_backup"], $"{inf.BackupKw:0} kW {inf.GenRedundancy}{fuel}", c.NoPowerLimit ? 0 : backupRatio, Brand.Power);
+        SetBar(_bars["res_backup"], $"{inf.BackupKw:0} kW{(inf.GenRedundancy == "-" ? "" : " " + inf.GenRedundancy)}{fuel}", c.NoPowerLimit ? 0 : backupRatio, Brand.Power);
         if (c.NoCoolingLimit) SetBar(_bars["res_cooling"], $"{inf.HeatKw:0} kW · " + Loc.T("hud_unlimited"), 0, Brand.Cooling);
         else SetBar(_bars["res_cooling"], $"{inf.HeatKw:0} / {inf.CoolingKw:0} kW", inf.CoolRatio, Brand.Cooling);
         var net = s.Net;
@@ -547,7 +547,9 @@ public partial class Hud : Control
         _needLabel.AutowrapMode = TextServer.AutowrapMode.Off; _needLabel.Visible = false;
         head.AddChild(_needLabel);
         _toolHint = Ui.Text("", 13, Brand.InkDim);
-        _toolHint.AutowrapMode = TextServer.AutowrapMode.Off; _toolHint.ClipText = true;
+        // a long hint ends in "…" instead of being cut mid-word; hovering shows the whole hint
+        _toolHint.AutowrapMode = TextServer.AutowrapMode.Off; _toolHint.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _toolHint.MouseFilter = MouseFilterEnum.Pass;
         _toolHint.SizeFlagsHorizontal = SizeFlags.ExpandFill; _toolHint.VerticalAlignment = VerticalAlignment.Center;
         _toolHint.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         head.AddChild(_toolHint);
@@ -834,6 +836,7 @@ public partial class Hud : Control
             Mode.Curve => "hint_curve", Mode.Room => "hint_room", Mode.Door => "hint_door", Mode.Row => "hint_row", Mode.Duct => "hint_duct", Mode.Object => _item.Arg == (int)ObjKind.FiberPit ? "hint_entry" : "hint_place",
             Mode.Wall => "hint_wall", Mode.Unpaint => "hint_unpaint", Mode.Blueprint => "hint_blueprint", _ => "hint_select",
         });
+        _toolHint.TooltipText = _toolHint.Text;
         FitTray();
     }
 

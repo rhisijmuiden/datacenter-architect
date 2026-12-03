@@ -111,7 +111,8 @@ cat_interior	Interior	Inrichting
 hud_creative	Creative	Creatief
 hud_unlimited	no limit	geen limiet
 hud_floors	Floors	Verdiepingen
-hud_floors_n	{0} floor(s)	{0} verdieping(en)
+hud_floors_n	{0} floors	{0} verdiepingen
+hud_floors_one	{0} floor	{0} verdieping
 hud_facade	Facade	Gevel
 hud_needs_research	Needs research first (Research tree), or creative mode with everything unlocked.	Vraagt eerst research (Research tree), of de creatieve modus met alles ontgrendeld.
 hud_roofs	Show or hide roofs (T)	Daken tonen of verbergen (T)
