@@ -128,7 +128,7 @@ public partial class GameState
         if (day % 30 == 0) { RepHistory.Add(Math.Round(Reputation, 1)); while (RepHistory.Count > 24) RepHistory.RemoveAt(0); }
         if (Done("biz_esg") && Catalog.Suppliers[Supplier].Green) Reputation = Math.Min(100, Reputation + 0.02);
         // customers write a review now and then; how it lands depends on quality and their own mood
-        var active = Deals.Where(d => d.State == DealState.Active && !d.Legacy).ToList();
+        var active = Deals.Where(d => d.State == DealState.Active && !d.Legacy && !d.Mirror).ToList();
         if (active.Count > 0 && day >= NextReviewDay)
         {
             NextReviewDay = day + Math.Max(2, 9 - active.Count / 3) + rng.Next(4);

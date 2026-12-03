@@ -38,7 +38,7 @@ public record CustomerDef(CustomerType Type, string Key, Product[] Products, int
 public enum DealState { Lead, Tender, Bid, Building, Active, Ended, Lost }
 
 /// <summary>A customer: first a lead (or a tender), then a signed contract with racks or units in your halls.</summary>
-public class Deal
+public partial class Deal
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
@@ -570,6 +570,7 @@ public partial class GameState
         }
         foreach (var (cert, must) in CertsWanted(d.Type))
             list.Add(new Req("req_" + CertCatalog.Defs[cert].Key, "", "", HasCert(cert) ? ReqStatus.Ok : must ? ReqStatus.Fail : ReqStatus.Warn));
+        GeoReqs(d, list);
         return list;
     }
 
@@ -605,6 +606,7 @@ public partial class GameState
         d.StartDay = Day;
         d.EndDay = Day + d.Months * 30;
         d.Served = 1;
+        GeoActivate(d);
         Notes.Add(("msg_signed", DisplayArg(d)));
         Touch(false);
     }
@@ -826,6 +828,7 @@ public partial class GameState
         d.Months = d.Product switch { Product.PerU => 12, Product.Rack => rng.Next(2) == 0 ? 12 : 24, _ => 36 };
         d.Monthly = (long)Math.Round(Org.ListPrice(d) * (1 + 0.05 * Training(Exec.Sales)) * (Done("biz_sla") ? 1.05 : 1) / 10) * 10;
         d.ExpiresDay = day + 12 + rng.Next(10);
+        MaybeGeo(d);
         return d;
     }
 
@@ -846,6 +849,7 @@ public partial class GameState
         d.Monthly = (long)Math.Round(d.Kw * Org.TenderPerKw * def.PriceFactor / 100) * 100;
         d.ExpiresDay = day + 10;
         d.DeliveryDays = 90 + 30 * rng.Next(4);
+        MaybeGeo(d);
         Deals.Add(d);
         Notes.Add(("msg_new_tender", DisplayArg(d)));
         return d;
@@ -898,8 +902,13 @@ public partial class GameState
             d.Served = d.Product == Product.PerU ? perUServed
                 : d.Legacy ? (d.RackIds.Count == 0 ? 0 : d.RackIds.Count(working.Contains) / (double)d.RackIds.Count)
                 : d.RackIds.Count(working.Contains) / (double)Math.Max(1, d.Racks);
+            // multi-site: a copy on this campus follows its contract; a geo contract can fail over to its second site
+            if (d.Mirror) { MirrorDay(d); continue; }
+            var primary = d.Served;
+            d.Served = GeoServed(d, primary, out var geoBroken);
             if (d.Served >= 0.999) d.Satisfaction = Math.Min(100, d.Satisfaction + 0.4 + 0.2 * cs);
             else d.Satisfaction = Math.Max(0, d.Satisfaction - (1 - d.Served) * (cs > 0 ? 25.0 / (1 + cs * 0.5) : 25));
+            if (d.Geo != GeoKind.None) GeoWarn(d, geoBroken, primary);
             if (d.Satisfaction < 15 && !d.Legacy)
             {
                 d.State = DealState.Ended; d.EndDay = day; d.RackIds.Clear();

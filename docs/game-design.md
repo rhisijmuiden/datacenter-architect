@@ -1147,7 +1147,7 @@ Schets: https://claude.ai/artifact/Xb7hcGpRuY6ygeoYZVcrRj. Reinder koos op 3 dec
 - **Locatiemanager**: neemt zelf personeel aan en mag (aan/uit per locatie) uitbreiden met hallen uit jouw blauwdrukbibliotheek; jij keurt goed of zet het automatisch aan. Per locatie kies je alleen beleid (rol, budget, serviceplan, bouwen toegestaan).
 - **Regiokaart**: echte steden met echte afstanden (Amsterdam, Middenmeer, Eemshaven, Rotterdam, Brussel, Frankfurt, Parijs, Dublin, Kopenhagen, Stockholm); kavels, carriers en netbeheerders zijn verzonnen.
 - **Backbone**: golflengte huren, dark fiber met DWDM-kasten in de MMR, of een eigen tracé graven. Latency (RTT) = 2 x tracé-km x 5 µs + 0,2 ms per knoop. Producten: geo-backup, active-passive (< 10 ms), active-active (< 3 ms, twee gescheiden routes), edge-pakket.
-- **Fases**: M1 tweede campus bouwen en wisselen, M2 regiokaart en kavels, M3 backbone en geo-producten, M4 rampen en DR zichtbaar. Daarna Z1 audits en rondleidingen, Z2 restwarmte en hardware-levenscyclus, Z3 rack-inspectie in first person, Z4 weekuitdaging (seed per week, lokale records; online ranglijst pas met Steam). Begonnen wordt met M1.
+- **Fases**: M1 tweede campus bouwen en wisselen, M2 regiokaart en kavels, M3 backbone en geo-producten, M4 rampen en DR zichtbaar. Daarna Z1 audits en rondleidingen, Z2 restwarmte en hardware-levenscyclus, Z3 rack-inspectie in first person, Z4 weekuitdaging (seed per week, lokale records; online ranglijst pas met Steam). Begonnen wordt met M1. M1, M2 en M3 zijn gebouwd.
 
 ### Fase M1 gebouwd (3 december 2026)
 
@@ -1167,3 +1167,19 @@ Schets: https://claude.ai/artifact/Xb7hcGpRuY6ygeoYZVcrRj. Reinder koos op 3 dec
 - **Wat een kavel betekent voor de campus**: het dichtstbijzijnde onderstation bepaalt de grootste netaansluiting (vrij ≥ 50 MVA: 50 MVA, ≥ 20: 20 MVA, anders 10 MVA) en de extra plaatsen in de wachtrij van de netbeheerder (+1 als het station verder dan 6 km ligt; alleen met netcongestie aan). Carriers met een tracé binnen 2,5 km leveren normaal; de andere graven eerst naar je toe: +45 dagen en € 60.000 per km. Een poort op de IX duurt een dag langer per 2 km afstand. Het HQ en campussen uit een beheerde locatie hebben geen kavel en dus geen beperkingen.
 - **Kopen**: een kavel kan maar één keer gekocht worden en wordt meteen een campus (maat van de kavel), daarna gaat de camera erheen.
 - **Kleine details**: 's nachts (klok van het HQ) wordt de kaart donker en lichten de steden op; een campus met uitgevallen racks of netuitval pulseert rood; een concurrent die meer dan 85% vol zit krijgt een kraantje; het campuskaartje toont de nieuwste timelapsefoto.
+
+### Fase M3 gebouwd (3 december 2026): backbone en geo-producten
+
+- **Backbone**: Groei › Kaart › Backbone (knop in de kaartbalk of klik op een lijn). Drie soorten verbinding tussen twee campussen, besteld door de netwerkmanager (zonder netwerkmanager geen backbone):
+  - **Golflengte huren** (10 of 100 Gbit/s): € 25.000 opstart, € 15 of € 45 per km per maand, klaar in 14 dagen. Loopt over het netwerk van de carriers via de steden onderweg (omweg zichtbaar op de kaart), elke tussenstad is een extra knoop.
+  - **Dark fiber** (research `net_dwdm`): € 20 per km per maand, 45 dagen levertijd, een DWDM-kast per kant (€ 180.000) met 400G-kanalen van € 25.000 (maximaal 96).
+  - **Eigen tracé** (research `net_darkfiber`): € 55.000 per km graven, 3 km per dag (70% in december tot februari), daarna € 3 per km onderhoud en reservevezels verhuren aan carriers voor € 12 per km. Een eigen tracé gaat recht (1,3 x de vogelvlucht); gehuurd = de langste van 1,5 x vogelvlucht en 1,25 x de carrierroute. Een eigen tracé kun je niet opzeggen.
+- **Latency**: RTT = 2 x tracé-km x 5 µs + 0,2 ms per knoop. Amsterdam–Middenmeer ± 1 ms, Amsterdam–Frankfurt ± 5-6 ms.
+- **Geo-producten** (op leads en tenders, op het HQ, vast per deal-id zodat er geen extra toeval nodig is; ongeveer 40% van de leads, banken altijd zodra er een backbone ligt):
+  - **Geo-backup** (x 1,15): elke afstand, een kopie van een kwart van de racks op de andere campus.
+  - **Active-passive / DR** (x 1,35): < 10 ms en een ander land of een andere netbeheerder (verzonnen: Amstelnet voor Amsterdam en Middenmeer, Noordnet, Deltanet, anders per land). Valt de hoofdlocatie uit, dan draait de klant op de kopie (98% service).
+  - **Active-active** (x 1,6): < 3 ms en een tweede, gescheiden route. Banken die active-active willen nemen 25% meer racks.
+  - **Edge-pakket** (x 1,3): streaming en social, minstens 3 edgelocaties (verbonden campussen plus gekoppelde beheerde locaties).
+- **Kopieën**: bij tekenen kiest sales de beste tweede campus (route, latency, net, vrije racks) en zet daar een kopie zonder eigen huur (Klanten › Contracten › Kopieën). De kopie gebruikt bandbreedte op de backbone; een volle verbinding meldt zich wekelijks. Stopt het contract, dan stopt de kopie ook. Kopie stuk of route weg terwijl de hoofdlocatie uitvalt: -1,5 tevredenheid per dag en een rode melding.
+- **Op de kaart**: golflengte gestreept, dark fiber doorgetrokken, eigen tracé dik met gloed; violette lichtpulsjes lopen heen en weer (meer verkeer, meer pulsjes; rood als de lijn vol zit) en halverwege staat de RTT. Een tracé in aanleg is doorgetrokken tot waar gegraven is, met een klein amber graafploegje aan de kop. De planner laat een gekozen verbinding als knipperende lijn zien.
+- **Op de campus**: de DWDM-kast komt vanzelf in de MMR (violette golflengte-LEDs), en naast de kabelingang staat per verbinding een oranje markeerpaal met de route op het bordje ("AMS-1 → EEM-1"), met een amber band zolang er nog gegraven wordt.

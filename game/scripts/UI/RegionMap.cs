@@ -10,7 +10,7 @@ namespace DatacenterArchitect.UI;
 
 /// <summary>Map layers that can be switched on and off.</summary>
 [Flags]
-public enum MapLayer { None = 0, Plots = 1, Power = 2, Fiber = 4, Rivals = 8, All = 15 }
+public enum MapLayer { None = 0, Plots = 1, Power = 2, Fiber = 4, Rivals = 8, Backbone = 16, All = 31 }
 
 /// <summary>
 /// The region map (multi-site phase M2): a network map of north-west Europe, not an atlas. Coastlines, borders and rivers
@@ -77,6 +77,8 @@ public partial class RegionMap : Control
     public PlotDef Plot { get; private set; }
     /// <summary>A city or plot was picked on the map (null city = back to Europe).</summary>
     public Action Picked;
+    /// <summary>A backbone link was clicked on the map.</summary>
+    public Action<BackboneLink> LinkPicked;
 
     Vector2 _center, _tCenter;
     float _zoom = 1, _tZoom = 1;
@@ -119,14 +121,14 @@ public partial class RegionMap : Control
 
     public void ShowEurope(bool snap = false)
     {
-        City = null; Plot = null;
+        City = null; Plot = null; _frame = null;
         var (c, z) = EuropeView();
         Fly(c, z, snap);
     }
 
     public void ShowCity(string city, bool snap = false)
     {
-        City = city; Plot = null;
+        City = city; Plot = null; _frame = null;
         var (c, z) = CityView(Cities.Get(city));
         Fly(c, z, snap);
     }
@@ -134,10 +136,24 @@ public partial class RegionMap : Control
     public void ShowPlot(PlotDef p, bool snap = false)
     {
         if (p == null) return;
-        City = p.City; Plot = p;
+        City = p.City; Plot = p; _frame = null;
         var (_, z) = CityView(p.CityDef);
         // close enough to read the lines to the substation and the exchange; the plot a little left of the middle so its labels fit
         Fly(At(p.CityDef, p.X, p.Y) + new Vector2(4, 0), Math.Max(z, 26), snap);
+    }
+
+    /// <summary>Frame a few cities (screenshots of the backbone).</summary>
+    string[] _frame;
+
+    public void ShowCities(params string[] ids)
+    {
+        City = null; Plot = null; _frame = ids;
+        if (Size.X < 10 || Size.Y < 10) return;
+        var pts = ids.Select(i => At(Cities.Get(i))).ToList();
+        float x0 = pts.Min(p => p.X) - 110, x1 = pts.Max(p => p.X) + 90, y0 = pts.Min(p => p.Y) - 60, y1 = pts.Max(p => p.Y) + 60;
+        var z = Math.Min(Size.X / Math.Max(10, x1 - x0), Size.Y / Math.Max(10, y1 - y0));
+        _fitted = true;
+        Fly(new Vector2((x0 + x1) / 2, (y0 + y1) / 2), z, true);
     }
 
     void Fly(Vector2 c, float z, bool snap)
@@ -156,6 +172,7 @@ public partial class RegionMap : Control
             {
                 _fitted = true;
                 if (Plot != null) ShowPlot(Plot, true);
+                else if (_frame != null) ShowCities(_frame);
                 else if (City != null) ShowCity(City, true);
                 else ShowEurope(true);
             }
@@ -176,7 +193,7 @@ public partial class RegionMap : Control
         }
         else if (_center != _tCenter || _zoom != _tZoom) { _center = _tCenter; _zoom = _tZoom; QueueRedraw(); }
         // a campus in trouble pulses: only then is a redraw every frame needed
-        else if (Alerting()) QueueRedraw();
+        else if (Alerting() || Animating()) QueueRedraw();
     }
 
     Vector2 Screen(Vector2 km) => Size / 2 + (km - _center) * _zoom;
@@ -223,7 +240,7 @@ public partial class RegionMap : Control
             }
             var h = PlotAt(mm.Position);
             if (h != _hover) { _hover = h; QueueRedraw(); }
-            MouseDefaultCursorShape = h != null || CityAt(mm.Position) != null ? CursorShape.PointingHand : CursorShape.Arrow;
+            MouseDefaultCursorShape = h != null || CityAt(mm.Position) != null || LinkAt(mm.Position) != null ? CursorShape.PointingHand : CursorShape.Arrow;
         }
         else if (e is InputEventMagnifyGesture mg) { ZoomAt(mg.Position, mg.Factor); AcceptEvent(); }
     }
@@ -245,6 +262,8 @@ public partial class RegionMap : Control
     {
         var p = PlotAt(at);
         if (p != null) { ShowPlot(p); Picked?.Invoke(); return; }
+        var l = LinkAt(at);
+        if (l != null && CityAt(at) == null) { Link = l; LinkPicked?.Invoke(l); QueueRedraw(); return; }
         var c = CityAt(at);
         if (c != null) { ShowCity(c.Id); Picked?.Invoke(); }
     }
@@ -333,12 +352,17 @@ public partial class RegionMap : Control
         foreach (var s in company.Campuses.Skip(1))
         {
             var p = CampusAt(s);
-            var a = Screen(home); var b = Screen(p);
-            DrawLine(a, b, new Color(Brand.Cooling, 0.75f), 2, true);
+            var a = Screen(CampusAt(hq)); var b = Screen(p);
+            // with a backbone link between them the link tells the story: the HQ line fades back
+            var linked = (Layers & MapLayer.Backbone) != 0 && hq.Links.Any(l => l.Between(hq.CampusId, s.CampusId));
+            DrawLine(a, b, new Color(Brand.Cooling, linked ? 0.2f : 0.75f), linked ? 1 : 2, true);
             var km = Cities.Km(hq.CityDef, s.CityDef);
-            if (a.DistanceTo(b) > 70)
+            if (a.DistanceTo(b) > 70 && !linked)
                 Tag((a + b) / 2, Loc.T("campus_km", km.ToString("N0", Culture)), Brand.Cooling, font, 12);
         }
+
+        // the backbone between your campuses
+        DrawBackbone(company, font, semi);
 
         // cities
         foreach (var c in Cities.All)

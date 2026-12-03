@@ -23,6 +23,7 @@ public partial class GameState
         MarketDay(day);
         EnergyDay(day, GrowthRng(day, 2));
         SitesDay(day, GrowthRng(day, 3));
+        BackboneDay(day);
         OfficeDay(day, GrowthRng(day, 4));
         HostingDay(day, GrowthRng(day, 5));
         KeyDay(day, GrowthRng(day, 6));
@@ -56,6 +57,8 @@ public partial class GameState
         yield return ("cost_insurance", -InsurancePerMonth / 30.0);
         yield return ("cost_security_ops", -(Soc247 ? Soc247Fee : 0) / 30.0);
         yield return ("cost_salaries", -KeySalaries / 30.0);
+        yield return ("cost_backbone", -BackboneCostPerMonth / 30.0);
+        yield return ("inc_backbone_lease", BackboneIncomePerMonth / 30.0);
     }
 
     /// <summary>Once a month: dividends for shareholders on the stock exchange.</summary>
@@ -67,6 +70,7 @@ public partial class GameState
         Competitors ??= new(); News ??= new(); Offers ??= new(); PriceHistory ??= new();
         Sites ??= new(); OpenCountries ??= new(); Leases ??= new(); EnergyHistory ??= new(); KeyPeople ??= new();
         Hosting ??= new();
+        Links ??= new();
         Hosting.PriceLevel ??= new(); Hosting.Customers ??= new(); Hosting.Servers ??= new(); Hosting.Waiting ??= new();
         Hosting.Orders ??= new(); Hosting.BigDeals ??= new(); Hosting.Revenue ??= new();
         Hosting.HourGbps ??= new(); Hosting.ChurnBy ??= new(); Hosting.Recent ??= new();

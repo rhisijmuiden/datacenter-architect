@@ -56,6 +56,8 @@ public enum ObjKind
     BurnInRack = DistSwitch + 80, DdosScrubber, Gong, HostingWall,
     // hosting phase E: the coolant distribution unit for direct liquid cooling of GPU racks
     Cdu = DistSwitch + 90,
+    // multi-site M3: the DWDM / DCI cabinet the network team puts in the MMR for a dark-fiber or own-route backbone link
+    Dwdm = DistSwitch + 100,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -230,6 +232,8 @@ public static class Catalog
         [ObjKind.DdosScrubber] = new(ObjKind.DdosScrubber, "obj_ddos_scrubber", 1, 1, 160000, Where.Room, true, PowerKw: 2.5, Chain: true, Rooms: new[] { RoomType.MeetMe }),
         [ObjKind.Gong] = new(ObjKind.Gong, "obj_gong", 1, 1, 1800, Where.Room, true, Rooms: new[] { RoomType.SupportFloor }),
         [ObjKind.Cdu] = new(ObjKind.Cdu, "obj_cdu", 1, 2, 220000, Where.Hall, true, PowerKw: 6, Chain: true),
+        // multi-site M3: placed by the network team when a dark-fiber or own-route link goes live (paid with the link)
+        [ObjKind.Dwdm] = new(ObjKind.Dwdm, "obj_dwdm", 1, 1, 0, Where.Room, true, PowerKw: 1.2, Chain: true, Rooms: new[] { RoomType.MeetMe }),
         [ObjKind.HostingWall] = new(ObjKind.HostingWall, "obj_hosting_wall", 3, 1, 38000, Where.Room, true, PowerKw: 1.2, Rooms: new[] { RoomType.SupportFloor, RoomType.Noc }),
     };
 

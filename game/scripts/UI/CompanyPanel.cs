@@ -354,6 +354,7 @@ public partial class CompanyPanel : Modal
         if (d.GreenGold) parts.Add(Loc.T("deal_green_gold"));
         else if (d.Green) parts.Add(Loc.T("deal_green"));
         if (d.Security) parts.Add(Loc.T("deal_security"));
+        if (d.Geo != GeoKind.None) parts.Add(Loc.T(Backbone.Key(d.Geo)));
         return string.Join(" · ", parts);
     }
 
@@ -414,7 +415,8 @@ public partial class CompanyPanel : Modal
             }
             _content.AddChild(new HSeparator());
         }
-        var active = s.Deals.Where(d => d.State == DealState.Active).OrderByDescending(d => d.Monthly).ToList();
+        var active = s.Deals.Where(d => d.State == DealState.Active && !d.Mirror).OrderByDescending(d => d.Monthly).ToList();
+        var copies = s.Deals.Where(d => d.State == DealState.Active && d.Mirror).ToList();
         _content.AddChild(Ui.Heading("contracts_title", 16, Brand.Amber));
         _content.AddChild(Plain(Loc.T("contracts_summary", active.Count, Ui.Money(s.MonthlyRevenue), active.Sum(d => d.RackIds.Count), active.Where(d => d.Product == Sim.Product.PerU).Sum(d => d.Units)), 14));
         if (active.Count == 0) _content.AddChild(Plain(Loc.T("contracts_none"), 14, Brand.InkDim));
@@ -430,6 +432,12 @@ public partial class CompanyPanel : Modal
             v.AddChild(Plain(Product(d) + (d.Legacy ? "" : "  ·  " + Needs(d)), 13, Brand.InkDim));
             var where = s.DealHalls(d);
             if (where.Count > 0) v.AddChild(Plain(Loc.T("contracts_in", string.Join(", ", where.Select(s.HallTitle))), 13, Brand.Cooling));
+            if (d.Geo is GeoKind.Backup or GeoKind.ActivePassive or GeoKind.ActiveActive && s.AllCampuses.FirstOrDefault(c => c.CampusId == d.GeoCampus) is { } second)
+            {
+                var route = s.GeoRoute(second.CampusId);
+                v.AddChild(Plain(Loc.T("contracts_geo", Loc.T(Backbone.Key(d.Geo)), s.CampusCode(second), route == null ? "-" : N(route.Rtt, "0.0") + " ms"), 13, route == null ? Brand.Critical : Brand.Fiber));
+            }
+            else if (d.Geo == GeoKind.Edge) v.AddChild(Plain(Loc.T("contracts_geo_edge", s.EdgeLocations, Backbone.EdgeSites), 13, s.EdgeLocations >= Backbone.EdgeSites ? Brand.Fiber : Brand.Critical));
             var stats = Row(18);
             stats.AddChild(Plain(Loc.T("contracts_monthly", Ui.Money(d.Monthly)), 14, Brand.Ok));
             stats.AddChild(Plain(Loc.T("contracts_served", N(d.Served * 100, "0")), 14, d.Served >= 0.999 ? Brand.Ink : Brand.Critical));
@@ -439,6 +447,17 @@ public partial class CompanyPanel : Modal
             if (!d.Legacy) stats.AddChild(Act(Loc.T("contracts_terminate", Ui.Money(d.Monthly * 3)), st => { st.Terminate(d); return null; }));
             v.AddChild(stats);
             _content.AddChild(card);
+        }
+        // multi-site: racks this campus keeps for geo contracts of another campus (billed there)
+        if (copies.Count > 0)
+        {
+            _content.AddChild(Ui.Heading("contracts_copies", 14, Brand.Fiber));
+            foreach (var m in copies)
+            {
+                var origin = s.OriginOf(m);
+                var from = s.AllCampuses.FirstOrDefault(c => c.CampusId == m.MirrorCampus);
+                _content.AddChild(Plain(Loc.T("contracts_copy_line", DealName(m), origin == null ? "-" : Loc.T(Backbone.Key(origin.Geo)), s.CampusCode(from), m.RackIds.Count, N(m.Served * 100, "0")), 13, m.Served >= 0.999 ? Brand.InkDim : Brand.Critical));
+            }
         }
     }
 
