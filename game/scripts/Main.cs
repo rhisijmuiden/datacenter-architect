@@ -372,6 +372,7 @@ public partial class Main : Node3D
             PanelKind.Growth => new GrowthPanel(() => _state, Fail, want),
             PanelKind.Power => new PowerPanel(() => _state, Fail, want),
             PanelKind.Progress => new ProgressPanel(() => _state, StartPhoto, want),
+            PanelKind.Hosting => new HostingPanel(() => _state, Fail, want),
             PanelKind.Building => new BuildingPanel(() => _state, Fail, r => { CloseDrawer(); ShowRoom(r); }, LevelUpHalls),
             _ => new NetworkPanel(() => _state, Fail, want, item => _hud.Pick(item), ShowObject),
         };
@@ -2721,6 +2722,7 @@ public partial class Main : Node3D
         }
         if (args.Contains("--rep-demo")) RepDemo();
         if (args.Contains("--growth-demo")) GrowthDemo();
+        if (args.Contains("--hosting-demo")) HostingDemo();
         if (args.Contains("--progress-demo")) await ProgressDemo();
         if (args.Contains("--photo")) StartPhoto();
         if (args.Contains("--award-demo")) AwardDemo(args.Contains("--close"));
@@ -3188,6 +3190,32 @@ public partial class Main : Node3D
         s.HireKey(s.KeyPeople[^1]);
         s.SetInsurance(1);
         for (var d = 0; d < 200; d++) s.Advance(24);
+        SetState(s);
+    }
+
+    /// <summary>Hosting phase A screenshots: a hosting company that has been running for most of a year on two cloud halls.</summary>
+    void HostingDemo()
+    {
+        var s = _state;
+        s.Options.Creative = false; s.Options.Events = false;
+        s.Grandfathered = Enum.GetValues<Exec>().ToList();
+        s.Money = 400_000_000;
+        foreach (var o in s.Objects) if (o.Status != ObjStatus.Live && o.Kind != ObjKind.Rack) o.Status = ObjStatus.Live;
+        s.StartHosting("PolderCloud");
+        foreach (var hall in s.Rooms.Where(r => r.Type == RoomType.DataHall).Take(2)) hall.Zone = HallZone.OwnCloud;
+        s.Researched.Add("cool_liquid");
+        s.SetMinStock(60);
+        s.OrderServers(80);
+        s.Support247 = true;
+        for (var d = 0; d < 300; d++)
+        {
+            if (d == 120) s.StartCampaign(2);
+            var deal = s.Hosting.BigDeals.FirstOrDefault(b => !b.Signed);
+            if (deal != null && s.Hosting.BigDeals.Count(b => b.Signed) == 0) s.SignHostDeal(deal);
+            s.Advance(24);
+        }
+        s.Hours = Math.Floor(s.Hours / 24) * 24 + 20.5;
+        s.ClearNotes();
         SetState(s);
     }
 

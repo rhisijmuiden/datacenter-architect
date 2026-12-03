@@ -80,7 +80,7 @@ More: [Power]({{ '/power/' | relative_url }}), [Cooling]({{ '/cooling/' | relati
 - **Customers** of many types (banks, government, AI companies, streaming, green cloud, ...) with their own requirements. Sign requests, **tenders** and big contracts, and pick the halls they go in.
 - **Money**: rent, power and network costs, salaries, loans, and an **IPO** later on.
 - **Reputation, security and certificates** (ISO 27001, Tier III, PCI DSS, government seal, green label), and a **research tree** with a lab.
-- **Growth**: AI rivals, news, acquisitions, **new sites in other countries** and your own **hosting company**.
+- **Growth**: AI rivals, news, acquisitions, **new sites in other countries** and your own **hosting company** with its own menu: dashboards for revenue, bandwidth (95th percentile), customers and churn, a server heatmap and support tickets.
 
 <div class="shots">
 {% include shot.html src="customers" caption="Incoming customer requests." %}

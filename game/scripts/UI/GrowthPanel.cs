@@ -405,108 +405,11 @@ public partial class GrowthPanel : Modal
     }
 
     // ---------------- hosting ----------------
-    static readonly string[] PriceKeys = { "host_price_0", "host_price_1", "host_price_2" };
-
+    /// <summary>Hosting moved to its own section on the rail (hosting phase A); this old tab only points there.</summary>
     void HostingTab(GameState s)
     {
-        var h = s.Hosting;
         _content.AddChild(Ui.Heading("gr_tab_hosting", 16, Brand.Cooling));
-        _content.AddChild(Wrapped(Loc.T("host_help")));
-        if (!h.Started)
-        {
-            if (!s.Has(Exec.Hosting)) _content.AddChild(Plain(Loc.T("msg_needs_hosting_dir"), 14, Brand.Warning));
-            _content.AddChild(Act(Loc.T("host_start", Ui.Money(HostingCatalog.StartCost)), st => st.StartHosting(), s.CanStartHosting() == null, true));
-            return;
-        }
-        _content.AddChild(Title(h.Name, 20));
-        var flow = Stats();
-        Stat(flow, "host_customers", N(h.TotalCustomers), Brand.Ink);
-        Stat(flow, "host_revenue", Ui.Money(s.HostingMonthly), Brand.Ok);
-        Stat(flow, "host_servers", $"{N(h.TotalServers)} / {N(s.ServerCapacity)}", h.TotalServers >= s.ServerCapacity ? Brand.Warning : Brand.Cooling);
-        Stat(flow, "host_stock", $"{h.Stock} / {s.StockCapacity}", h.Stock == 0 ? Brand.Warning : Brand.Ink);
-        Stat(flow, "host_uptime", N(h.Uptime * 100, "0.00") + "%", h.Uptime >= 0.999 ? Brand.Ok : Brand.Critical);
-        Stat(flow, "host_satisfaction", N(h.Satisfaction, "0"), Score(h.Satisfaction));
-        Stat(flow, "host_tickets", N(h.Tickets, "0"), Brand.Ink);
-        Stat(flow, "host_churn", N(h.Churned), Brand.InkDim);
-        _content.AddChild(flow);
-        if (h.Revenue.Count > 1)
-        {
-            _content.AddChild(Ui.Heading("host_revenue_chart", 12));
-            _content.AddChild(new MiniChart(h.Revenue.Select(v => (double)v).ToList(), Brand.Ok) { CustomMinimumSize = new Vector2(0, 90), SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        }
-        if (s.CloudRacksBuilt == 0) _content.AddChild(Wrapped(Loc.T("host_no_racks"), 14, Brand.Warning));
-        _content.AddChild(Plain(Loc.T("host_racks_line", s.CloudRacks, s.CloudRacksBuilt, HostingCatalog.ServersPerRack), 13, Brand.InkDim));
-        _content.AddChild(Plain(Loc.T("host_warehouse_line", s.Workbenches, s.PalletRacks, s.CountOf(StaffRole.Logistics), s.PrepPerDay, s.CountOf(StaffRole.HostingEngineer)), 13, Brand.InkDim));
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_products", 15, Brand.Ink));
-        foreach (var def in HostingCatalog.Products)
-        {
-            var p = def.Product;
-            var open = s.ProductOpen(p);
-            var card = Card(open ? Brand.Cooling : Brand.Line, out var v);
-            var head = Row();
-            head.AddChild(Title(Loc.T(def.Key), 15));
-            head.AddChild(Plain(open ? Loc.T("host_product_line", N(h.Count(h.Customers, p)), N(h.Count(h.Servers, p)), Ui.Money(s.HostPrice(p))) : Loc.T("host_needs_research", Loc.T("rs_" + def.Research)), 13, open ? Brand.Ink : Brand.Warning));
-            v.AddChild(head);
-            v.AddChild(Wrapped(Loc.T(def.Key + "_desc"), 12));
-            if (open)
-            {
-                v.AddChild(Choice(PriceKeys, h.Level(p), (st, i) => st.SetHostPrice(p, i)));
-                if (def.Dedicated && h.Count(h.Waiting, p) > 0) v.AddChild(Plain(Loc.T("host_waiting", h.Count(h.Waiting, p)), 12, Brand.Warning));
-            }
-            _content.AddChild(card);
-        }
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_stock_title", 15, Brand.Ink));
-        _content.AddChild(Wrapped(Loc.T("host_stock_help")));
-        var sr = Row();
-        sr.AddChild(Plain(Loc.T("host_min_stock", h.MinStock), 14));
-        sr.AddChild(Act("−", st => { st.SetMinStock(st.Hosting.MinStock - 10); return null; }));
-        sr.AddChild(Act("+", st => { st.SetMinStock(st.Hosting.MinStock + 10); return null; }));
-        sr.AddChild(Act(Loc.T("host_order", 20, Ui.Money(20 * HostingCatalog.Def(HostProduct.Dedicated).ServerCost)), st => st.OrderServers(20)));
-        _content.AddChild(sr);
-        foreach (var o in h.Orders) _content.AddChild(Plain(Loc.T("host_order_line", o.Qty, o.Brand, N(Math.Max(0, o.ArriveDay - s.Day))), 13, Brand.InkDim));
-        if (h.Unpacked > 0) _content.AddChild(Plain(Loc.T("host_unpacked", h.Unpacked), 13, Brand.Amber));
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_campaigns", 15, Brand.Ink));
-        var cr = Row();
-        for (var i = 0; i < HostingCatalog.Campaigns.Length; i++)
-        {
-            var idx = i; var c = HostingCatalog.Campaigns[i];
-            cr.AddChild(Act(Loc.T(c.key, Ui.Money(c.cost), c.days), st => st.StartCampaign(idx), s.CanCampaign(i) == null));
-        }
-        _content.AddChild(cr);
-        if (h.Campaign != null && s.Day < h.CampaignUntil) _content.AddChild(Plain(Loc.T("host_campaign_on", Loc.T(h.Campaign + "_name"), N(Math.Ceiling(h.CampaignUntil - s.Day))), 13, Brand.Ok));
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_big", 15, Brand.Ink));
-        if (h.BigDeals.Count == 0) _content.AddChild(Plain(Loc.T("host_big_none"), 14, Brand.InkDim));
-        foreach (var b in h.BigDeals)
-        {
-            var card = Card(b.Signed ? Brand.Ok : Brand.Amber, out var v);
-            v.AddChild(Wrapped(Loc.T("host_big_quote", Main.ArgText(b.Name), N(b.Servers), Ui.Money(b.Monthly), b.Months), 15, Brand.Ink));
-            var deal = b;
-            if (!b.Signed)
-            {
-                var acts = Row();
-                acts.AddChild(Act(Loc.T("host_big_sign"), st => st.SignHostDeal(deal), true, true));
-                acts.AddChild(Act(Loc.T("host_big_decline"), st => { st.DeclineHostDeal(deal); return null; }));
-                acts.AddChild(Plain(Loc.T("host_big_expires", N(Math.Max(0, b.ExpiresDay - s.Day))), 12, Brand.InkDim));
-                v.AddChild(acts);
-            }
-            else
-            {
-                var r = Row(10);
-                r.AddChild(Plain(Loc.T("host_big_delivered", b.Delivered, b.Servers), 13));
-                r.AddChild(Bar(100.0 * b.Delivered / Math.Max(1, b.Servers), Brand.Ok));
-                if (b.Delivered < b.Servers) r.AddChild(Plain(Loc.T("host_big_deadline", N(Math.Max(0, b.DeadlineDay - s.Day))), 12, Brand.Amber));
-                v.AddChild(r);
-            }
-            _content.AddChild(card);
-        }
+        _content.AddChild(Wrapped(Loc.T("hs_moved"), 14, Brand.Ink));
     }
 
     // ---------------- market ----------------

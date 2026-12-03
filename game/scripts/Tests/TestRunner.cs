@@ -35,7 +35,7 @@ public static partial class TestRunner
             ("staff", StaffTests), ("faults and repairs", FaultTests), ("maintenance and parts", MaintenanceTests), ("events", EventTests), ("old saves get staff", StaffMigrationTests),
             ("research", ResearchTests), ("security", SecurityTests), ("certificates", CertTests), ("reputation", ReputationTests), ("old saves get research", ResearchMigrationTests),
             ("market and rivals", MarketTests), ("campus land", LandTests), ("locations", SiteTests), ("office tenants", OfficeLeaseTests),
-            ("hosting company", HostingTests), ("energy and ESG", EnergyTests), ("risks", RiskTests), ("key people", KeyPeopleTests), ("old saves get growth", GrowthMigrationTests),
+            ("hosting company", HostingTests), ("hosting stats", HostingStatsTests), ("energy and ESG", EnergyTests), ("risks", RiskTests), ("key people", KeyPeopleTests), ("old saves get growth", GrowthMigrationTests),
             ("seasons, weather and the sun", ClimateTests), ("customer migrations", MigrationTests), ("first-person walking", WalkTests),
             ("management rail", RailTests), ("playtest batch 1", PlaytestTests),
             ("progress (step 11)", ProgressTests),
@@ -298,7 +298,7 @@ public static partial class TestRunner
             Shadows = false, AmbientOcclusion = false, Fog = false, Msaa = 4, BlinkingLights = false, MovingParts = false, SmoothCamera = false,
             MasterVolume = 55, AmbienceVolume = 10, InterfaceVolume = 0, AmbienceSound = false, ClickSounds = false, NotificationSounds = false, MuteInBackground = false,
             Language = "nl", AutosaveMinutes = 15,
-            DayNight = false, Weather = false, Seasons = false, MouseSensitivity = 150, InvertMouse = true,
+            DayNight = false, Weather = false, Seasons = false, MouseSensitivity = 150, InvertMouse = true, FunnyTexts = false,
             Smoothing = 2, Upscale = 1, Sharpness = 80, EyeAdaptation = false,
         };
         a.Save(path);
@@ -310,6 +310,7 @@ public static partial class TestRunner
         Check(b.Language == "nl" && b.AutosaveMinutes == 15, "general settings round-trip");
         Check(!b.DayNight && !b.Weather && !b.Seasons && b.MouseSensitivity == 150 && b.InvertMouse, "day/night, weather and walking settings round-trip");
         Check(b.Smoothing == 2 && b.Upscale == 1 && b.Sharpness == 80 && !b.EyeAdaptation, "smoothing, upscaling and eye adaptation round-trip");
+        Check(!b.FunnyTexts && new AppSettings().FunnyTexts, "funny texts are on by default and the switch round-trips");
 
         // broken values fall back to something safe
         var cfg = new ConfigFile();
@@ -790,15 +791,16 @@ public static partial class TestRunner
     static void RailTests()
     {
         // every screen tab is reachable from exactly the section the rail promises
-        Check(Sections.All.Length == 8, "eight sections on the rail (F8 progress since step 11)");
-        Check(Sections.All.Select(x => x.Hotkey).Distinct().Count() == 8 && Sections.ForKey(Key.F1) == 0 && Sections.ForKey(Key.F7) == 6 && Sections.ForKey(Key.F8) == 7, "F1 to F8 open the sections");
+        Check(Sections.All.Length == 9, "nine sections on the rail (F8 progress since step 11, F10 hosting since hosting phase A)");
+        Check(Sections.All.Select(x => x.Hotkey).Distinct().Count() == 9 && Sections.ForKey(Key.F1) == 0 && Sections.ForKey(Key.F7) == 6 && Sections.ForKey(Key.F8) == 7 && Sections.ForKey(Key.F10) == Sections.Hosting, "F1 to F8 and F10 open the sections");
         var keys = Sections.All.SelectMany(x => x.Tabs.Select(t => t.Key).Append(x.Key).Append(x.ShortKey)).ToList();
         Check(keys.All(k => Loc.T(k) != k), "every section and tab has a text: " + string.Join(", ", keys.Where(k => Loc.T(k) == k)));
         var icons = Sections.All.SelectMany(x => x.Tabs.Select(t => t.Icon).Append(x.Icon)).Distinct().ToList();
         Check(icons.All(i => ResourceLoader.Exists($"res://assets/icons/{i}.svg")), "every section icon exists");
-        foreach (var (kind, count) in new[] { (PanelKind.Company, 5), (PanelKind.Staff, 4), (PanelKind.Reputation, 5), (PanelKind.Growth, 7), (PanelKind.Overview, 3) })
+        foreach (var (kind, count) in new[] { (PanelKind.Company, 5), (PanelKind.Staff, 4), (PanelKind.Reputation, 5), (PanelKind.Growth, 7), (PanelKind.Overview, 3), (PanelKind.Hosting, HostingPanel.Tabs.Length) })
             for (var t = 0; t < count; t++)
             {
+                if (kind == PanelKind.Growth && t == GrowthPanel.TabHosting) continue; // moved to its own section
                 var (sec, tab) = Sections.Find(kind, t);
                 var e = Sections.All[sec].Tabs[tab];
                 Check(e.Kind == kind && e.Tab == t, $"{kind} tab {t} has a place on the rail");

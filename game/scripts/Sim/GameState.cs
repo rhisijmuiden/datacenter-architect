@@ -227,7 +227,7 @@ public class NewGameOptions
 /// <summary>All state that goes into a savegame. Workers and trucks are not saved; they restart from this state.</summary>
 public partial class GameState
 {
-    public const int CurrentFormat = 14;
+    public const int CurrentFormat = 15;
     /// <summary>Floor value for objects that stand on the roof of a building.</summary>
     public const int RoofFloor = -1;
     /// <summary>Floor id of a basement. Kept apart from the storey numbers so roof (-1) and storeys (0..) stay as they were.</summary>
@@ -425,6 +425,8 @@ public partial class GameState
             MigrateOwnEnergy();
         }
         MigrateGrowth();
+        // hosting phase A: statistics, churn reasons, tickets and traffic history
+        if (SaveFormat < 15) MigrateHostingStats();
         EnsureCompetitors();
         SaveFormat = CurrentFormat;
         Touch();

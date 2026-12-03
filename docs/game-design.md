@@ -654,6 +654,25 @@ Het hostingbedrijf is een tweede spel in het spel, zonder micromanagement:
 - **Dashboard** met grafieken: hoeveel racks er beschikbaar zijn voor dedicated verhuur, hoeveel hardware op voorraad ligt, hoeveel er actief is en wat het per maand oplevert. Je stuurt bij met prijzen, voorraad en capaciteit.
 - **Internationaal**: later bouw je ook in een ander land een datacenter, met een eigen kantoor. Daarna kan het hostingbedrijf internationale diensten aanbieden.
 
+### Hostingbedrijf als minigame (schets december 2026)
+
+Schets: vijf fasen (A statistieken, B producten en beleid, C eigen hostinghal en hostinglocatie, D leven en humor, E GPU- en AI-cloud). Besluiten van Reinder op 3 december 2026:
+
+- **Interne verrekening zichtbaar**: de hosting-BV betaalt jouw datacenter per rack (lijstprijs van een 16 A-rack per maand) en per Mbit (€ 0,25 per Mbit per maand over het 95e percentiel van 30 dagen). Het geld van de groep blijft gelijk; in Financiën en op het Hosting-overzicht zie je of het hostingbedrijf echt winst maakt.
+- **Humor droog en kort**, met de optie *Grappige teksten* (Opties › Spel) om ze uit te zetten. Uit = gewone, zakelijke teksten.
+- **Eigen hostinglocatie mag** (fase C), via het bestaande locatiesysteem met een sjabloon "hostinglocatie". Op je eigen campus kan het altijd in een eigen hal.
+
+**Fase A (gebouwd)**: een eigen sectie **Hosting** in de managementbalk (F10) met zes tabbladen:
+
+- **Overzicht**: klanten, omzet, churn per maand, uptime over 30 dagen, piekverkeer, tevredenheid, resultaat na interne verrekening, één regel advies van de hostingdirecteur en de omzet per product per maand als gestapelde staven.
+- **Bandbreedte**: verkeer per uur per product (VPS piekt 's avonds, dedicated overdag, back-up 's nachts), piek, gemiddelde, 95e percentiel en verkeer in. Hostingverkeer gaat over je eigen carriers, de IX en peers: racks in eigencloudzalen sturen het verkeer van de hostingklanten in plaats van het vaste tarief per rack. Per carrier zie je het hostingdeel.
+- **Klanten**: klanten per product, aanmeldingen en churn per week, en waarom klanten vertrekken (gestopt, elders goedkoper, te traag, storingen, trage support, te lang gewacht op een server).
+- **Capaciteit**: een heatmap met een vakje per server in de cloudracks, hoe vol de gedeelde servers zitten en over hoeveel dagen de racks of de nodes vol zijn in het tempo van de laatste 30 dagen, plus de voorraad.
+- **Support**: nieuwe tickets per soort (vraag, traag, storing, abuse, factuur), open tickets, tijd tot eerste antwoord, en een ticker met binnenkomende tickets.
+- **Producten**: prijzen, voorraad, campagnes en grote contracten (verhuisd uit Groei).
+
+Alles wordt elke speldag bewaard (compact, zoals de statistieken in Voortgang): 400 dagen per dag, daarna per week.
+
 ## Automatisering en personeel
 
 - **Geen micromanagement** (Reinder, 19 november 2026): personeel en klanten draaien autonoom op de achtergrond als levendige opvulling. De speler richt zich op ontwerpen, bouwen en uitbreiden, en kijkt daarna hoe zijn datacenter leeft.

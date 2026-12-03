@@ -503,6 +503,16 @@ public partial class CompanyPanel : Modal
         _content.AddChild(Plain(Loc.T("fin_fixed", Ui.Money(s.SalariesPerMonth), Ui.Money(s.WagesPerDay * 30)), 13, Brand.InkDim));
         _content.AddChild(new HSeparator());
 
+        // hosting phase A: the hosting company pays your datacenter per rack and per Mbit; visible so you see whether it really makes money
+        if (s.Hosting.Started)
+        {
+            _content.AddChild(Ui.Heading("fin_hosting", 16, Brand.Cooling));
+            _content.AddChild(HostingPanel.InternalCard(s));
+            long Booked(MonthBook b) => b == null ? 0 : b.Lines.GetValueOrDefault("int_dc_hosting");
+            _content.AddChild(Plain(Loc.T("fin_hosting_booked", Ui.Money(Booked(cur)), Ui.Money(Booked(last))), 13, Brand.InkDim));
+            _content.AddChild(new HSeparator());
+        }
+
         _content.AddChild(Ui.Heading("fin_loans", 16, Brand.Amber));
         if (!s.Has(Exec.Cfo)) _content.AddChild(Plain(Loc.T("fin_needs_cfo"), 14, Brand.Warning));
         else
@@ -542,7 +552,7 @@ public partial class CompanyPanel : Modal
         _content.AddChild(Plain(Loc.T("fin_energy_help"), 13, Brand.InkDim));
     }
 
-    static readonly string[] BookOrder = { "inc_contracts", "inc_network", "inc_remote_hands", "cost_energy", "cost_network", "cost_crew", "cost_salaries", "cost_staff", "cost_maintenance", "cost_parts", "cost_site", "cost_sla", "cost_interest", "cost_build", "fin_loans", "fin_investors", "fin_repay", "fin_dividend" };
+    static readonly string[] BookOrder = { "inc_contracts", "inc_network", "inc_remote_hands", "inc_hosting", "cost_hosting", "cost_energy", "cost_network", "cost_crew", "cost_salaries", "cost_staff", "cost_maintenance", "cost_parts", "cost_site", "cost_sla", "cost_interest", "cost_build", "fin_loans", "fin_investors", "fin_repay", "fin_dividend" };
 
     Control BookColumn(string title, MonthBook b)
     {
