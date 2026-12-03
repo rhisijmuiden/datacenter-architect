@@ -26,7 +26,8 @@ public partial class Overlay : Node3D
     OverlayMode _mode;
     readonly List<Seg> _segs = new();
     MultiMesh _dots;
-    double _rebuild;
+    double _rebuild, _refresh;
+    (int, int) _sig = (-1, -1);
     float _t;
     Node3D _root;
     static StandardMaterial3D _mat;
@@ -34,7 +35,7 @@ public partial class Overlay : Node3D
     public OverlayMode Mode
     {
         get => _mode;
-        set { _mode = value; _rebuild = 0; Visible = value != OverlayMode.None; }
+        set { _mode = value; _rebuild = 0; _refresh = 0; Visible = value != OverlayMode.None; }
     }
 
     static StandardMaterial3D Mat()
@@ -52,8 +53,12 @@ public partial class Overlay : Node3D
     {
         _s = s;
         if (_mode == OverlayMode.None || s == null) return;
+        // a rebuild walks every rack (tens of milliseconds in a huge hall): straight away (at most twice a second) when
+        // something was built or removed, otherwise every few seconds for the changing loads
         _rebuild -= delta;
-        if (_rebuild <= 0) { _rebuild = 0.5; Rebuild(); }
+        _refresh -= delta;
+        var sig = (s.Revision, s.LayoutRevision);
+        if (_rebuild <= 0 && (sig != _sig || _refresh <= 0)) { _rebuild = 0.5; _refresh = 3; _sig = sig; Rebuild(); }
         _t += (float)delta;
         if (_dots == null) return;
         var i = 0;

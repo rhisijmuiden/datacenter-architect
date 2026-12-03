@@ -1089,7 +1089,7 @@ public partial class Main : Node3D
                 var cellar = _basement && GameState.BasementAllowed(kind);
                 var why = _dragStart == null ? null : _state.CanBuild(kind, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _floors, cellar);
                 var cost = GameState.BuildingCost(kind, r.Size.X, r.Size.Y, _floors, cellar);
-                var text = _dragStart == null ? null : $"{Dim(r)} · {Loc.T("hud_floors_n", _floors)}" + (cellar ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Ui.Money(cost)}" + (why != null ? "\n" + Loc.T(why) : "");
+                var text = _dragStart == null ? null : $"{Dim(r)} · {Loc.T(_floors == 1 ? "hud_floors_one" : "hud_floors_n", _floors)}" + (cellar ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Ui.Money(cost)}" + (why != null ? "\n" + Loc.T(why) : "");
                 _world.ShowGhostRect(r, why == null ? Brand.Ok : Brand.Critical, 0, text);
                 break;
             case Mode.Room when !_roomWalls && !ZoneDrag(r):
@@ -1778,7 +1778,7 @@ public partial class Main : Node3D
         {
             var lines = new List<string>
             {
-                $"{b.W} × {b.D} m · {Loc.T("hud_floors_n", b.Floors)}" + (b.Basement ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Loc.T("facade_" + b.Facade.ToString().ToLowerInvariant())}",
+                $"{b.W} × {b.D} m · {Loc.T(b.Floors == 1 ? "hud_floors_one" : "hud_floors_n", b.Floors)}" + (b.Basement ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Loc.T("facade_" + b.Facade.ToString().ToLowerInvariant())}",
                 b.Stage == Stage.Done ? Loc.T("inspect_ready") : $"{Loc.T("stage_" + b.Stage.ToString().ToLowerInvariant())} · {Mathf.RoundToInt(GameState.Progress(b) * 100)}%",
             };
             if (b.Stage != Stage.Done) lines.Add(Loc.T("inspect_material", b.Material, GameState.MaterialNeed(b)));
@@ -1852,6 +1852,14 @@ public partial class Main : Node3D
         // time what placing one more rack costs (state change plus rebuilding the 3D world), as the player feels it
         sw.Restart(); s.AddObject(ObjKind.Rack, 67, 6, 0, 0); _world.Sync(0); var rebuildMs = Bench.Ms(sw);
         sw.Restart(); s.Touch(); _world.Sync(0); var fullMs = Bench.Ms(sw);
+        // one rebuild of each overlay (they rebuild twice a second while shown)
+        var overlay = new List<string>();
+        foreach (var m in new[] { OverlayMode.Power, OverlayMode.Cooling, OverlayMode.Network })
+        {
+            _world.Overlay.Mode = m;
+            sw.Restart(); _world.Overlay.Sync(s, 0); overlay.Add($"\"{m.ToString().ToLowerInvariant()}\": {Bench.Ms(sw):0}");
+        }
+        _world.Overlay.Mode = OverlayMode.None;
         var parts = new List<string>();
         var views = new (string name, float dist, Vector3 target)[]
         {
@@ -1869,7 +1877,7 @@ public partial class Main : Node3D
             _benchSample = null;
         }
         var live = s.Objects.Count(o => o.Kind == ObjKind.Rack);
-        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
+        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"overlay_rebuild_ms\": {{{string.Join(", ", overlay)}}}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
         GD.Print(json);
         if (oi >= 0) System.IO.File.WriteAllText(args[oi + 1], json);
         GetTree().Quit();

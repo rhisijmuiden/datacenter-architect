@@ -261,7 +261,7 @@ public partial class WorldView : Node3D
     {
         if (xf.Count == 0) return null;
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = xf.Count };
-        for (var i = 0; i < xf.Count; i++) mm.SetInstanceTransform(i, xf[i]);
+        Assets.Fill(mm, xf);
         var mi = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(c, 0.9f), CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
         root.AddChild(mi);
         return mi;
@@ -271,7 +271,7 @@ public partial class WorldView : Node3D
     {
         if (xf.Count == 0) return null;
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = xf.Count };
-        for (var i = 0; i < xf.Count; i++) mm.SetInstanceTransform(i, xf[i]);
+        Assets.Fill(mm, xf);
         var mi = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         root.AddChild(mi);
         return mi;
@@ -415,11 +415,8 @@ public partial class WorldView : Node3D
         }
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = housing, InstanceCount = xf.Count };
         var md = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = diffuser, InstanceCount = xf.Count };
-        for (var i = 0; i < xf.Count; i++)
-        {
-            mm.SetInstanceTransform(i, xf[i]);
-            md.SetInstanceTransform(i, xf[i].Translated(new Vector3(0, -0.032f, 0)));
-        }
+        Assets.Fill(mm, xf);
+        Assets.Fill(md, xf.Select(t => t.Translated(new Vector3(0, -0.032f, 0))).ToList());
         // in the overview the office panels are seen from above: no dark housing, just the glowing panel
         if (hall || _fullWalls)
             root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(new Color("#3b434b"), 0.5f, 0.5f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
@@ -500,7 +497,26 @@ public partial class WorldView : Node3D
                 if (t == Surface.Grass || _curveCells.Contains(z * s + x)) continue;
                 if (t == Surface.Footpath) tiles.Add(new Transform3D(Basis.Identity, new Vector3(x + 0.5f, 0.016f, z + 0.5f)));
             }
-        foreach (var k in cols.Keys) SmoothSurface(root, k, cols[k]);
+        // one pass over the plot: the surface each cell shows (-1 where a curve strip paves it) and whether it is open
+        // grass, so drawing each surface type below needs no searches per cell
+        var eff = new int[s * s];
+        var open = new bool[s * s];
+        var present = new HashSet<Surface>();
+        var bAt = new bool[s * s];
+        foreach (var b in _state.Buildings)
+            for (var z = Math.Max(0, b.Z); z < Math.Min(s, b.Z + b.D); z++)
+                for (var x = Math.Max(0, b.X); x < Math.Min(s, b.X + b.W); x++)
+                    if (b.Contains(x, z)) bAt[z * s + x] = true;
+        for (var z = 0; z < s; z++)
+            for (var x = 0; x < s; x++)
+            {
+                var i = z * s + x;
+                var t = _state.SurfaceAt(x, z);
+                eff[i] = _curveCells.Contains(i) ? -1 : (int)t;
+                if (eff[i] >= 0) present.Add(t);
+                open[i] = t == Surface.Grass && !bAt[i] && !_state.InStation(x, z);
+            }
+        foreach (var k in cols.Keys) if (present.Contains(k)) SmoothSurface(root, k, cols[k], eff, open);
         foreach (var c in _state.Curves) CurveStrip(root, c, cols[c.Surface]);
         Driveways(root, s);
         stripes.AddRange(ParkingStripes(ParkingLayout.Lines(s, (x, z) => _state.SurfaceAt(x, z) == Surface.Parking && !_curveCells.Contains(z * s + x),
@@ -515,7 +531,9 @@ public partial class WorldView : Node3D
     /// becomes a quarter circle, and a grass corner tucked between two cells of the surface gets a fillet.
     /// Painted squares, L-turns and diagonal steps so read as flowing paths and roads.
     /// </summary>
-    void SmoothSurface(Node3D root, Surface t, Color c)
+    static readonly (int sx, int sz)[] Corners = { (1, 1), (-1, 1), (1, -1), (-1, -1) };
+
+    void SmoothSurface(Node3D root, Surface t, Color c, int[] eff, bool[] open)
     {
         var n = _state.PlotSize;
         const int seg = 6; const float r = 0.5f, y = 0.012f;
@@ -540,9 +558,9 @@ public partial class WorldView : Node3D
             {
                 var ctr = new Vector2(x + 0.5f, z + 0.5f);
                 // cells paved by a curve are drawn by its smooth strip instead
-                var mine = _state.SurfaceAt(x, z) == t && !_curveCells.Contains(z * n + x);
+                var mine = eff[z * n + x] == (int)t;
                 if (!mine && !Open(x, z)) continue;
-                foreach (var (sx, sz) in new[] { (1, 1), (-1, 1), (1, -1), (-1, -1) })
+                foreach (var (sx, sz) in Corners)
                 {
                     var corner = ctr + new Vector2(sx * 0.5f, sz * 0.5f);
                     if (mine)
@@ -564,9 +582,9 @@ public partial class WorldView : Node3D
         if (!any) return;
         root.AddChild(new MeshInstance3D { Mesh = st.Commit(), MaterialOverride = SurfaceMat(c), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 
-        bool Is(int x, int z) => _state.InPlot(x, z) && _state.SurfaceAt(x, z) == t && !_curveCells.Contains(z * n + x);
+        bool Is(int x, int z) => _state.InPlot(x, z) && eff[z * n + x] == (int)t;
         // grass with nothing on it; outside the plot counts as closed so edges stay straight
-        bool Open(int x, int z) => _state.InPlot(x, z) && _state.SurfaceAt(x, z) == Surface.Grass && _state.BuildingAt(x, z) == null && !_state.InStation(x, z);
+        bool Open(int x, int z) => _state.InPlot(x, z) && open[z * n + x];
     }
 
     HashSet<int> _curveCells = new();
@@ -1361,7 +1379,7 @@ public partial class WorldView : Node3D
     {
         foreach (var c in _objects.GetChildren()) c.QueueFree();
         _fans.Clear(); _gates.Clear(); _markers.Clear(); _speedGates.Clear();
-        if (_state == null) { _racks.Clear(); return; }
+        if (_state == null) { _racks.Clear(); DrawCabling(new CableRuns()); return; }
         if (!Underground) GridStationModel();
         HallDecor();
         PowerRooms();
