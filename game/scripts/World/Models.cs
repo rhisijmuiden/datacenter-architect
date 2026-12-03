@@ -272,6 +272,7 @@ public static class Models
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
         [ObjKind.BurnInRack] = "burnin_rack", [ObjKind.DdosScrubber] = "ddos_scrubber", [ObjKind.HostingWall] = "hosting_wall", [ObjKind.Gong] = "gong",
         [ObjKind.Dwdm] = "dwdm",
+        [ObjKind.Wadi] = "wadi",
     };
 
     /// <summary>Glowing brand colours and lamp heads of the made models.</summary>
@@ -289,6 +290,7 @@ public static class Models
         "led_status" => Leds.Status,
         "led_burnin" => Leds.BurnIn,
         "led_wave" => Leds.Wave,
+        "beacon_blue" => Leds.Beacon,
         "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),

@@ -58,6 +58,8 @@ public enum ObjKind
     Cdu = DistSwitch + 90,
     // multi-site M3: the DWDM / DCI cabinet the network team puts in the MMR for a dark-fiber or own-route backbone link
     Dwdm = DistSwitch + 100,
+    // multi-site M4: a wadi (rain garden) that takes the run-off of roofs and paving in a downpour
+    Wadi = DistSwitch + 110,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -165,6 +167,7 @@ public static class Catalog
         [ObjKind.PicnicTable] = new(ObjKind.PicnicTable, "obj_picnic_table", 2, 2, 900, Where.Outside, true),
         [ObjKind.TerraceSet] = new(ObjKind.TerraceSet, "obj_terrace_set", 2, 2, 1800, Where.OutsideOrRoof, true),
         [ObjKind.WasteBin] = new(ObjKind.WasteBin, "obj_waste_bin", 1, 1, 380, Where.Outside, true),
+        [ObjKind.Wadi] = new(ObjKind.Wadi, "obj_wadi", 6, 3, 9500, Where.Outside, false),
         [ObjKind.Planter] = new(ObjKind.Planter, "obj_planter", 2, 1, 1400, Where.OutsideOrRoof, true),
         [ObjKind.Flagpole] = new(ObjKind.Flagpole, "obj_flagpole", 1, 1, 2600, Where.Outside, true),
         [ObjKind.SmokingShelter] = new(ObjKind.SmokingShelter, "obj_smoking_shelter", 2, 2, 7800, Where.Outside, true),

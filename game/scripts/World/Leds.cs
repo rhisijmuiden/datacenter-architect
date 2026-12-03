@@ -10,7 +10,7 @@ namespace DatacenterArchitect.World;
 /// </summary>
 public static class Leds
 {
-    static ShaderMaterial _port, _amber, _status, _burnIn, _wave;
+    static ShaderMaterial _port, _amber, _status, _burnIn, _wave, _beacon;
     static Shader _shader;
 
     /// <summary>Data port activity: green, flickers on and off at random like traffic.</summary>
@@ -34,6 +34,28 @@ public static class Leds
     /// dud for the warehouse. Each shelf runs its own cycle (world position).
     /// </summary>
     public static ShaderMaterial BurnIn => _burnIn ??= new ShaderMaterial { Shader = new Shader { Code = BurnInCode } };
+
+    /// <summary>
+    /// Multi-site M4: the blue lights of a fire engine: a double flash, left and right half out of step (local x of the
+    /// light bar via the world position), bright enough to bloom at night.
+    /// </summary>
+    public static ShaderMaterial Beacon => _beacon ??= new ShaderMaterial { Shader = new Shader { Code = BeaconCode } };
+
+    const string BeaconCode = @"
+shader_type spatial;
+render_mode cull_back;
+
+void fragment() {
+    vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - NODE_POSITION_WORLD;
+    float side = step(0.0, dot(wp, vec3(1.0, 0.0, 0.37)));
+    float t = fract(TIME * 1.4 + side * 0.5);
+    float on = step(t, 0.08) + step(0.16, t) * step(t, 0.24);
+    vec3 blue = vec3(0.15, 0.4, 1.0);
+    ALBEDO = blue * 0.3;
+    ROUGHNESS = 0.2;
+    EMISSION = blue * mix(0.15, 6.0, on);
+}
+";
 
     const string BurnInCode = @"
 shader_type spatial;

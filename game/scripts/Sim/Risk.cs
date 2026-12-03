@@ -114,7 +114,7 @@ public partial class GameState
 
     // ---------------- disasters and insurance ----------------
     /// <summary>What the insurer sees as the value of your equipment and buildings.</summary>
-    [JsonIgnore] public long AssetValue => Objects.Sum(o => o.Def.Cost) + Buildings.Sum(b => BuildingCost(b));
+    [JsonIgnore] public long AssetValue => AllCampuses.Sum(c => c.Objects.Sum(o => o.Def.Cost) + c.Buildings.Sum(b => BuildingCost(b)));
     [JsonIgnore] public long InsurancePerMonth => (long)Math.Round(AssetValue * InsuranceRate[Math.Clamp(Insurance, 0, 2)] / 10) * 10;
     public void SetInsurance(int level) { Insurance = Math.Clamp(level, 0, 2); Touch(false); }
 
@@ -123,18 +123,21 @@ public partial class GameState
     {
         if (cost <= 0 || Creative.UnlimitedMoney) return;
         Money -= cost; Book("cost_disaster", -cost);
-        DamageThisYear += cost;
-        var lvl = Math.Clamp(Insurance, 0, 2);
+        var hq = Head;
+        hq.DamageThisYear += cost;
+        // the head office holds the insurance for every campus
+        var lvl = Math.Clamp(hq.Insurance, 0, 2);
         var claim = cost + (lvl == 2 ? lostIncome : 0) - Deductible[lvl];
         var pay = (long)Math.Round(Math.Max(0, claim) * InsuranceCover[lvl]);
         if (pay > 0)
         {
-            Money += pay; Book("inc_insurance", pay); PaidOutThisYear += pay;
+            Money += pay; Book("inc_insurance", pay); hq.PaidOutThisYear += pay;
             Notes.Add(("msg_insurance_paid", pay.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)));
         }
     }
 
-    static readonly string[] DisasterKinds = { "storm", "lightning", "flood", "substation", "fire" };
+    // flood, lightning and fires in a hall are visible disasters per campus now (Sim/Disasters.cs)
+    static readonly string[] DisasterKinds = { "storm", "substation", "fire" };
 
     void DisasterDay(int day, Random rng)
     {
@@ -155,6 +158,7 @@ public partial class GameState
     /// <summary>A natural disaster or accident at the campus. Public so tests and the screens can start one.</summary>
     public void Disaster(string kind, Random rng)
     {
+        if (kind is "flood" or "lightning") { StartDisaster(kind == "flood" ? DisasterKind.Flood : DisasterKind.Lightning, rng); return; }
         long damage = 0;
         var monthly = Deals.Where(d => d.State == DealState.Active).Sum(d => d.Monthly);
         switch (kind)

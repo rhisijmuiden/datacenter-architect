@@ -349,6 +349,7 @@ public partial class WorldView : Node3D
         Animate(delta);
         UpdateSky(delta);
         UpdateSmoke(delta);
+        SyncDisasters(delta);
         IndoorLights(delta);
         WindowDaylight(delta);
         Overlay.Sync(_state, delta);
@@ -1448,6 +1449,7 @@ public partial class WorldView : Node3D
             AddPlume(n, o);
             AddSmoke(n, o);
         }
+        ResilienceKit();
         GenCables();
         CoolPipes();
         DockStaging();
@@ -1481,6 +1483,7 @@ public partial class WorldView : Node3D
     // ---------------- agents ----------------
     bool AgentVisible(Agent a)
     {
+        if (Evacuated(a)) return false;
         var b = _state.BuildingAt((int)Math.Floor(a.X), (int)Math.Floor(a.Z));
         if (b == null || b.Stage != Stage.Done) return a.Floor == 0 && !Underground;
         return Open(b) && a.Floor == _viewFloor;
