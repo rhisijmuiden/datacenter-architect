@@ -314,3 +314,165 @@ hsite_large	Hosting location L	Hostinglocatie L
 hsite_growth_line	Hosting location of {0}: {1} of {2} racks in use · costs {3} a month	Hostinglocatie van {0}: {1} van {2} racks in gebruik · kost {3} per maand
 hsite_template	Hosting location (own hosting company)	Hostinglocatie (eigen hostingbedrijf)
 hsite_size_line	{0} racks · {1} servers	{0} racks · {1} servers
+# hosting phase D: life and humour (tickets, Hostkeurder reviews, status page, events, rivals)
+htk_question_3	"Can the server be pink as well?"	"Kan de server ook in het roze?"
+htk_question_4	"Where exactly is the cloud? My nephew wants to wave."	"Waar staat de cloud precies? Mijn neefje wil zwaaien."
+htk_question_5	"Do you also do printers?"	"Doen jullie ook printers?"
+htk_slow_3	"Is the internet closed on Sundays?"	"Is het internet op zondag dicht?"
+htk_slow_4	"My site is slow. I added 400 photos of my cat to the homepage, unrelated."	"Mijn site is traag. Ik heb 400 foto's van mijn kat op de homepage gezet, los daarvan."
+htk_slow_5	"The progress bar has stopped believing in itself."	"De laadbalk gelooft niet meer in zichzelf."
+htk_outage_3	"Down. Panic. Please hurry. Also, is it down?"	"Plat. Paniek. Graag snel. En: ligt hij plat?"
+htk_outage_4	"I unplugged something to charge my phone. Unrelated?"	"Ik heb een stekker eruit getrokken om mijn telefoon op te laden. Los daarvan?"
+htk_outage_5	"Your status page says all is fine. My face says otherwise."	"Jullie statuspagina zegt dat alles goed is. Mijn gezicht zegt iets anders."
+htk_abuse_3	A customer's contact form is now mostly a pharmacy.	Het contactformulier van een klant is nu vooral een apotheek.
+htk_abuse_4	"Someone is using my WordPress. It isn't me. It never was."	"Iemand gebruikt mijn WordPress. Ik ben het niet. Ik was het nooit."
+htk_abuse_5	A VPS called "totally-not-a-botnet-07" sends a lot of traffic.	Een VPS met de naam "zeker-geen-botnet-07" verstuurt veel verkeer.
+htk_billing_3	"I'd like a discount for loyalty. I joined yesterday."	"Ik wil korting voor trouw. Ik ben gisteren klant geworden."
+htk_billing_4	"Can I put the server on my expense claim as lunch?"	"Mag ik de server declareren als lunch?"
+htk_billing_5	"What does VAT stand for and can I switch it off?"	"Waar staat btw voor en kan ik het uitzetten?"
+htk_game_0	"My castle is gone." The castle is fine. The server needed a restart.	"Mijn kasteel is weg." Het kasteel is in orde. De server moest herstarten.
+htk_game_1	"Lag. I lost. That was the server, not me."	"Lag. Ik verloor. Dat was de server, niet ik."
+htk_game_2	"Can you make my friend's server slower? Just a bit?"	"Kunnen jullie de server van mijn vriend trager maken? Een beetje maar?"
+hs_tab_status	Status & reviews	Status & reviews
+hst_score	Hostkeurder	Hostkeurder
+hst_reviews_n	{0} reviews	{0} reviews
+hst_no_incident	Without incident	Zonder incident
+hst_days	{0} days	{0} dagen
+hst_uptime_90	Uptime 90 days	Uptime 90 dagen
+hst_status_title	Status page · status.{0}	Statuspagina · status.{0}
+hst_status_help	One bar per day: green is all fine, amber a small incident, red a real outage. Every incident gets an honest post-mortem.	Eén balkje per dag: groen is alles in orde, amber een klein incident, rood een echte storing. Elk incident krijgt een eerlijke post-mortem.
+hst_all_ok	All systems operational	Alle systemen werken
+hst_all_ok_fun	All systems operational. Even the coffee machine.	Alle systemen werken. Zelfs het koffieapparaat.
+hst_degraded	Something is going on: we're on it	Er speelt iets: we zijn ermee bezig
+hst_incidents	Incidents and post-mortems	Incidenten en post-mortems
+hst_no_incidents	No incidents yet.	Nog geen incidenten.
+hst_no_incidents_fun	No incidents yet. Knock on wood.	Nog geen incidenten. Even afkloppen.
+hst_impact_0	no impact	geen impact
+hst_impact_1	resolved	opgelost
+hst_impact_2	outage	storing
+hst_minutes	{0} min	{0} min
+hst_hours	{0} h	{0} u
+hst_reviews_title	Reviews on Hostkeurder	Reviews op Hostkeurder
+hst_reviews_help	Hostkeurder is where customers say what they think. The score follows satisfaction, support and incidents, and a good score brings a few more sign-ups.	Op Hostkeurder zeggen klanten wat ze ervan vinden. De score volgt tevredenheid, support en incidenten, en een goede score brengt wat meer aanmeldingen.
+hst_no_reviews	No reviews yet. Customers are still making up their minds.	Nog geen reviews. Klanten zijn er nog over aan het nadenken.
+hst_who	{0} · {1} · customer for {2} months	{0} · {1} · {2} maanden klant
+hst_latest_review	Latest review	Laatste review
+hev_title	Happening now	Nu aan de hand
+hev_viral_1	{0} went viral: forty times the traffic for an hour. We scaled up, billed the extra traffic ({1}) and got a glowing review.	{0} ging viraal: veertig keer zoveel verkeer, een uur lang. We schaalden op, rekenden het verkeer door ({1}) en kregen een glimmende review.
+hev_viral_-1	{0} went viral: forty times the traffic for an hour. We throttled at the peak, the site crawled and the review was not kind.	{0} ging viraal: veertig keer zoveel verkeer, een uur lang. We knepen af bij de piek, de site kroop en de review was niet mild.
+hev_viral_fun	It was a video of a cat on a robot vacuum.	Het was een filmpje van een kat op een robotstofzuiger.
+hev_miner_1	A VPS was mining crypto at 100% CPU. The strict abuse policy found it within the hour; the miner is gone.	Een VPS mijnde crypto op 100% CPU. Het strenge abusebeleid vond hem binnen het uur; de miner is weg.
+hev_miner_0	A VPS is mining crypto at 100% CPU. The abuse team is on it; the neighbours on that node are slow for a few hours.	Een VPS mijnt crypto op 100% CPU. Het abuseteam is ermee bezig; de buren op die node zijn een paar uur traag.
+hev_miner_-1	A VPS is mining crypto at 100% CPU. With the mild abuse policy it takes days; the neighbours complain.	Een VPS mijnt crypto op 100% CPU. Met het milde abusebeleid duurt het dagen; de buren klagen.
+hev_miner_fun	He called it a "research project".	Hij noemde het een "onderzoeksproject".
+hev_dnsintern_0	For a quarter of an hour {1} domains pointed to the wrong server after a DNS change. Fixed, post-mortem on the status page.	Een kwartier lang wezen {1} domeinen naar de verkeerde server na een DNS-wijziging. Opgelost, post-mortem op de statuspagina.
+hev_dnsintern_fun	The intern is fine. The intern now has a checklist.	De stagiair maakt het goed. De stagiair heeft nu een checklist.
+hev_oops_1	{0} deleted their own website and called in a panic. Backups were on: restored in ten minutes. A hero review followed.	{0} gooide zijn eigen website weg en belde in paniek. Back-up stond aan: in tien minuten terug. Er volgde een heldenreview.
+hev_oops_-1	{0} deleted their own website and called in a panic. No backup. A lesson, and suddenly a lot of backup sales.	{0} gooide zijn eigen website weg en belde in paniek. Geen back-up. Een les, en ineens veel back-upverkopen.
+hev_oops_fun	"I was just tidying up."	"Ik was alleen even aan het opruimen."
+hev_blackfriday_1	Black Friday {1}: webshops ran overtime for three days. Traffic and tickets peaked, everything held.	Black Friday {1}: webshops draaiden drie dagen overuren. Verkeer en tickets piekten, alles hield het.
+hev_blackfriday_-1	Black Friday {1}: webshops ran overtime and we were short of room or hands. Some shops were slow at the worst moment.	Black Friday {1}: webshops draaiden overuren en we kwamen ruimte of handen tekort. Sommige shops waren traag op het slechtste moment.
+hev_blackfriday_fun	Everything held. The coffee machine did not.	Alles hield het. Het koffieapparaat niet.
+hev_rivaldown_1	{0} is down for a day. Their customers are looking around; a short wave of sign-ups.	{0} ligt een dag plat. Hun klanten kijken rond; een korte golf aanmeldingen.
+hev_rivaldown_fun	Their status page is down too.	Hun statuspagina ligt ook plat.
+msg_hev_viral_ok	{0} went viral. We scaled up and billed the traffic.	{0} ging viraal. We schaalden op en rekenden het verkeer door.
+msg_hev_viral_ok_fun	{0} went viral with a cat video. We scaled up; the cat is now a paying customer.	{0} ging viraal met een kattenfilmpje. We schaalden op; de kat is nu betalende klant.
+msg_hev_viral_bad	{0} went viral and we throttled at the peak. The site crawled.	{0} ging viraal en we knepen af bij de piek. De site kroop.
+msg_hev_miner_2	A crypto miner on a VPS was found and removed within the hour.	Een cryptominer op een VPS is binnen het uur gevonden en verwijderd.
+msg_hev_miner_1	A crypto miner on a VPS slows its neighbours. The abuse team is on it.	Een cryptominer op een VPS maakt de buren traag. Het abuseteam is ermee bezig.
+msg_hev_miner_0	A crypto miner on a VPS slows its neighbours. With the mild abuse policy it will take a while.	Een cryptominer op een VPS maakt de buren traag. Met het milde abusebeleid gaat dat even duren.
+msg_hev_dns	DNS mistake: {0} domains pointed to the wrong server for 14 minutes.	DNS-fout: {0} domeinen wezen 14 minuten naar de verkeerde server.
+msg_hev_dns_fun	The intern and the DNS: {0} domains took a 14-minute holiday.	De stagiair en de DNS: {0} domeinen gingen 14 minuten op vakantie.
+msg_hev_oops_ok	{0} deleted their own website. Restored from backup in ten minutes.	{0} gooide zijn eigen website weg. In tien minuten teruggezet vanaf de back-up.
+msg_hev_oops_bad	{0} deleted their own website and had no backup.	{0} gooide zijn eigen website weg en had geen back-up.
+msg_hev_black_friday_ok	Black Friday: traffic and tickets peaked, the hosting company held.	Black Friday: verkeer en tickets piekten, het hostingbedrijf hield het.
+msg_hev_black_friday_bad	Black Friday: webshops were slow at the worst moment. More room or more hands next year.	Black Friday: webshops waren traag op het slechtste moment. Volgend jaar meer ruimte of meer handen.
+msg_hev_rival_down	Rival hoster {0} is down. Their customers are looking around.	Rivaal {0} ligt plat. Hun klanten kijken rond.
+msg_hev_rival_down_fun	Rival hoster {0} is down. Their status page says everything is fine.	Rivaal {0} ligt plat. Hun statuspagina zegt dat alles goed is.
+news_host_rival_outage	Hoster {0} down for hours	Hoster {0} urenlang plat
+hpm_outage	Outage in the datacenter	Storing in het datacenter
+hpm_outage_text	Part of the hosting racks lost power or network. Customers on those racks were down until the racks were back.	Een deel van de hostingracks verloor stroom of netwerk. Klanten op die racks lagen plat tot de racks terug waren.
+hpm_outage_fun	Racks went dark. We now know exactly which customers check their site every minute.	Racks gingen op zwart. We weten nu precies welke klanten elke minuut hun site checken.
+hpm_ddos	DDoS attack of {0} Gbit/s	DDoS-aanval van {0} Gbit/s
+hpm_ddos_text	The attack was bigger than our scrubbers could clean. Part of it reached the hall; gameservers lagged or dropped.	De aanval was groter dan onze scrubbers konden opschonen. Een deel bereikte de hal; gameservers liepen achter of vielen weg.
+hpm_ddos_fun	Someone lost a game and took it personally. At {0} Gbit/s.	Iemand verloor een potje en nam het persoonlijk op. Met {0} Gbit/s.
+hpm_ddosscrubbed	DDoS attack of {0} Gbit/s, cleaned	DDoS-aanval van {0} Gbit/s, opgeschoond
+hpm_ddosscrubbed_text	The scrubbers in the meet-me room cleaned the attack before it reached the hall. No customer noticed.	De scrubbers in de meet-me room schoonden de aanval op voor hij de hal bereikte. Geen klant merkte iets.
+hpm_ddosscrubbed_fun	The scrubber ate it. The scrubber is still hungry.	De scrubber at het op. De scrubber heeft nog trek.
+hpm_dns	Wrong DNS records after a change ({0} domains)	Verkeerde DNS-records na een wijziging ({0} domeinen)
+hpm_dns_text	A change to the name servers was rolled out with a mistake. Rolled back after 14 minutes; changes now need a second pair of eyes.	Een wijziging aan de nameservers ging met een fout live. Na 14 minuten teruggedraaid; wijzigingen krijgen nu een tweede paar ogen.
+hpm_dns_fun	The intern pressed Enter. The intern now has a checklist and a cookie.	De stagiair drukte op Enter. De stagiair heeft nu een checklist en een koekje.
+hpm_miner	Node slow because of a crypto miner	Node traag door een cryptominer
+hpm_miner_text	A VPS customer used all the CPU of a node. The abuse team stopped it; the policy decides how fast.	Een VPS-klant gebruikte alle CPU van een node. Het abuseteam heeft het gestopt; het beleid bepaalt hoe snel.
+hpm_miner_fun	Node slow because of a rather enthusiastic customer.	Node traag door een wat al te enthousiaste klant.
+hpm_viral	A customer's site went viral ({0})	De site van een klant ging viraal ({0})
+hpm_viral_text	Forty times the usual traffic for an hour. The peak policy decides between scaling up and throttling.	Veertig keer het gewone verkeer, een uur lang. Het piekbeleid kiest tussen opschalen en afknijpen.
+hpm_viral_fun	A cat on a robot vacuum. We have no further questions.	Een kat op een robotstofzuiger. Wij hebben verder geen vragen.
+hpm_blocklist	IP range on a blocklist	IP-reeks op een blocklist
+hpm_blocklist_text	A spammer on a webserver got our range blocklisted. Mail of the other customers on that server bounced for a day.	Een spammer op een webserver zorgde dat onze reeks op een blocklist kwam. Mail van de andere klanten op die server kwam een dag niet aan.
+hpm_blocklist_fun	A miracle diet, 40,000 times. The diet did not work; the blocklist did.	Een wonderdieet, 40.000 keer. Het dieet werkte niet; de blocklist wel.
+hpm_blackfriday	Black Friday	Black Friday
+hpm_blackfriday_text	Three days of webshop peaks. Traffic and tickets well above normal.	Drie dagen webshoppieken. Verkeer en tickets ruim boven normaal.
+hpm_blackfriday_fun	Everything held. The coffee machine did not.	Alles hield het. Het koffieapparaat niet.
+hpm_doa	{0} new server(s) died at a customer	{0} nieuwe server(s) overleden bij een klant
+hpm_doa_text	Dead on arrival, and the burn-in room had no room to catch it. More burn-in racks catch these before a customer does.	Dood bij aankomst, en de inbrandruimte had geen plek om het te vangen. Meer inbrandrekken vangen dit voordat een klant het merkt.
+hpm_doa_fun	It worked in the factory. Allegedly.	In de fabriek deed hij het nog. Naar verluidt.
+hrev_support_fast	Fast and helpful support.	Snelle en behulpzame support.
+hrev_support_fast_0	"Support answered in three minutes. At half past three at night. Do you ever sleep?"	"Support antwoordde binnen drie minuten. Om half vier 's nachts. Slapen jullie wel?"
+hrev_support_fast_1	"I asked a stupid question and got a kind answer. Twice."	"Ik stelde een domme vraag en kreeg een vriendelijk antwoord. Twee keer."
+hrev_support_fast_2	"Fixed before I finished typing. A bit unsettling, honestly."	"Opgelost voordat ik klaar was met typen. Eerlijk gezegd een beetje eng."
+hrev_speed	Fast and reliable.	Snel en betrouwbaar.
+hrev_speed_0	"Fast, cheap, and the server got a name: Henk. Henk runs fine."	"Snel, goedkoop, en de server heeft een naam gekregen: Henk. Henk draait prima."
+hrev_speed_1	"My site loads before I click. I think."	"Mijn site laadt al voordat ik klik. Denk ik."
+hrev_speed_2	"Never down. I almost miss the drama."	"Nooit plat. Ik mis het drama bijna."
+hrev_price	Good value for money.	Goede prijs-kwaliteitverhouding.
+hrev_price_0	"Cheaper than my phone plan and it does more."	"Goedkoper dan mijn telefoonabonnement en hij doet meer."
+hrev_price_1	"Fair price. I checked three times, it's still fair."	"Eerlijke prijs. Drie keer nagekeken, nog steeds eerlijk."
+hrev_price_2	"Good value. My accountant smiled. That never happens."	"Waar voor je geld. Mijn boekhouder glimlachte. Dat gebeurt nooit."
+hrev_general	Happy with the service.	Tevreden over de dienst.
+hrev_general_0	"It just works. That's all I want from a server, and from life."	"Het werkt gewoon. Meer wil ik niet van een server, en van het leven."
+hrev_general_1	"Moved here from HostHamster. I can hear myself think again."	"Overgestapt van HostHamster. Ik hoor mezelf weer denken."
+hrev_general_2	"Five stars. Would host my cat's blog again."	"Vijf sterren. Zou de blog van mijn kat hier opnieuw hosten."
+hrev_meh	Fine, nothing special.	Prima, niets bijzonders.
+hrev_meh_0	"It's a server. It serves."	"Het is een server. Hij serveert."
+hrev_meh_1	"Fine. My expectations were low and they were met."	"Prima. Mijn verwachtingen waren laag en ze zijn waargemaakt."
+hrev_meh_2	"Three stars, because four felt like showing off."	"Drie sterren, want vier voelde als opscheppen."
+hrev_outage	Unhappy about an outage.	Ontevreden over een storing.
+hrev_outage_0	"My site was down for four minutes, exactly when my mother wanted to see it."	"Mijn site lag vier minuten plat, precies toen mijn moeder hem wilde bekijken."
+hrev_outage_1	"Down during my launch. My launch party was very quiet."	"Plat tijdens mijn lancering. Mijn lanceringsfeestje was erg stil."
+hrev_outage_2	"The status page was honest, I'll give them that. Honestly down."	"De statuspagina was eerlijk, dat moet ik ze nageven. Eerlijk plat."
+hrev_support_slow	Support takes too long.	Support duurt te lang.
+hrev_support_slow_0	"My ticket is old enough to walk now."	"Mijn ticket kan inmiddels lopen."
+hrev_support_slow_1	"Got an answer after two days. It was 'have you tried restarting'."	"Na twee dagen een antwoord. Het was 'heeft u al geprobeerd te herstarten'."
+hrev_support_slow_2	"I wrote to support. Support has not written back. Support, are you okay?"	"Ik schreef support. Support schreef niet terug. Support, gaat het wel?"
+hrev_slow	The server is slow.	De server is traag.
+hrev_slow_0	"My VPS takes longer to boot than I do."	"Mijn VPS doet langer over opstarten dan ik."
+hrev_slow_1	"I think I share my server with a small country."	"Ik denk dat ik mijn server deel met een klein land."
+hrev_slow_2	"Slow. Not broken. Just thoughtful."	"Traag. Niet kapot. Gewoon bedachtzaam."
+hrev_price_high	Too expensive.	Te duur.
+hrev_price_high_0	"Good service, but my wallet filed a complaint."	"Goede service, maar mijn portemonnee heeft een klacht ingediend."
+hrev_price_high_1	"Premium price. I expected a premium hug."	"Premiumprijs. Ik had een premiumknuffel verwacht."
+hrev_price_high_2	"Lovely. Expensive. Lovely. Expensive."	"Heerlijk. Duur. Heerlijk. Duur."
+hrev_viral_ok	Handled a traffic peak perfectly.	Ving een verkeerspiek perfect op.
+hrev_viral_ok_0	"My cat video went viral and the site stayed up. The cat is unbearable now."	"Mijn kattenfilmpje ging viraal en de site bleef overeind. De kat is nu onuitstaanbaar."
+hrev_viral_ok_1	"A million visitors in an hour. Not one hiccup. I had several."	"Een miljoen bezoekers in een uur. Geen enkele hapering. Ik had er meerdere."
+hrev_viral_ok_2	"They billed the extra traffic. Fair. I'm famous now."	"Ze rekenden het extra verkeer door. Eerlijk. Ik ben nu beroemd."
+hrev_viral_bad	Throttled at the worst moment.	Afgeknepen op het slechtste moment.
+hrev_viral_bad_0	"My one viral moment and the site crawled. My fifteen minutes took an hour to load."	"Mijn ene virale moment en de site kroop. Mijn vijftien minuten roem duurden een uur om te laden."
+hrev_viral_bad_1	"Famous for an hour, offline for most of it."	"Een uur beroemd, het grootste deel ervan offline."
+hrev_viral_bad_2	"Throttled. Like my career."	"Afgeknepen. Net als mijn carrière."
+hrev_miner	A noisy neighbour on my server.	Een lastige buur op mijn server.
+hrev_miner_0	"My neighbour is mining crypto. I am mining patience."	"Mijn buurman mijnt crypto. Ik mijn geduld."
+hrev_miner_1	"Slow for days because of someone else's get-rich-quick plan."	"Dagenlang traag door andermans snel-rijk-plan."
+hrev_miner_2	"The fans in the datacenter now sound like my fan at home. Jealous."	"De ventilatoren in het datacenter klinken nu als mijn ventilator thuis. Jaloers."
+hrev_oops_hero	Restored my site from backup.	Zette mijn site terug vanaf de back-up.
+hrev_oops_hero_0	"I deleted everything. They brought it back in ten minutes. I cried. Twice."	"Ik gooide alles weg. Binnen tien minuten stond het terug. Ik huilde. Twee keer."
+hrev_oops_hero_1	"Heroes. I've upgraded to Business out of pure gratitude."	"Helden. Uit pure dankbaarheid naar Business overgestapt."
+hrev_oops_hero_2	"Backup was on by default. I didn't even know. Bless them."	"Back-up stond standaard aan. Ik wist het niet eens. Zegen hen."
+hrev_oops_sad	No backup when I needed it.	Geen back-up toen ik hem nodig had.
+hrev_oops_sad_0	"I deleted my site and they had no backup. Technically my fault. Emotionally theirs."	"Ik gooide mijn site weg en ze hadden geen back-up. Technisch mijn schuld. Emotioneel de hunne."
+hrev_oops_sad_1	"Lesson learned. Backup bought. Website gone."	"Les geleerd. Back-up gekocht. Website weg."
+hrev_oops_sad_2	"Two stars: one for the kind voice on the phone, one for the lesson."	"Twee sterren: één voor de vriendelijke stem aan de telefoon, één voor de les."
+hs_rival_0_quip	HostHamster: "Now with 30% more chatbot."	HostHamster: "Nu met 30% meer chatbot."
+hs_rival_1_quip	Wolkje Hosting: "Our FAQ now has a FAQ."	Wolkje Hosting: "Onze FAQ heeft nu een eigen FAQ."
+hs_rival_2_quip	Brikserve Cloud: "Synergy-driven enterprise uptime solutions."	Brikserve Cloud: "Synergiegedreven enterprise-uptimeoplossingen."

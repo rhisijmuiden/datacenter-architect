@@ -20,7 +20,7 @@ public enum OverlayMode { None, Power, Cooling, Network }
 /// </summary>
 public partial class Overlay : Node3D
 {
-    record struct Seg(Vector3 A, Vector3 B, float Speed, Color Color, int Dots);
+    record struct Seg(Vector3 A, Vector3 B, float Speed, Color Color, int Dots, bool Wide = false);
 
     GameState _s;
     OverlayMode _mode;
@@ -82,26 +82,29 @@ public partial class Overlay : Node3D
     static T Nearest<T>(IEnumerable<T> list, Vector3 p, Func<T, Vector3> pos) where T : class
         => list.OrderBy(x => pos(x).DistanceSquaredTo(p)).FirstOrDefault();
 
-    void Add(Vector3 a, Vector3 b, float ratio, Color c, bool flow = true)
+    void Add(Vector3 a, Vector3 b, float ratio, Color c, bool flow = true, bool wide = false)
     {
         var len = a.DistanceTo(b);
         if (len < 0.05f) return;
         var speed = flow ? Mathf.Clamp(0.35f + ratio * 1.6f, 0.35f, 2.4f) : 0.12f;
-        var dots = flow ? Mathf.Clamp((int)(len / 2.2f), 1, 10) : Mathf.Clamp((int)(len / 5f), 1, 3);
-        _segs.Add(new Seg(a, b, speed, c, dots));
+        var dots = flow ? Mathf.Clamp((int)(len / (wide ? 1.3f : 2.2f)), 1, wide ? 16 : 10) : Mathf.Clamp((int)(len / 5f), 1, 3);
+        _segs.Add(new Seg(a, b, speed, c, dots, wide));
     }
+
+    /// <summary>Hosting traffic: a wide, bright orange stream with more dots (hosting phase D).</summary>
+    static readonly Color HostFlow = new("ff6a10");
 
     /// <summary>
     /// A straight run like a real cable tray: up (or down) to the higher of the two heights, along x, along z, then down.
     /// No diagonals through the air: fiber follows trays and ducts.
     /// </summary>
-    void Ortho(Vector3 a, Vector3 b, float ratio, Color c, bool flow = true)
+    void Ortho(Vector3 a, Vector3 b, float ratio, Color c, bool flow = true, bool wide = false)
     {
         var h = Math.Max(a.Y, b.Y);
         var p1 = new Vector3(a.X, h, a.Z);
         var p2 = new Vector3(b.X, h, a.Z);
         var p3 = new Vector3(b.X, h, b.Z);
-        Add(a, p1, ratio, c, flow); Add(p1, p2, ratio, c, flow); Add(p2, p3, ratio, c, flow); Add(p3, b, ratio, c, flow);
+        Add(a, p1, ratio, c, flow, wide); Add(p1, p2, ratio, c, flow, wide); Add(p2, p3, ratio, c, flow, wide); Add(p3, b, ratio, c, flow, wide);
     }
 
     static float DistToRect(Vector3 p, Building b)
@@ -373,24 +376,42 @@ public partial class Overlay : Node3D
                 var c = ds ?? Nearest(cores, p, x => Top(s, x, 2.3f));
                 if (c != null) Ortho(Top(s, c, 2.3f), p, coreRatio, up < 0 || n.Link(NetLink.Core).Ratio > 1 ? bad : fiber);
             }
+            // hosting traffic now against the day's peak: the stream to the hosting halls runs faster as it heads for the peak
+            var hostNow = s.Hosting.Started ? s.HostingGbpsAt(s.Hours) : 0;
+            var hostPeak = 0.0;
+            if (hostNow > 0) for (var hr = 0; hr < 24; hr++) hostPeak = Math.Max(hostPeak, s.HostingGbpsAt(Math.Floor(s.Hours / 24) * 24 + hr + 0.5));
+            var hostRatio = hostPeak > 0 ? (float)Math.Clamp(0.3 + hostNow / hostPeak, 0.3, 1.5) : 0.3f;
+            var hostHalls = new HashSet<Room>();
             foreach (var row in Rows(racks))
             {
                 var hall = HallOf(row[0]);
                 var a = Top(s, row[0], 2.35f); var b = Top(s, row[^1], 2.35f);
                 var off = row.Any(o => n.Offline.Contains(o.Id));
                 var sp = hall == null ? null : Nearest(spines.Where(x => HallOf(x) == hall), (a + b) / 2, x => Top(s, x, 2.4f));
-                var col = off ? bad : fiber;
-                if (sp != null) Ortho(Top(s, sp, 2.4f), a, upRatio, col);
-                if (row.Count > 1) Add(a, b, upRatio, col);
+                var host = GameState.IsHostingHall(hall) && s.Hosting.Started;
+                var col = off ? bad : host ? HostFlow : fiber;
+                if (host) hostHalls.Add(hall);
+                if (sp != null) Ortho(Top(s, sp, 2.4f), a, host ? hostRatio : upRatio, col, true, host);
+                if (row.Count > 1) Add(a, b, host ? hostRatio : upRatio, col, true, host);
+            }
+            // a wide orange trunk from the core routers to every hosting hall: the hosting company's traffic out to the internet
+            foreach (var hall in hostHalls)
+            {
+                var mid = new Vector3(hall.X + hall.W / 2f, 0, hall.Z + hall.D / 2f);
+                var hs = spines.Where(x => HallOf(x) == hall).ToList();
+                var to = hs.Count > 0 ? Top(s, Nearest(hs, mid, x => Top(s, x, 2.4f)), 3.1f) : new Vector3(mid.X, WorldView.ObjectY(s, racks.First(r => HallOf(r) == hall)) + 3.1f, mid.Z);
+                var core = Nearest(cores, to, x => Top(s, x, 2.3f));
+                if (core != null) Ortho(Top(s, core, 3.1f), to, hostRatio, HostFlow, true, true);
             }
             foreach (var o in racks.Where(o => o.Status == ObjStatus.Live))
             {
-                var col = n.Offline.Contains(o.Id) ? new Color(bad, 0.85f) : r.Down.Contains(o.Id) ? new Color(Brand.InkDim, 0.6f) : new Color(fiber, 0.7f);
+                var col = n.Offline.Contains(o.Id) ? new Color(bad, 0.85f) : r.Down.Contains(o.Id) ? new Color(Brand.InkDim, 0.6f)
+                    : hostHalls.Contains(HallOf(o)) ? new Color(HostFlow, 0.85f) : new Color(fiber, 0.7f);
                 plates.Add((new Transform3D(Basis.Identity.Scaled(new Vector3(0.9f, 0.05f, 0.9f)), Top(s, o, 2.14f)), col));
             }
         }
 
-        foreach (var seg in _segs) lines.Add((LineXf(seg.A, seg.B, seg.Color.A < 0.6f ? 0.05f : 0.08f), new Color(seg.Color, seg.Color.A * 0.55f)));
+        foreach (var seg in _segs) lines.Add((LineXf(seg.A, seg.B, seg.Wide ? 0.22f : seg.Color.A < 0.6f ? 0.05f : 0.08f), new Color(seg.Color, seg.Color.A * (seg.Wide ? 0.9f : 0.55f))));
         Instances(new BoxMesh { Size = Vector3.One }, lines);
         Instances(new BoxMesh { Size = Vector3.One }, plates);
         var count = _segs.Sum(x => x.Dots);
@@ -399,7 +420,7 @@ public partial class Overlay : Node3D
             _dots = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = new SphereMesh { Radius = 0.14f, Height = 0.28f, RadialSegments = 8, Rings = 4 }, InstanceCount = count };
             var i = 0;
             foreach (var seg in _segs)
-                for (var k = 0; k < seg.Dots; k++) { _dots.SetInstanceColor(i, seg.Color.A < 0.6f ? new Color(seg.Color, 0.8f) : seg.Color.Lightened(0.25f)); _dots.SetInstanceTransform(i++, new Transform3D(Basis.Identity, seg.A)); }
+                for (var k = 0; k < seg.Dots; k++) { _dots.SetInstanceColor(i, seg.Wide ? new Color("fff1c4") : seg.Color.A < 0.6f ? new Color(seg.Color, 0.8f) : seg.Color.Lightened(0.25f)); _dots.SetInstanceTransform(i++, new Transform3D(Basis.Identity, seg.A)); }
             _root.AddChild(new MultiMeshInstance3D { Multimesh = _dots, MaterialOverride = Mat(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
     }

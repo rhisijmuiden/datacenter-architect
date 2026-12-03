@@ -15,9 +15,9 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class HostingPanel : Modal
 {
-    public const int TabOverview = 0, TabBandwidth = 1, TabCustomers = 2, TabCapacity = 3, TabSupport = 4, TabProducts = 5, TabPolicy = 6;
-    public static readonly string[] Tabs = { "hs_tab_overview", "hs_tab_bandwidth", "hs_tab_customers", "hs_tab_capacity", "hs_tab_support", "hs_tab_products", "hs_tab_policy" };
-    public static readonly string[] TabIcons = { "dashboard", "fiber_in", "cat_customers", "cat_halls", "crew", "cloud", "settings" };
+    public const int TabOverview = 0, TabBandwidth = 1, TabCustomers = 2, TabCapacity = 3, TabSupport = 4, TabProducts = 5, TabPolicy = 6, TabStatus = 7;
+    public static readonly string[] Tabs = { "hs_tab_overview", "hs_tab_bandwidth", "hs_tab_customers", "hs_tab_capacity", "hs_tab_support", "hs_tab_products", "hs_tab_policy", "hs_tab_status" };
+    public static readonly string[] TabIcons = { "dashboard", "fiber_in", "cat_customers", "cat_halls", "crew", "cloud", "settings", "star" };
     static readonly int[] Ranges = { 30, 365, 0 };
     static readonly string[] RangeKeys = { "pg_range_30", "pg_range_365", "pg_range_all" };
 
@@ -103,7 +103,7 @@ public partial class HostingPanel : Modal
         var h = s.Hosting;
         var live = _tab == TabBandwidth ? $"|{(int)(s.Hours * 2)}" : "";
         return $"{_tab}|{_range}|{Loc.Language}|{Funny}|{(int)s.Day}|{h.Started}|{h.Samples.Count}|{h.TotalCustomers}|{h.Stock}|{h.Orders.Count}|{h.BigDeals.Count}:{h.BigDeals.Count(b => b.Signed)}|" +
-               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}|{string.Join(",", h.Policies.Select(kv => $"{kv.Key}{kv.Value}"))}|{h.Snoozed.Count}|{h.RivalWave}|{h.GongRings}|{h.DdosSeen}|{s.Sites.Count}" + live;
+               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}|{string.Join(",", h.Policies.Select(kv => $"{kv.Key}{kv.Value}"))}|{h.Snoozed.Count}|{h.RivalWave}|{h.GongRings}|{h.DdosSeen}|{s.Sites.Count}|{h.Reviews.Count}:{h.Reviews.FirstOrDefault()?.Day}|{h.Incidents.Count}:{h.Incidents.FirstOrDefault()?.Day}|{h.Event?.Kind}{h.Event?.Day}" + live;
     }
 
     void Refresh(bool force)
@@ -124,6 +124,7 @@ public partial class HostingPanel : Modal
             case TabCapacity: CapacityTab(s); break;
             case TabSupport: SupportTab(s); break;
             case TabPolicy: PolicyTab(s); break;
+            case TabStatus: StatusTab(s); break;
             default: ProductsTab(s); break;
         }
     }
@@ -265,7 +266,11 @@ public partial class HostingPanel : Modal
     public static string TicketText(HostTicket t, bool funny)
     {
         var kind = t.Kind.ToString().ToLowerInvariant();
-        return funny ? Loc.T($"htk_{kind}_{Math.Clamp(t.Variant, 0, 2)}") : Loc.T("htk_" + kind);
+        if (!funny) return Loc.T("htk_" + kind);
+        var v = Math.Clamp(t.Variant, 0, HostingCatalog.TicketVariants - 1);
+        // gamers have their own worries (the upper half of the lines of a question or an outage)
+        if (t.Product == HostProduct.Game && v >= 3 && t.Kind is TicketKind.Question or TicketKind.Outage) return Loc.T($"htk_game_{v - 3}");
+        return Loc.T($"htk_{kind}_{v}");
     }
 
     /// <summary>Text of an optional funny addition; empty when funny texts are off or the key has none.</summary>
@@ -340,6 +345,9 @@ public partial class HostingPanel : Modal
         av.AddChild(Wrapped(Loc.T("hd_says", said + (extra.Length > 0 ? " " + extra : "")), 14, Brand.Ink));
         _content.AddChild(advCard);
         if (s.HostingProposal() != null) _content.AddChild(ProposalCard(s));
+        // hosting phase D: what is happening right now, and the latest word on Hostkeurder
+        if (h.Event != null) _content.AddChild(EventCard(s, h.Event));
+        if (h.Reviews.Count > 0) _content.AddChild(ReviewCard(h.Reviews[0], Loc.T("hst_latest_review")));
 
         // revenue per product per month, stacked
         var bars = RevenueBars(s);

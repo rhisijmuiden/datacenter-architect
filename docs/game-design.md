@@ -692,6 +692,17 @@ Alles wordt elke speldag bewaard (compact, zoals de statistieken in Voortgang): 
 - **Hostinglocatie** (sjabloon in het locatiesysteem): klein 24 racks (€ 3,5 mln, 90 dagen), middel 96 racks (€ 11 mln, 150 dagen), groot 240 racks (€ 26 mln, 210 dagen), per open land, te bouwen vanaf Hosting › Capaciteit of Groei › Locaties. Een lokaal team draait hem; je betaalt personeel, energie voor de racks in gebruik en onderhoud. Hij vult zich met de servers die niet meer op de campus passen. Uitbreiden naar een grotere maat kan.
 - Het tabblad Capaciteit toont de racksoorten, de ruimtes rond de hal (wat ze opleveren en wat er nog ontbreekt) en de hostinglocaties. Geen nieuw saveformaat.
 
+**Fase D (gebouwd)**: leven en humor. Alles droog en kort; met *Grappige teksten* uit staan er gewone, zakelijke teksten.
+
+- **Tickets**: zes regels per ticketsoort (o.a. "Kan de server ook in het roze?"), gamers hebben eigen zorgen ("Mijn kasteel is weg"). De ticker staat in Support en, live, op de hostingwand van de supportvloer (naam, klanten, uptime, Hostkeurder-score en het nieuwste ticket).
+- **Hostkeurder**: klanten schrijven zelf reviews (tot ongeveer 2,5 per dag bij een groot bedrijf). De sterren volgen tevredenheid, support en incidenten van die week; het onderwerp volgt de oorzaak (snelle support, traag, storing, te duur, ...). De score (gemiddelde over 180 dagen) stuurt de aanmeldingen een beetje bij: 3,5 ster is neutraal, ±6% per ster, tussen 0,88 en 1,10, pas vanaf 5 reviews.
+- **Statuspagina** (nieuw tabblad Status & reviews): een balkje per dag over 90 dagen (groen, amber bij een klein incident, rood bij een storing) en de incidenten met een eerlijke post-mortem: storingen in het datacenter, DDoS (ook de gewassen aanvallen), blocklists, dode servers bij een klant, de DNS-fout, miners, virale klanten, Black Friday.
+- **Gebeurtenissen** (één tegelijk, ongeveer eens per 3 tot 5 weken vanaf 100 klanten), elk beslist door het beleid: een klant gaat **viraal** (opschalen: extra omzet en een 5-sterrenreview; afknijpen: slechte review en incident); de **stiekeme miner** (streng abusebeleid: binnen het uur weg; normaal: een paar uur traag; mild: dagen traag en klachten); **de stagiair en de DNS** (14 minuten, een paar honderd domeinen, post-mortem); **oeps, alles weg** (back-up standaard aan: heldenreview; uit: verdriet en extra back-upverkopen); een **rivaal ligt plat** (een week extra aanmeldingen); en elk jaar **Black Friday** (laatste vrijdag van november, drie dagen; met ruimte in de racks en een korte ticketrij hou je het).
+- **Rivalen** hebben een eigen slogan op het tabblad Klanten (wisselt per maand).
+- **Prestaties**: Duizend klanten, Een jaar zonder storing (365 dagen zonder grote storing, vanaf 200 klanten), Black Friday overleefd.
+- **In de wereld**: hostingverkeer is in de netwerkoverlay een brede, felle oranje stroom van de core routers naar de hostinghallen en langs de rijen; de punten lopen sneller naar de dagpiek. Busjes in de kleuren van het hostingmerk (logo en naam op de zijkant) rijden overdag over de openbare weg, vaker met hostinglocaties elders. De gong is een derde groter.
+- Saveformaat 17; oude saves krijgen een lege statuspagina en het eerste event na 10 dagen.
+
 ## Automatisering en personeel
 
 - **Geen micromanagement** (Reinder, 19 november 2026): personeel en klanten draaien autonoom op de achtergrond als levendige opvulling. De speler richt zich op ontwerpen, bouwen en uitbreiden, en kijkt daarna hoe zijn datacenter leeft.

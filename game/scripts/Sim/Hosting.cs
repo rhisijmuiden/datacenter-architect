@@ -118,6 +118,14 @@ public class HostingCompany
     public string GongWhy { get; set; }
     public string GongArg { get; set; }
 
+    // ---- hosting phase D: life and humour ----
+    /// <summary>Reviews on Hostkeurder and the status page, newest first; the event running now; Black Fridays held.</summary>
+    public List<HostReview> Reviews { get; set; } = new();
+    public List<HostIncident> Incidents { get; set; } = new();
+    public HostEvent Event { get; set; }
+    public double NextEventDay { get; set; } = 30;
+    public int BlackFridays { get; set; }
+
     public int Pol(HostPolicy k) => Policies != null && Policies.TryGetValue(k, out var v) ? v : HostingCatalog.PolicyDefault(k);
 
     public int Level(HostProduct p) => PriceLevel.TryGetValue(p, out var v) ? v : 1;
@@ -316,7 +324,7 @@ public partial class GameState
         RivalsDay(day, local);
         var wave = h.RivalWave > 0 && h.Satisfaction >= 60 ? 1.4 : 1;
         var growth = (0.6 + Reputation / 80) * (0.5 + h.Satisfaction / 100) * boost * (1 + 0.1 * Sites.Count(s => s.Linked)) * (Has(KeyRole.HostingLead) ? 1.15 : 1) * (Has(Exec.Marketing) ? 1.1 : 1)
-                     * HostingCatalog.MarketingSignups[h.Pol(HostPolicy.Marketing)] * wave;
+                     * HostingCatalog.MarketingSignups[h.Pol(HostPolicy.Marketing)] * wave * ReviewFactor;
         var engineers = CountOf(StaffRole.HostingEngineer);
         var ladderIn = new int[HostSample.Products];
         tally.Ladder = LadderDay(day, local, ladderIn);
@@ -434,11 +442,11 @@ public partial class GameState
         }
         // support tickets: more customers, more tickets; hosting engineers and 24/7 support answer them
         h.Tickets = TicketCustomers / 250.0 + (h.Uptime < 0.99 ? 20 : 0);
-        var hall = HostingHallDay(day, tally);
+        var hall = HostingHallDay(day, tally) + HostingLifeDay(day, tally);
         var answered = TicketsAnswered;
         var target = (answered >= h.Tickets ? 85 : 85 - (h.Tickets - answered) * 4) + PolicySatisfaction() + hall;
         // a mild abuse policy now and then lands an IP range on a blocklist: mail of the neighbours bounces for a day
-        if (abuse == 0 && hosted > 500 && local.NextDouble() < 0.02) { h.Satisfaction = Math.Max(0, h.Satisfaction - 6); Notes.Add(("msg_host_blocklist", null)); }
+        if (abuse == 0 && hosted > 500 && local.NextDouble() < 0.02) { h.Satisfaction = Math.Max(0, h.Satisfaction - 6); Notes.Add(("msg_host_blocklist", null)); Incident(day + 0.5, IncidentKind.Blocklist, 1440, 1); }
         h.Satisfaction = Math.Clamp(h.Satisfaction + (target - h.Satisfaction) * 0.05, 0, 100);
         // automatic re-ordering to the stock the policy asks for
         UpdateStockTarget();

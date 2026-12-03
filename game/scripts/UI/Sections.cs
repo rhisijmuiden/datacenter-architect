@@ -92,6 +92,7 @@ public static class Sections
             new("hs_tab_support", "crew", PanelKind.Hosting, HostingPanel.TabSupport),
             new("hs_tab_products", "cloud", PanelKind.Hosting, HostingPanel.TabProducts),
             new("hs_tab_policy", "settings", PanelKind.Hosting, HostingPanel.TabPolicy),
+            new("hs_tab_status", "star", PanelKind.Hosting, HostingPanel.TabStatus),
         }),
     };
 

@@ -205,6 +205,12 @@ public partial class HostingPanel
             v.AddChild(r);
             v.AddChild(Plain(x.line, 12, Brand.InkDim));
         }
+        // hosting phase D: the rivals' own slogans, now and then a new one (funny texts only)
+        if (Funny && h.Rivals.Count > 0)
+        {
+            var i = (int)(s.Day / 30) % Math.Min(3, h.Rivals.Count);
+            v.AddChild(Plain(Loc.T($"hs_rival_{i}_quip"), 12, Brand.Amber));
+        }
         if (h.RivalWave != 0 && s.Day < h.RivalUntil)
             v.AddChild(Plain(Loc.T(h.RivalWave > 0 ? "hs_rival_wave_up" : "hs_rival_wave_down", h.RivalName, N(Math.Ceiling(h.RivalUntil - s.Day))), 13, h.RivalWave > 0 ? Brand.Ok : Brand.Warning));
         return card;
