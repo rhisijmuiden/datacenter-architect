@@ -15,9 +15,9 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class HostingPanel : Modal
 {
-    public const int TabOverview = 0, TabBandwidth = 1, TabCustomers = 2, TabCapacity = 3, TabSupport = 4, TabProducts = 5;
-    public static readonly string[] Tabs = { "hs_tab_overview", "hs_tab_bandwidth", "hs_tab_customers", "hs_tab_capacity", "hs_tab_support", "hs_tab_products" };
-    public static readonly string[] TabIcons = { "dashboard", "fiber_in", "cat_customers", "cat_halls", "crew", "cloud" };
+    public const int TabOverview = 0, TabBandwidth = 1, TabCustomers = 2, TabCapacity = 3, TabSupport = 4, TabProducts = 5, TabPolicy = 6;
+    public static readonly string[] Tabs = { "hs_tab_overview", "hs_tab_bandwidth", "hs_tab_customers", "hs_tab_capacity", "hs_tab_support", "hs_tab_products", "hs_tab_policy" };
+    public static readonly string[] TabIcons = { "dashboard", "fiber_in", "cat_customers", "cat_halls", "crew", "cloud", "settings" };
     static readonly int[] Ranges = { 30, 365, 0 };
     static readonly string[] RangeKeys = { "pg_range_30", "pg_range_365", "pg_range_all" };
 
@@ -42,7 +42,10 @@ public partial class HostingPanel : Modal
         HostProduct.Vps => Brand.Amber,
         HostProduct.Dedicated => Brand.Ok,
         HostProduct.Gpu => new Color("b49cff"),
-        HostProduct.Storage => Brand.Cooling,
+        HostProduct.Storage => new Color("6f8fd8"),
+        HostProduct.Web => Brand.Cooling,
+        HostProduct.Game => new Color("ff7ac8"),
+        HostProduct.Domain => new Color("f4efe0"),
         _ => new Color("93a9bc"),
     };
 
@@ -100,7 +103,7 @@ public partial class HostingPanel : Modal
         var h = s.Hosting;
         var live = _tab == TabBandwidth ? $"|{(int)(s.Hours * 2)}" : "";
         return $"{_tab}|{_range}|{Loc.Language}|{Funny}|{(int)s.Day}|{h.Started}|{h.Samples.Count}|{h.TotalCustomers}|{h.Stock}|{h.Orders.Count}|{h.BigDeals.Count}:{h.BigDeals.Count(b => b.Signed)}|" +
-               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}" + live;
+               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}|{string.Join(",", h.Policies.Select(kv => $"{kv.Key}{kv.Value}"))}|{h.Snoozed.Count}|{h.RivalWave}" + live;
     }
 
     void Refresh(bool force)
@@ -112,7 +115,7 @@ public partial class HostingPanel : Modal
         _sig = sig;
         for (var i = 0; i < _tabBtns.Count; i++) Mark(_tabBtns[i], i == _tab);
         foreach (var c in _content.GetChildren()) c.QueueFree();
-        if (!s.Hosting.Started && _tab != TabProducts) { NotStarted(s); return; }
+        if (!s.Hosting.Started && _tab != TabProducts && _tab != TabPolicy) { NotStarted(s); return; }
         switch (_tab)
         {
             case TabOverview: OverviewTab(s); break;
@@ -120,6 +123,7 @@ public partial class HostingPanel : Modal
             case TabCustomers: CustomersTab(s); break;
             case TabCapacity: CapacityTab(s); break;
             case TabSupport: SupportTab(s); break;
+            case TabPolicy: PolicyTab(s); break;
             default: ProductsTab(s); break;
         }
     }
@@ -335,6 +339,7 @@ public partial class HostingPanel : Modal
         var extra = Fun(key + "_fun");
         av.AddChild(Wrapped(Loc.T("hd_says", said + (extra.Length > 0 ? " " + extra : "")), 14, Brand.Ink));
         _content.AddChild(advCard);
+        if (s.HostingProposal() != null) _content.AddChild(ProposalCard(s));
 
         // revenue per product per month, stacked
         var bars = RevenueBars(s);

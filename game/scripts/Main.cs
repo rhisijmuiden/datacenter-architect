@@ -3204,7 +3204,8 @@ public partial class Main : Node3D
         s.StartHosting("PolderCloud");
         foreach (var hall in s.Rooms.Where(r => r.Type == RoomType.DataHall).Take(2)) hall.Zone = HallZone.OwnCloud;
         s.Researched.Add("cool_liquid");
-        s.SetMinStock(60);
+        s.SetHostPolicy(HostPolicy.Stock, 2);
+        s.SetHostPolicy(HostPolicy.Marketing, 2);
         s.OrderServers(80);
         s.Support247 = true;
         for (var d = 0; d < 300; d++)

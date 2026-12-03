@@ -80,7 +80,7 @@ Meer: [Stroom]({{ '/nl/power/' | relative_url }}), [Koeling]({{ '/nl/cooling/' |
 - **Klanten** van allerlei soorten (banken, overheid, AI-bedrijven, streaming, duurzame cloud, ...) met hun eigen eisen. Teken aanvragen, **aanbestedingen** en grote contracten, en kies de hallen waar ze in komen.
 - **Geld**: huur, stroom- en netwerkkosten, salarissen, leningen en later een **beursgang**.
 - **Reputatie, beveiliging en certificaten** (ISO 27001, Tier III, PCI DSS, overheidskeurmerk, groen keurmerk), en een **onderzoeksboom** met een lab.
-- **Groei**: AI-concurrenten, nieuws, overnames, **nieuwe locaties in andere landen** en je eigen **hostingbedrijf** met een eigen menu: dashboards voor omzet, bandbreedte (95e percentiel), klanten en churn, een serverheatmap en supporttickets.
+- **Groei**: AI-concurrenten, nieuws, overnames, **nieuwe locaties in andere landen** en je eigen **hostingbedrijf** met een eigen menu: dashboards voor omzet, bandbreedte (95e percentiel), klanten en churn, een serverheatmap en supporttickets, plus beleid (overboeking, supportniveau, abuse, voorraad, pieken, back-up, marketing), een klantenladder en rivaliserende hosters.
 
 <div class="shots">
 {% include shot.html src="customers" caption="Binnenkomende klantaanvragen." %}

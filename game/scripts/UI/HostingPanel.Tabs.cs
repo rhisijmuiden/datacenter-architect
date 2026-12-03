@@ -158,6 +158,56 @@ public partial class HostingPanel
         var since = h.ChurnBy.Values.Sum();
         if (since > 0) v.AddChild(Plain(Loc.T("hs_lost_total", N(since)), 12, Brand.InkDim));
         _content.AddChild(card);
+        _content.AddChild(LadderCard(s, m));
+        _content.AddChild(MarketCard(s));
+    }
+
+    /// <summary>The customer ladder: how many grew into a bigger product in the last 30 days and since the start.</summary>
+    static PanelContainer LadderCard(GameState s, List<HostSample> month)
+    {
+        var h = s.Hosting;
+        var card = Card(Brand.Cooling, out var v);
+        v.AddChild(Plain(Loc.T("hs_ladder"), 15, Brand.Ink, Ui.BodySemi));
+        v.AddChild(Wrapped(Loc.T("hs_ladder_help")));
+        for (var i = 0; i < HostingCatalog.Ladder.Length; i++)
+        {
+            var (from, to, _) = HostingCatalog.Ladder[i];
+            var n30 = month.Sum(x => x.Ladder[i]);
+            var r = Row(10);
+            var name = Loc.T(HostingCatalog.Def(from).Key) + " → " + (to is HostProduct t ? Loc.T(HostingCatalog.Def(t).Key) : Loc.T("hs_ladder_colo"));
+            var l = Plain(name, 14, ProductColor(from)); l.CustomMinimumSize = new Vector2(300, 0);
+            r.AddChild(l);
+            var c = Plain(Loc.T("hs_ladder_line", N(n30), N(h.LadderBy[i])), 13, Brand.InkDim); c.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            r.AddChild(c);
+            v.AddChild(r);
+        }
+        if (h.LadderBy[2] > 0) v.AddChild(Plain(Loc.T("hs_ladder_colo_help"), 12, Brand.Amber));
+        return card;
+    }
+
+    /// <summary>Market share against the rival hosters, and what a rival's price move is doing right now.</summary>
+    static PanelContainer MarketCard(GameState s)
+    {
+        var h = s.Hosting;
+        var card = Card(Brand.Amber, out var v);
+        v.AddChild(Plain(Loc.T("hs_market"), 15, Brand.Ink, Ui.BodySemi));
+        var all = h.TotalCustomers + h.Rivals.Sum(r => r.Customers);
+        var rows = h.Rivals.Select((r, i) => (name: r.Name, n: r.Customers, line: Loc.T("hs_rival_" + Math.Min(i, 2)) + " · " + Loc.T("host_price_" + r.Level), mine: false))
+            .Append((name: h.Name, n: (double)h.TotalCustomers, line: Loc.T("hs_rival_you"), mine: true)).OrderByDescending(x => x.n);
+        foreach (var x in rows)
+        {
+            var r = Row(10);
+            var l = Plain(x.name, 14, x.mine ? Brand.Cooling : Brand.Ink, x.mine ? Ui.BodySemi : null); l.CustomMinimumSize = new Vector2(180, 0);
+            r.AddChild(l);
+            var share = all <= 0 ? 0 : x.n * 100 / all;
+            r.AddChild(Bar(share, x.mine ? Brand.Cooling : new Color(Brand.InkDim, 0.7f)));
+            r.AddChild(Plain($"{N(share, "0")}%", 13, Brand.Ink));
+            v.AddChild(r);
+            v.AddChild(Plain(x.line, 12, Brand.InkDim));
+        }
+        if (h.RivalWave != 0 && s.Day < h.RivalUntil)
+            v.AddChild(Plain(Loc.T(h.RivalWave > 0 ? "hs_rival_wave_up" : "hs_rival_wave_down", h.RivalName, N(Math.Ceiling(h.RivalUntil - s.Day))), 13, h.RivalWave > 0 ? Brand.Ok : Brand.Warning));
+        return card;
     }
 
     static Color ChurnColor(ChurnReason r) => r switch
@@ -193,7 +243,7 @@ public partial class HostingPanel
         {
             var n = h.Count(h.Servers, d.Product);
             if (n == 0) continue;
-            var load = d.Dedicated ? 0.7 : h.Count(h.Customers, d.Product) / (double)(n * d.PerServer);
+            var load = d.Dedicated ? 0.7 : h.Count(h.Customers, d.Product) / (double)(n * s.PerServer(d.Product));
             Add(d.Product, n, load);
         }
         var big = h.BigDeals.Where(b => b.Signed).Sum(b => b.Delivered);
@@ -231,14 +281,14 @@ public partial class HostingPanel
         // per product: servers, how full they are, when they run full at this pace
         var pc = Card(Brand.Cooling, out var pv);
         pv.AddChild(Plain(Loc.T("hs_per_product"), 14, Brand.InkDim, Ui.BodySemi));
-        foreach (var d in HostingCatalog.Products.Where(d => s.ProductOpen(d.Product)))
+        foreach (var d in HostingCatalog.Products.Where(d => s.ProductOpen(d.Product) && !d.NoServers))
         {
             var p = d.Product;
             var servers = h.Count(h.Servers, p);
             var r = Row(10);
             var l = Plain(Loc.T(d.Key), 14, ProductColor(p)); l.CustomMinimumSize = new Vector2(190, 0);
             r.AddChild(l);
-            var load = d.Dedicated ? (servers == 0 ? 0 : 1) : servers == 0 ? 0 : h.Count(h.Customers, p) / (double)(servers * d.PerServer);
+            var load = d.Dedicated ? (servers == 0 ? 0 : 1) : servers == 0 ? 0 : h.Count(h.Customers, p) / (double)(servers * s.PerServer(p));
             r.AddChild(Bar(load * 100, load > 0.9 ? Brand.Critical : load > 0.8 ? Brand.Warning : Brand.Ok));
             var line = d.Dedicated
                 ? Loc.T("hs_ded_line", N(servers), N(h.Count(h.Waiting, p)))
@@ -338,9 +388,14 @@ public partial class HostingPanel
             var card = Card(open ? ProductColor(p) : Brand.Line, out var v);
             var head = Row();
             head.AddChild(Title(Loc.T(def.Key), 15));
-            head.AddChild(Plain(open ? Loc.T("host_product_line", N(h.Count(h.Customers, p)), N(h.Count(h.Servers, p)), Ui.Money(s.HostPrice(p))) : Loc.T("host_needs_research", Loc.T("rs_" + def.Research)), 13, open ? Brand.Ink : Brand.Warning));
+            var line = !open ? Loc.T("host_needs_research", Loc.T("rs_" + def.Research))
+                : def.NoServers ? Loc.T("host_product_line_noserver", N(h.Count(h.Customers, p)), Ui.Money(s.HostPrice(p)))
+                : Loc.T("host_product_line", N(h.Count(h.Customers, p)), N(h.Count(h.Servers, p)), Ui.Money(s.HostPrice(p)));
+            head.AddChild(Plain(line, 13, open ? Brand.Ink : Brand.Warning));
             v.AddChild(head);
             v.AddChild(Wrapped(Loc.T(def.Key + "_desc"), 12));
+            var tiers = TierLine(s, p);
+            if (tiers != null) v.AddChild(Plain(tiers, 13, ProductColor(p)));
             if (open)
             {
                 v.AddChild(Choice(PriceKeys, h.Level(p), (st, i) => st.SetHostPrice(p, i)));
@@ -353,9 +408,7 @@ public partial class HostingPanel
         _content.AddChild(Ui.Heading("host_stock_title", 15, Brand.Ink));
         _content.AddChild(Wrapped(Loc.T("host_stock_help")));
         var sr = Row();
-        sr.AddChild(Plain(Loc.T("host_min_stock", h.MinStock), 14));
-        sr.AddChild(Act("−", st => { st.SetMinStock(st.Hosting.MinStock - 10); return null; }));
-        sr.AddChild(Act("+", st => { st.SetMinStock(st.Hosting.MinStock + 10); return null; }));
+        sr.AddChild(Plain(Loc.T("host_stock_target", h.MinStock, Loc.T(HostingCatalog.PolicyOptions[HostPolicy.Stock][h.Pol(HostPolicy.Stock)])), 14));
         sr.AddChild(Act(Loc.T("host_order", 20, Ui.Money(20 * HostingCatalog.Def(HostProduct.Dedicated).ServerCost)), st => st.OrderServers(20)));
         _content.AddChild(sr);
         foreach (var o in h.Orders) _content.AddChild(Plain(Loc.T("host_order_line", o.Qty, o.Brand, N(Math.Max(0, o.ArriveDay - s.Day))), 13, Brand.InkDim));

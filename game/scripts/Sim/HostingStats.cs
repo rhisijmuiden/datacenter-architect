@@ -8,7 +8,8 @@ using System.Text.Json.Serialization;
 namespace DatacenterArchitect.Sim;
 
 /// <summary>Why a hosting customer left. Kept per day so the Customers dashboard can show what drives churn.</summary>
-public enum ChurnReason { Natural, Cheaper, Slow, Outage, Support, Waiting }
+/// <summary>Why a hosting customer left (new reasons at the end). Blocked: wrongly blocked by a strict abuse policy (phase B).</summary>
+public enum ChurnReason { Natural, Cheaper, Slow, Outage, Support, Waiting, Blocked }
 
 /// <summary>What a support ticket is about. Each kind has a real cause in the simulation.</summary>
 public enum TicketKind { Question, Slow, Outage, Abuse, Billing }
@@ -16,7 +17,7 @@ public enum TicketKind { Question, Slow, Outage, Abuse, Billing }
 /// <summary>One day of the hosting company (hosting phase A): what the Hosting dashboards draw.</summary>
 public class HostSample
 {
-    public const int Products = 5, Reasons = 6, Kinds = 5;
+    public const int Products = 8, Reasons = 7, Kinds = 5, Steps = 3;
     public int Day;
     /// <summary>Customers and monthly revenue per product (big contracts count as dedicated).</summary>
     public int[] Customers = new int[Products];
@@ -32,6 +33,8 @@ public class HostSample
     public int Servers, Capacity, Stock;
     /// <summary>Internal settlement per month at that day: rack rent and bandwidth the hosting company pays your datacenter.</summary>
     public long RackRent, Bandwidth;
+    /// <summary>Customers that moved up the ladder that day: web → VPS, VPS → dedicated, dedicated → colocation.</summary>
+    public int[] Ladder = new int[Steps];
 
     public int TotalCustomers => Customers.Sum();
     public long TotalRevenue => Revenue.Sum();
@@ -56,14 +59,15 @@ public class HostDayTally
 {
     public readonly int[] Signups = new int[HostSample.Products];
     public readonly int[] Churn = new int[HostSample.Reasons];
+    public int[] Ladder = new int[HostSample.Steps];
 }
 
 /// <summary>Traffic per hosting product: how much a customer sends, when in the day, and how much comes in.</summary>
 public static class HostingTraffic
 {
     /// <summary>Average Mbit/s out per customer (per server for big contracts), and inbound relative to outbound.</summary>
-    public static readonly double[] MbpsPerCustomer = { 1.5, 40, 25, 0.8, 1.2 };
-    public static readonly double[] InShare = { 0.35, 0.3, 0.6, 0.9, 2.5 };
+    public static readonly double[] MbpsPerCustomer = { 1.5, 40, 25, 0.8, 1.2, 0.3, 6, 0 };
+    public static readonly double[] InShare = { 0.35, 0.3, 0.6, 0.9, 2.5, 0.25, 0.5, 0 };
     public const double BigDealMbps = 30;
 
     /// <summary>Shape of a day per product (not normalised): web and VPS peak in the evening, dedicated in office hours, backups at night.</summary>
@@ -73,7 +77,12 @@ public static class HostingTraffic
         HostProduct.Dedicated => 0.75 + 0.25 * Math.Sin((h - 8) / 24 * 2 * Math.PI),
         HostProduct.Gpu => 0.95 + 0.05 * Math.Sin((h - 12) / 24 * 2 * Math.PI),
         HostProduct.Storage => 0.7 + 0.3 * Math.Sin((h - 14) / 24 * 2 * Math.PI),
-        _ => 0.3 + 2.2 * Math.Exp(-Math.Pow((h - 3) / 1.6, 2)),
+        HostProduct.Backup => 0.3 + 2.2 * Math.Exp(-Math.Pow((h - 3) / 1.6, 2)),
+        // webshops and club sites: office hours with a small evening bump
+        HostProduct.Web => 0.35 + 0.6 * Math.Exp(-Math.Pow((h - 13) / 4, 2)) + 0.25 * Math.Exp(-Math.Pow((h - 20) / 2, 2)),
+        // gamers: after school and late in the evening
+        HostProduct.Game => 0.2 + 1.3 * Math.Exp(-Math.Pow((h - 21.5) / 2.4, 2)) + 0.35 * Math.Exp(-Math.Pow((h - 16) / 2.5, 2)),
+        _ => 1,
     };
 
     static readonly double[] Mean = Enum.GetValues<HostProduct>().Select(p => Enumerable.Range(0, 96).Average(i => Shape(p, i / 4.0))).ToArray();
@@ -109,8 +118,8 @@ public partial class GameState
         if (h == null || !h.Started) return 0;
         double mbps = 0;
         foreach (var d in HostingCatalog.Products)
-            mbps += h.Count(h.Customers, d.Product) * HostingTraffic.MbpsPerCustomer[(int)d.Product] * HostingTraffic.Profile(d.Product, hours);
-        mbps += h.BigDeals.Where(b => b.Signed).Sum(b => b.Delivered) * HostingTraffic.BigDealMbps * HostingTraffic.Profile(HostProduct.Dedicated, hours);
+            mbps += h.Count(h.Customers, d.Product) * HostingTraffic.MbpsPerCustomer[(int)d.Product] * PeakProfile(d.Product, hours);
+        mbps += h.BigDeals.Where(b => b.Signed).Sum(b => b.Delivered) * HostingTraffic.BigDealMbps * PeakProfile(HostProduct.Dedicated, hours);
         return mbps / 1000;
     }
 
@@ -121,7 +130,7 @@ public partial class GameState
         if (h == null || !h.Started) return 0;
         var n = h.Count(h.Customers, p) * HostingTraffic.MbpsPerCustomer[(int)p];
         if (p == HostProduct.Dedicated) n += h.BigDeals.Where(b => b.Signed).Sum(b => b.Delivered) * HostingTraffic.BigDealMbps;
-        return n * HostingTraffic.Profile(p, hours) / 1000;
+        return n * PeakProfile(p, hours) / 1000;
     }
 
     /// <summary>Gbit/s into the hosting company at this moment (uploads, backups coming in).</summary>
@@ -133,7 +142,7 @@ public partial class GameState
     {
         var h = Hosting;
         if (!h.Started) return 0;
-        double v = h.Count(h.Customers, p) * HostPrice(p);
+        double v = h.Count(h.Customers, p) * HostPrice(p) * BurstFactor(p);
         if (p == HostProduct.Dedicated) v += h.BigDeals.Where(b => b.Signed).Sum(b => b.Servers <= 0 ? 0 : b.Monthly * b.Delivered / b.Servers);
         return (long)Math.Round(v * h.Uptime);
     }
@@ -155,20 +164,24 @@ public partial class GameState
     {
         var h = Hosting;
         // ---- tickets by kind; the hosting engineers answer them ----
-        var cust = h.TotalCustomers;
-        var fill = ServerCapacity <= 0 ? 0 : h.TotalServers / (double)ServerCapacity;
+        // customers weighted by how chatty their product is (web customers ask a lot, storage customers hardly)
+        var cust = TicketCustomers;
         var nodeFill = SharedFill();
+        var vps = h.Count(h.Customers, HostProduct.Vps);
+        // VPS neighbours notice an oversubscribed node more; throttling at a peak makes everyone a bit slower
+        var vpsShare = vps / Math.Max(1.0, h.TotalCustomers);
+        var slow = 1 + (HostingCatalog.OversubSlow[h.Pol(HostPolicy.Oversub)] - 1) * vpsShare + (h.Pol(HostPolicy.Peak) == 0 ? 0.2 : 0);
         var tk = new float[HostSample.Kinds];
         tk[(int)TicketKind.Question] = (float)(cust / 250.0 * 0.45);
         tk[(int)TicketKind.Billing] = (float)(cust / 250.0 * 0.15);
-        tk[(int)TicketKind.Abuse] = (float)(h.Count(h.Customers, HostProduct.Vps) / 250.0 * 0.25);
-        tk[(int)TicketKind.Slow] = (float)(cust / 250.0 * (0.15 + Math.Max(0, nodeFill - 0.7) * 1.5));
+        tk[(int)TicketKind.Abuse] = (float)((vps + 0.4 * h.Count(h.Customers, HostProduct.Web) + 0.3 * h.Count(h.Customers, HostProduct.Game)) / 250.0 * 0.25 * HostingCatalog.AbuseTickets[h.Pol(HostPolicy.Abuse)]);
+        tk[(int)TicketKind.Slow] = (float)(cust / 250.0 * (0.15 + Math.Max(0, nodeFill - 0.7) * 1.5) * slow);
         tk[(int)TicketKind.Outage] = (float)(h.Uptime < 0.99 ? 20 : cust / 250.0 * 0.03);
-        var answered = CountOf(StaffRole.HostingEngineer) * 12 * (Support247 ? 1.3 : 1);
+        var answered = TicketsAnswered;
         var newTickets = tk.Sum();
         h.Backlog = Math.Max(0, h.Backlog + newTickets - answered);
-        // first answer: a few hours with 24/7 support, more without, plus the queue in front of you
-        var baseH = Support247 ? 0.5 : 3.0;
+        // first answer: set by the support level, plus the queue in front of you
+        var baseH = BaseAnswerHours;
         h.ResponseHours = answered <= 0 ? (newTickets > 0 ? 48 : 0) : Math.Min(72, baseH + h.Backlog / (answered / 24.0));
         AddTickets(day, tk);
 
@@ -201,6 +214,7 @@ public partial class GameState
         }
         Array.Copy(t.Churn, sample.Churn, HostSample.Reasons);
         Array.Copy(tk, sample.Tickets, HostSample.Kinds);
+        Array.Copy(t.Ladder, sample.Ladder, HostSample.Steps);
         for (var i = 0; i < HostSample.Reasons; i++) if (t.Churn[i] > 0) h.ChurnBy[(ChurnReason)i] = h.ChurnBy.GetValueOrDefault((ChurnReason)i) + t.Churn[i];
         h.Samples.RemoveAll(x => x.Day == day);
         h.Samples.Add(sample);
@@ -212,10 +226,10 @@ public partial class GameState
     {
         var h = Hosting;
         double used = 0, room = 0;
-        foreach (var d in HostingCatalog.Products.Where(d => !d.Dedicated))
+        foreach (var d in HostingCatalog.Products.Where(Shared))
         {
             used += h.Count(h.Customers, d.Product);
-            room += h.Count(h.Servers, d.Product) * d.PerServer;
+            room += h.Count(h.Servers, d.Product) * PerServer(d.Product);
         }
         return room <= 0 ? 0 : used / room;
     }
@@ -241,13 +255,13 @@ public partial class GameState
     }
 
     /// <summary>Spreads the customers that left today over the reasons, in proportion to what drove them out.</summary>
-    static void AttributeChurn(HostDayTally t, int lost, int level, double satisfaction, double uptime, double fill)
+    static void AttributeChurn(HostDayTally t, int lost, int level, double satisfaction, double uptime, double fill, bool rivalCheaper = false)
     {
         if (lost <= 0) return;
         var w = new double[HostSample.Reasons];
         var cf = HostingCatalog.ChurnFactor[level];
         w[(int)ChurnReason.Natural] = 0.7;
-        w[(int)ChurnReason.Cheaper] = Math.Max(0.02, cf - 0.7);
+        w[(int)ChurnReason.Cheaper] = Math.Max(0.02, cf - 0.7) + (rivalCheaper ? 0.5 : 0);
         w[(int)ChurnReason.Support] = satisfaction < 50 ? 1.5 * cf : Math.Max(0, (85 - satisfaction) / 85 * 0.3);
         w[(int)ChurnReason.Outage] = uptime < 0.99 ? cf * (satisfaction < 50 ? 2.5 : 1) : 0;
         w[(int)ChurnReason.Slow] = fill > 0.9 ? 0.4 : fill > 0.8 ? 0.15 : 0;
@@ -316,7 +330,8 @@ public partial class GameState
         var d = HostingCatalog.Def(p);
         var st = HostSamplesSince(30);
         if (st.Count == 0) return null;
-        var room = d.Dedicated ? Hosting.Count(Hosting.Servers, p) : Hosting.Count(Hosting.Servers, p) * d.PerServer;
+        if (d.NoServers) return null;
+        var room = d.Dedicated ? Hosting.Count(Hosting.Servers, p) : Hosting.Count(Hosting.Servers, p) * PerServer(p);
         if (room <= 0) return null;
         return FullInDays(st.Select(x => ((double)x.Day, (double)x.Customers[(int)p])).ToList(), room);
     }
@@ -364,7 +379,7 @@ public partial class GameState
         foreach (var s in list)
         {
             sb.Append(HInv, $"{s.Day},{J(s.Customers)},{J(s.Revenue)},{J(s.Signups)},{J(s.Churn)},{F(s.Tickets)},{s.Backlog:0.#},{s.ResponseH:0.##},");
-            sb.Append(HInv, $"{s.OutAvg:0.###},{s.OutPeak:0.###},{s.P95:0.###},{s.InAvg:0.###},{s.Satisfaction:0.#},{s.Uptime:0.#####},{s.Servers},{s.Capacity},{s.Stock},{s.RackRent},{s.Bandwidth};");
+            sb.Append(HInv, $"{s.OutAvg:0.###},{s.OutPeak:0.###},{s.P95:0.###},{s.InAvg:0.###},{s.Satisfaction:0.#},{s.Uptime:0.#####},{s.Servers},{s.Capacity},{s.Stock},{s.RackRent},{s.Bandwidth},{J(s.Ladder)};");
         }
         return sb.ToString();
     }
@@ -399,6 +414,7 @@ public partial class GameState
                     Satisfaction = float.Parse(p[12], HInv), Uptime = float.Parse(p[13], HInv),
                     Servers = int.Parse(p[14], HInv), Capacity = int.Parse(p[15], HInv), Stock = int.Parse(p[16], HInv),
                     RackRent = long.Parse(p[17], HInv), Bandwidth = long.Parse(p[18], HInv),
+                    Ladder = p.Length > 19 ? A(p[19], HostSample.Steps, x => int.Parse(x, HInv)) : new int[HostSample.Steps],
                 });
             }
             catch (FormatException) { }
