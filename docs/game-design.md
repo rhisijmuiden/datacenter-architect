@@ -1125,3 +1125,15 @@ Besluit Reinder: elke kantoorruimte werkt als de lobby, **één zone die zichzel
 - **Glazen puien** (laatste HD-ronde): teamkantoor, gedeelde directiekamer, vergaderruimte, NOC en lab tonen hun deurkant als glazen pui (aluminium kozijn, stijlen per meter, matglazen band op ooghoogte). De pui vervangt ook de gangmuur aan die kant; alleen de gevel en losse dichte muren blijven dicht. CEO-kamer, helpdesk, kantine, klantruimte, SOC en beveiliging houden dichte muren. Alleen beeld: lopen en beveiliging werken als bij een muur.
 - **Kleine modellen**: een printer in teamkantoor, helpdesk en directiekamer; een verrijdbaar whiteboard (2 m) in teamkantoor, vergaderruimte, lab en grote SOC; fauteuils in de klantruimte en naast de bank van de CEO (mensen zitten erin net als op een stoel); lockers langs de zijwand van de beveiligingsruimte (in plaats van kasten) en in het lab. Alles ook los te plaatsen in de bouwbalk (Interieur).
 - Nog niet: slepen aan de randen van een ommuurde ruimte.
+
+## Meerdere datacenters (schets december 2026)
+
+Schets: https://claude.ai/artifact/Xb7hcGpRuY6ygeoYZVcrRj. Reinder koos op 3 december 2026 voor alle voorstellen.
+
+- **Eigen campussen op andere locaties**: je koopt een kavel in een andere stad en bouwt daar zelf, met dezelfde bouwbalk. Het bedrijf is een laag boven de campussen: één kas, één researchboom, één logo en één blauwdrukbibliotheek; netaansluiting, eigen energie, Tier III, PCI en het groene label gelden per locatie. Maximaal 8 eigen campussen. Wisselen met tabs bovenin en Ctrl+1 t/m 9; meldingen van een andere locatie zijn klikbaar.
+- **Bestaande abstracte locaties** (stap 9) blijven als "beheerde locatie", met een knop om er een eigen campus van te maken.
+- **Achtergrond**: op een locatie waar je niet kijkt draaien stroom, koeling, klanten, storingen en economie gewoon door; alleen mensen en voertuigen worden niet gesimuleerd of getekend.
+- **Locatiemanager**: neemt zelf personeel aan en mag (aan/uit per locatie) uitbreiden met hallen uit jouw blauwdrukbibliotheek; jij keurt goed of zet het automatisch aan. Per locatie kies je alleen beleid (rol, budget, serviceplan, bouwen toegestaan).
+- **Regiokaart**: echte steden met echte afstanden (Amsterdam, Middenmeer, Eemshaven, Rotterdam, Brussel, Frankfurt, Parijs, Dublin, Kopenhagen, Stockholm); kavels, carriers en netbeheerders zijn verzonnen.
+- **Backbone**: golflengte huren, dark fiber met DWDM-kasten in de MMR, of een eigen tracé graven. Latency (RTT) = 2 x tracé-km x 5 µs + 0,2 ms per knoop. Producten: geo-backup, active-passive (< 10 ms), active-active (< 3 ms, twee gescheiden routes), edge-pakket.
+- **Fases**: M1 tweede campus bouwen en wisselen, M2 regiokaart en kavels, M3 backbone en geo-producten, M4 rampen en DR zichtbaar. Daarna Z1 audits en rondleidingen, Z2 restwarmte en hardware-levenscyclus, Z3 rack-inspectie in first person, Z4 weekuitdaging (seed per week, lokale records; online ranglijst pas met Steam). Begonnen wordt met M1.
