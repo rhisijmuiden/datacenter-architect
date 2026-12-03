@@ -1,0 +1,66 @@
+key	en	nl
+# multi-site phase M2: the region map, plots, substations, carriers near a plot
+map_title	Region map	Regiokaart
+gr_tab_map	Map	Kaart
+map_europe	Europe	Europa
+map_layer_plots	Plots for sale	Kavels te koop
+map_layer_power	Power grid	Stroomnet
+map_layer_fiber	Fiber	Glasvezel
+map_layer_rivals	Rivals	Concurrenten
+map_hint	Wheel zooms · drag pans · click a city or plot · M closes	Wiel zoomt · slepen schuift · klik een stad of kavel · M sluit
+map_help	Pick a city on the map to see its plots for sale. Each plot has its own grid connection, fiber and exchange nearby, so every location is a new puzzle. You have {0} of at most {1} campuses.	Kies een stad op de kaart om de kavels te zien die te koop zijn. Elke kavel heeft een eigen netaansluiting, glasvezel en internetknoop in de buurt, dus elke locatie is een nieuwe puzzel. Je hebt {0} van maximaal {1} campussen.
+map_your_sites	Your locations	Jouw locaties
+map_cities	Cities	Steden
+map_plots_n	{0} plots for sale	{0} kavels te koop
+map_city	City	Stad
+map_from_hq	{0} km from the HQ	{0} km van het HQ
+map_energy	Energy price (NL = 100%)	Energieprijs (NL = 100%)
+map_land	Land price	Grondprijs
+map_demand	Demand in the country (NL = 100%)	Vraag in het land (NL = 100%)
+map_green	Green share of the grid	Groen aandeel in het net
+map_ix	Internet exchange	Internetknoop (IX)
+map_carriers	Carriers in the city	Carriers in de stad
+map_plots	Plots for sale	Kavels te koop
+map_no_plots	No plots for sale here: this city is only on the map for managed locations.	Hier zijn geen kavels te koop: deze stad staat alleen op de kaart voor beheerde locaties.
+map_view_plot	Show	Bekijk
+map_plot_yours	Your campus: {0}	Jouw campus: {0}
+map_plot_line	Grid up to {0} MVA · {1} carriers near · exchange {2} km	Net tot {0} MVA · {1} carriers dichtbij · IX {2} km
+map_rivals	Rivals here	Concurrenten hier
+map_rival_line	{0} · {1} MW, {2}% sold	{0} · {1} MW, {2}% verkocht
+map_rival_building	{0} · {1} MW, {2}% sold · building more	{0} · {1} MW, {2}% verkocht · bouwt bij
+map_sub_label	{0} · {1} MVA free	{0} · {1} MVA vrij
+plot_kind_city	City plot	Stadskavel
+plot_kind_park	Business park	Bedrijventerrein
+plot_kind_greenfield	Open land	Kaal terrein
+plot_kind_city_help	Small and dear, close to the exchange and many carriers; the grid in town is often full.	Klein en duur, dicht bij de internetknoop en veel carriers; het net in de stad zit vaak vol.
+plot_kind_park_help	A business park at the edge of town: a fair price, room to grow and usually a decent grid.	Een bedrijventerrein aan de rand van de stad: een redelijke prijs, ruimte om te groeien en meestal een behoorlijk net.
+plot_kind_greenfield_help	Cheap open land far out: lots of room and often a strong substation, but few carriers pass.	Goedkoop kaal terrein ver buiten de stad: veel ruimte en vaak een sterk onderstation, maar er komen weinig carriers langs.
+map_plot_land	Plot	Kavel
+map_size	Size	Grootte
+map_size_value	{0} x {0} m ({1} ha)	{0} x {0} m ({1} ha)
+map_land_price	Land	Grond
+map_setup	Permits and applications	Vergunningen en aanvragen
+map_total	Total	Totaal
+map_plot_grid	Grid connection	Netaansluiting
+map_substation	Substation	Onderstation
+map_free_mva	Free capacity	Vrije capaciteit
+map_mva	{0} MVA	{0} MVA
+map_grid_max	Largest connection here	Grootste aansluiting hier
+map_queue	Grid operator's queue	Wachtrij netbeheerder
+map_queue_none	no extra wait	geen extra wachttijd
+map_queue_places	+{0} places (about {1} days)	+{0} plaatsen (ongeveer {1} dagen)
+map_queue_off	off in this game	uit in dit spel
+map_plot_fiber	Fiber	Glasvezel
+map_carrier_near	route passes by	tracé loopt langs
+map_carrier_far	digs to you: +{0} days, + {1}	graaft naar je toe: +{0} dagen, + {1}
+map_ix_days	A port at the exchange takes {0} extra days to deliver from here.	Een poort op de internetknoop is vanaf hier {0} dagen later geleverd.
+map_plot_country	Country	Land
+map_hq_km	Distance to the HQ	Afstand tot het HQ
+map_buy	Buy plot · {0}	Kavel kopen · {0}
+map_buy_help	The plot becomes a new campus right away. You build there with the same build bar; the company pays from one account.	De kavel wordt meteen een nieuwe campus. Je bouwt er met dezelfde bouwbalk; het bedrijf betaalt van één rekening.
+map_in_view	in view	in beeld
+msg_plot_bought	Plot {0} bought in {1}: a new campus to build on.	Kavel {0} gekocht in {1}: een nieuwe campus om op te bouwen.
+msg_plot_taken	This plot is already yours.	Deze kavel is al van jou.
+msg_grid_plot_max	The substation at this plot cannot give a bigger connection.	Het onderstation bij deze kavel kan geen grotere aansluiting leveren.
+net_carrier_far	Its route does not pass this plot: it digs to you first (+{0} days, + {1}).	Het tracé loopt niet langs deze kavel: eerst wordt er naar je toe gegraven (+{0} dagen, + {1}).
+net_ix_far	The exchange is {1} km away: a port takes {0} days longer.	De internetknoop ligt op {1} km: een poort duurt {0} dagen langer.

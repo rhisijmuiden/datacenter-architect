@@ -100,6 +100,7 @@ Options open from the main menu, the pause menu and the gear at the bottom of th
 | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Floor up or down |
 | <kbd>P</kbd> / <kbd>H</kbd> / <kbd>N</kbd> | Power, cooling and network overlay |
 | <kbd>B</kbd> | Plan mode |
+| <kbd>M</kbd> | Region map |
 | <kbd>F</kbd> | Walk around (first person) |
 | <kbd>F9</kbd> | Photo mode |
 | <kbd>F1</kbd> – <kbd>F8</kbd> | Overview, Company, Customers, Infrastructure, Staff, Reputation and research, Growth, Progress |

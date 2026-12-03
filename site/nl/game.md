@@ -100,6 +100,7 @@ Opties open je vanuit het hoofdmenu, het pauzemenu en het tandwiel onderaan de b
 | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Verdieping omhoog of omlaag |
 | <kbd>P</kbd> / <kbd>H</kbd> / <kbd>N</kbd> | Weergave stroom, koeling en netwerk |
 | <kbd>B</kbd> | Planmodus |
+| <kbd>M</kbd> | Regiokaart |
 | <kbd>F</kbd> | Zelf rondlopen |
 | <kbd>F9</kbd> | Fotomodus |
 | <kbd>F1</kbd> – <kbd>F8</kbd> | Overzicht, Bedrijf, Klanten, Infrastructuur, Personeel, Reputatie en onderzoek, Groei, Voortgang |

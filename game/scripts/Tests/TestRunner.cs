@@ -75,6 +75,7 @@ public static partial class TestRunner
             ("hosting life", HostingLifeTests),
             ("gpu cloud", GpuCloudTests),
             ("campuses", CampusTests),
+            ("region map", RegionMapTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
