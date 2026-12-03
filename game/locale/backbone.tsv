@@ -45,7 +45,7 @@ bb_preview	On the map	Op de kaart
 bb_order	Order	Bestellen
 bb_order_wave	{0} Gbit	{0} Gbit
 bb_needs_research	Research first: {0}	Eerst onderzoeken: {0}
-map_layer_backbone	Backbone	Backbone
+map_layer_backbone	Links	Verbindingen
 geo_none	None	Geen
 geo_backup	Geo-backup	Geo-backup
 geo_activepassive	Active-passive (DR)	Active-passive (DR)

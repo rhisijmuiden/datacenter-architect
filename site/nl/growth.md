@@ -76,4 +76,8 @@ Alles over groeien staat onder **Groei** (<kbd>F7</kbd>):
 
 {% include shot.html src="backbone-nl" caption="Groei › Kaart › Backbone: een eigen tracé en dark fiber naar Middenmeer, een golflengte naar Frankfurt en een tracé naar Eemshaven in aanleg, met de rondgangtijd op elke verbinding." %}
 
+{% include shot.html src="backbone-mmr" caption="De DWDM-kast die het netwerkteam in de meet-me room zet: transpondercards met violette golflengte-LEDs en gele single-mode patching." %}
+
+{% include shot.html src="backbone-post" caption="Markeerpalen naast de kabelingang, één per verbinding, met de route op het bordje." %}
+
 {% include shot.html src="growth" caption="Groei › Locaties: je locaties op de kaart, sjablonen voor nieuwe en de landen die je kunt openen." %}

@@ -87,9 +87,13 @@ public partial class Main
             if (dw != null)
             {
                 SetView(dw.Floor, false);
-                // look at its front, a little from the side
+                // stand in the aisle in front of it and look at its front, a little from the side
                 var (fx, fz) = GameState.FrontDir(dw.Rot);
-                _cam.SetView(Mathf.Atan2(fx, fz) + 0.45f, 0.22f, 3.6f, new Vector3(dw.X + 0.5f, WorldView.Base(dw.Floor) + 1.1f, dw.Z + 0.5f));
+                var yaw = Mathf.Atan2(fx, fz);
+                var stand = new Vector3(dw.X + 0.5f + fx * 1.05f + fz * 0.3f, 0, dw.Z + 0.5f + fz * 1.05f - fx * 0.3f);
+                _cam.SetView(yaw, 0.8f, 20, stand);
+                StartWalk();
+                _fp.Yaw = yaw + 0.25f; _fp.Pitch = -0.12f;
             }
         }
         else if (args.Contains("post"))
@@ -97,12 +101,12 @@ public partial class Main
             var entry = hq.Objects.Where(o => o.Kind == ObjKind.FiberPit).OrderBy(o => o.Id).FirstOrDefault();
             if (entry != null)
             {
-                // the posts stand along the border beside the entry and face into the site (WorldView.SyncBackbone)
+                // the posts stand along the border beside the entry, their signs to the road (WorldView.SyncBackbone)
                 var side = hq.BorderSide(entry.X, entry.Z);
                 var along = side is 0 or 2 ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1);
                 var inward = side switch { 0 => new Vector3(0, 0, 1), 1 => new Vector3(-1, 0, 0), 2 => new Vector3(0, 0, -1), _ => new Vector3(1, 0, 0) };
                 var at = new Vector3(entry.X + 0.5f, 1.0f, entry.Z + 0.5f) + along * 2.6f + inward * 0.3f;
-                _cam.SetView(Mathf.Atan2(inward.X, inward.Z) + 0.5f, 0.2f, 4.5f, at);
+                _cam.SetView(Mathf.Atan2(-inward.X, -inward.Z) - 0.4f, 0.28f, 4.2f, at);
             }
         }
     }

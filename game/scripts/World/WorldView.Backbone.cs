@@ -31,8 +31,8 @@ public partial class WorldView
         var size = _state.PlotSize;
         var (ex, ez) = entry != null ? (entry.X, entry.Z) : (size / 2, size - 1);
         var side = _state.BorderSide(ex, ez);
-        // the posts stand in a row along the border, facing into the site
-        var yaw = side switch { 0 => 0f, 1 => -90f, 2 => 180f, _ => 90f };
+        // the posts stand in a row along the border, the signs facing the road like real route markers
+        var yaw = side switch { 0 => 180f, 1 => 90f, 2 => 0f, _ => -90f };
         var along = side is 0 or 2 ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1);
         var inward = side switch { 0 => new Vector3(0, 0, 1), 1 => new Vector3(-1, 0, 0), 2 => new Vector3(0, 0, -1), _ => new Vector3(1, 0, 0) };
         var start = new Vector3(ex + 0.5f, 0, ez + 0.5f) + along * 1.6f + inward * 0.3f;

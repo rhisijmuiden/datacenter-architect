@@ -76,4 +76,8 @@ Everything about growing lives under **Growth** (<kbd>F7</kbd>):
 
 {% include shot.html src="backbone" caption="Growth › Map › Backbone: an own trench and dark fiber to Middenmeer, a wavelength to Frankfurt and a trench to Eemshaven being dug, with the round trip on every link." %}
 
+{% include shot.html src="backbone-mmr" caption="The DWDM cabinet the network team puts in the meet-me room: transponder cards with violet wavelength LEDs and yellow single-mode patching." %}
+
+{% include shot.html src="backbone-post" caption="Route markers beside the cable entry, one per link, with the route on the sign." %}
+
 {% include shot.html src="growth" caption="Growth › Locations: your sites on the map, templates for new ones and the countries you can open." %}
