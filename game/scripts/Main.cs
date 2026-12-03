@@ -903,17 +903,17 @@ public partial class Main : Node3D
         }
         if (e is InputEventMouseMotion mm)
         {
-            var p = PointAt(mm.Position);
+            var p = WallTool ? WallPoint(mm.Position) : PointAt(mm.Position);
             if (p == null) return;
             var cell = RoofItem ? RoofCell(mm.Position) ?? CellOf(p.Value) : CellOf(p.Value);
-            var doorMoved = _item.Mode == Mode.Door && DoorAt(p.Value) is var a && DoorAt(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
+            var doorMoved = _item.Mode == Mode.Door && SnappedDoor(p.Value) is var a && SnappedDoor(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
             _hoverPoint = p.Value;
             if (_item.Mode is Mode.Curve or Mode.Wall) { _hoverCell = cell; UpdateGhost(); }
             else if (cell != _hoverCell || doorMoved) { _hoverCell = cell; UpdateGhost(); }
         }
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb)
         {
-            var p = PointAt(mb.Position);
+            var p = WallTool ? WallPoint(mb.Position) : PointAt(mb.Position);
             if (p == null) return;
             var c = CellOf(p.Value);
             if (mb.Pressed)
@@ -926,7 +926,7 @@ public partial class Main : Node3D
                         else Inspect(roof ?? c, roof != null);
                         break;
                     case Mode.Object: PlaceObject(RoofItem ? RoofCell(mb.Position) ?? c : c); break;
-                    case Mode.Door: PlaceDoor(DoorAt(p.Value)); break;
+                    case Mode.Door: PlaceDoor(SnappedDoor(p.Value)); break;
                     case Mode.Curve: CurveClick(Snap(p.Value)); break;
                     case Mode.Wall: _wallStart = Corner(p.Value); break;
                     case Mode.Blueprint: _hoverCell = c; PlaceHeldBlueprint(); break;
@@ -936,7 +936,8 @@ public partial class Main : Node3D
             }
             else if (_wallStart != null)
             {
-                PlaceWall(_wallStart.Value, Corner(p.Value));
+                var (ja, jb) = JoinedWall(_wallStart.Value, Corner(p.Value));
+                PlaceWall(ja, jb);
                 _wallStart = null; UpdateGhost();
             }
             else if (_dragStart != null)
@@ -974,15 +975,73 @@ public partial class Main : Node3D
 
     string Dim(Rect2I r) => $"{r.Size.X} × {r.Size.Y} m";
 
-    /// <summary>The grid corner closest to a point: walls are drawn from corner to corner.</summary>
-    static Vector2I Corner(Vector2 p) => new(Mathf.RoundToInt(p.X), Mathf.RoundToInt(p.Y));
+    /// <summary>The wall and door tools aim at walls, which are drawn up to 1.5 m tall in the build view.</summary>
+    bool WallTool => _item.Mode is Mode.Wall or Mode.Door;
+
+    /// <summary>Wall edges (facades, walled rooms, free walls) of the floor in view, kept until the layout changes.</summary>
+    HashSet<(int x, int z, int dir)> ViewWalls()
+    {
+        var key = (_state.LayoutRevision, _world.ViewFloor, _state.Walls.Count, _state.Rooms.Count, _state.Doors.Count);
+        if (_viewWalls == null || !_viewWallsKey.Equals(key)) { _viewWalls = _state.WallEdges(_world.ViewFloor, false).ToHashSet(); _viewWallsKey = key; }
+        return _viewWalls;
+    }
+    HashSet<(int x, int z, int dir)> _viewWalls;
+    (int, int, int, int, int) _viewWallsKey;
+
+    /// <summary>
+    /// The floor point the wall and door tools work with: where the mouse ray first touches a wall (between the wall top and
+    /// the floor), else the floor point under the cursor. Pointing at the top of a wall no longer lands a metre behind it.
+    /// </summary>
+    Vector2? WallPoint(Vector2 screen)
+    {
+        var ground = PointAt(screen);
+        if (ground == null || _state == null) return ground;
+        var h = WorldView.Base(_world.ViewFloor) + WorldView.CutH;
+        var top = _cam.GroundAt(screen, h);
+        if (top == null) return ground;
+        var hit = WallSnap.OnWall(ViewWalls(), (top.Value.X, top.Value.Z), (ground.Value.X, ground.Value.Y));
+        return hit is { } w ? new Vector2(w.at.x, w.at.z) : ground;
+    }
+
+    /// <summary>The grid corner a wall starts or ends at: the nearest one, or a corner on an existing wall close by.</summary>
+    Vector2I Corner(Vector2 p)
+    {
+        var (x, z) = WallSnap.SnapCorner(ViewWalls(), p.X, p.Y);
+        return new Vector2I(x, z);
+    }
+
+    /// <summary>The wall being dragged, stretched by a metre at an end that stops just short of another wall.</summary>
+    (Vector2I a, Vector2I b) JoinedWall(Vector2I a, Vector2I b)
+    {
+        var (ja, jb) = WallSnap.Join(ViewWalls(), (a.X, a.Y), (b.X, b.Y));
+        return (new Vector2I(ja.x, ja.z), new Vector2I(jb.x, jb.z));
+    }
 
     /// <summary>The edges of the wall being dragged, or the one edge under the mouse before the drag starts.</summary>
     List<(int x, int z, int dir)> WallDrag()
     {
-        if (_wallStart is { } a) { var b = Corner(_hoverPoint); return GameState.WallLine(a.X, a.Y, b.X, b.Y); }
+        if (_wallStart is { } s) { var (a, b) = JoinedWall(s, Corner(_hoverPoint)); return GameState.WallLine(a.X, a.Y, b.X, b.Y); }
         var d = DoorAt(_hoverPoint);
         return new List<(int x, int z, int dir)> { (d.X, d.Z, d.Dir) };
+    }
+
+    /// <summary>
+    /// The door the door tool shows and places: slid onto the nearest stretch of wall within reach where it fits (or onto
+    /// a door it can replace), so it turns green without hunting for the exact edge. Without such a spot: the edge under
+    /// the cursor, shown red.
+    /// </summary>
+    Door SnappedDoor(Vector2 p)
+    {
+        var raw = DoorAt(p);
+        var walls = ViewWalls();
+        var doorEdges = _state.Doors.Where(o => o.Floor == raw.Floor).SelectMany(o => o.Edges()).ToHashSet();
+        var w = Catalog.Doors[raw.Type].Width;
+        bool Good(Door d)
+        {
+            if (WallSnap.Fits(d, walls, doorEdges)) return _state.CanDoor(d) is null or "msg_no_money" or "msg_needs_research";
+            return SwapTarget(d) != null;
+        }
+        return WallSnap.SnapDoor(raw.Type, w, raw.Floor, p.X, p.Y, Good) ?? raw;
     }
 
     void PlaceWall(Vector2I a, Vector2I b)
@@ -1124,7 +1183,7 @@ public partial class Main : Node3D
                 _world.ShowGhostRect(r, rwhy == null ? new Color(Catalog.Rooms[rt].Color) : Brand.Critical, WorldView.Base(_world.ViewFloor), rtext, outline: true);
                 break;
             case Mode.Door:
-                var door = DoorAt(_hoverPoint);
+                var door = SnappedDoor(_hoverPoint);
                 if (SwapTarget(door) is { } swap)
                     _world.ShowGhostDoor(new Door { Type = door.Type, X = swap.X, Z = swap.Z, Dir = swap.Dir, Floor = swap.Floor }, _state.CanSwapDoor(swap, door.Type) == null);
                 else _world.ShowGhostDoor(door, _state.CanDoor(door) == null);
@@ -2067,6 +2126,20 @@ public partial class Main : Node3D
                     _hud.OpenCategory("cat_rooms");
                     _hud.Pick(new BuildItem(Mode.Wall, 0));
                     _wallStart = new Vector2I(4, 15); _hoverPoint = new Vector2(16, 15);
+                    UpdateGhost();
+                    break;
+                case "join":
+                    // forgiving walls: the drag stops a metre short at both ends and is joined to the facade and the cross wall
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Wall, 0));
+                    _wallStart = new Vector2I(5, 15); _hoverPoint = new Vector2(15.1f, 15.3f);
+                    UpdateGhost();
+                    break;
+                case "door":
+                    // forgiving doors: the cursor is half a metre off the wall, the door slides onto it and shows green
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Door, (int)DoorType.Double));
+                    _hoverPoint = new Vector2(15.4f, 9.8f);
                     UpdateGhost();
                     break;
                 case "paint":

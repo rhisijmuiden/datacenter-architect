@@ -928,6 +928,7 @@ public partial class WorldView : Node3D
     void Walls(Node3D root, IEnumerable<(int x, int z, int dir)> edges, float y, float h, Color outer, Color inner, Building b, Material paint = null)
     {
         var list = edges.ToList();
+        var all = list.ToHashSet();
         foreach (var dir in new[] { 0, 1 })
         {
             var groups = list.Where(e => e.dir == dir).GroupBy(e => dir == 0 ? e.x : e.z);
@@ -942,8 +943,18 @@ public partial class WorldView : Node3D
                     var isOuter = b != null && (dir == 0 ? g.Key == b.X || g.Key == b.X + b.W : g.Key == b.Z || g.Key == b.Z + b.D);
                     var c = isOuter ? outer : inner;
                     var th = isOuter ? 0.25f : 0.14f;
-                    var wall = dir == 0 ? Box(root, new Vector3(g.Key, y + h / 2, start + len / 2f), new Vector3(th, h, len + (isOuter ? 0.25f : 0)), c)
-                        : Box(root, new Vector3(start + len / 2f, y + h / 2, g.Key), new Vector3(len + (isOuter ? 0.25f : 0), h, th), c);
+                    // an inner wall that meets a cross wall at its end runs on to that wall's middle, so the corner is closed
+                    // (without it a corner where two walls meet showed a notch the size of the wall thickness)
+                    float lo = 0, hi = 0;
+                    if (!isOuter)
+                    {
+                        if (CrossAt(all, dir, g.Key, start)) lo = th / 2;
+                        if (CrossAt(all, dir, g.Key, prev + 1)) hi = th / 2;
+                    }
+                    var mid = start + len / 2f + (hi - lo) / 2;
+                    var span = len + (isOuter ? 0.25f : lo + hi);
+                    var wall = dir == 0 ? Box(root, new Vector3(g.Key, y + h / 2, mid), new Vector3(th, h, span), c)
+                        : Box(root, new Vector3(mid, y + h / 2, g.Key), new Vector3(span, h, th), c);
                     if (isOuter && (b.Facade == Facade.Glass && c == WallColor(b) ? WindowLook.Curtain : WallMat(c)) is { } wm) wall.MaterialOverride = wm;
                     if (paint != null && !isOuter) wall.MaterialOverride = paint;
                     if (paint != null && isOuter && _fullWalls)
@@ -961,6 +972,11 @@ public partial class WorldView : Node3D
             }
         }
     }
+
+    /// <summary>Whether a wall crosses the end of a run: an edge at right angles meets grid corner (key, at) of a run in direction dir.</summary>
+    static bool CrossAt(HashSet<(int x, int z, int dir)> edges, int dir, int key, int at) => dir == 0
+        ? edges.Contains((key, at, 1)) || edges.Contains((key - 1, at, 1))
+        : edges.Contains((at, key, 0)) || edges.Contains((at, key - 1, 0));
 
     /// <summary>A door leaf that swings (hinge, +1/-1 for its direction) or a roll-up curtain, and how far it is open (0..1).</summary>
     sealed class DoorLeaf

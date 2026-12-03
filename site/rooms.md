@@ -9,9 +9,9 @@ description: Every room in Datacenter Architect, what it does, what goes inside 
 
 You make a room the way you would in a real building: **walls first, then the floor paint that gives the space its job.**
 
-1. **Walls.** Pick **Inner wall** or **Glass wall** under **Rooms** and drag along the grid lines inside a finished building. Builders put them up. Close a space with walls and a door.
+1. **Walls.** Pick **Inner wall** or **Glass wall** under **Rooms** and drag along the grid lines inside a finished building. Builders put them up. Close a space with walls and a door. A wall that stops a metre short of another wall or the facade is joined to it by itself, and pointing at the top of a wall picks that wall.
 2. **Paint.** Pick a room type and paint the floor tiles. One click paints the whole enclosed space; paint over another room to change its type. Prefer the old way? Tick **room with walls** and drag a whole rectangular room with its walls in one go.
-3. **Doors.** Put a **door** in a wall (Buildings › Doors). People and racks only get in through a door. Every door except the mantrap is wide enough for racks; a **roll-up door** is for the loading dock and the warehouse. Click a door to swap it on the spot, for example for a badge door.
+3. **Doors.** Put a **door** in a wall (Buildings › Doors); near a wall the door slides onto the nearest spot where it fits. People and racks only get in through a door. Every door except the mantrap is wide enough for racks; a **roll-up door** is for the loading dock and the warehouse. Click a door to swap it on the spot, for example for a badge door.
 4. **Furnish** the room (Interior, Power, Cooling, Network). Equipment that belongs in a specific room can only stand there: a UPS only in a UPS room, a core router only in the meet-me room.
 5. Click the room for the **inspector**: what it does, what it holds and a **checklist** of what it still needs.
 6. The **bulldozer** asks what to remove: everything, the room type only, walls, doors or the interior. **Remove room type** wipes the paint but leaves walls, doors and equipment standing.
