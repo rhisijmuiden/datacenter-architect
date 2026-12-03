@@ -4,12 +4,7 @@ campus_hq	HQ	HQ
 campus_tabs	Campuses	Campussen
 campus_tab_tip	{0}: Ctrl+{1}	{0}: Ctrl+{1}
 campus_tab_hq_tip	{0}, the head office: Ctrl+{1}	{0}, het hoofdkantoor: Ctrl+{1}
-campus_new_tip	Buy a plot in another city for a new campus	Koop een kavel in een andere stad voor een nieuwe campus
-campus_new_title	New campus	Nieuwe campus
-campus_new_help	Buy a plot in another city and build there with the same build bar. The company has one bank account, one research tree, one management team, one logo and one blueprint library; the grid connection, own energy, certificates and the green label are per campus. A campus you are not looking at keeps running: power, cooling, customers, faults and money go on, and the crews keep building (without people or vehicles in view). You have {0} of at most {1} campuses.	Koop een kavel in een andere stad en bouw daar met dezelfde bouwbalk. Het bedrijf heeft één bankrekening, één researchboom, één directie, één logo en één blauwdrukbibliotheek; de netaansluiting, eigen energie, certificaten en het groene label gelden per campus. Een campus waar je niet naar kijkt draait gewoon door: stroom, koeling, klanten, storingen en geld lopen door en de ploegen blijven bouwen (zonder mensen of voertuigen in beeld). Je hebt {0} van maximaal {1} campussen.
-campus_city_line	{0} km from the HQ · energy {1}% of NL · land € {2}/m² · green grid {3}%	{0} km van het HQ · energie {1}% van NL · grond € {2}/m² · groen net {3}%
-campus_city_have	You already have a campus here.	Je hebt hier al een campus.
-campus_plot	{0} x {0} m plot · {1}	Kavel {0} x {0} m · {1}
+campus_new_tip	Open the region map and buy a plot for a new campus (M)	Open de regiokaart en koop een kavel voor een nieuwe campus (M)
 campus_city_amsterdam	The busiest internet exchange in Europe next door, but land is scarce and dear.	De drukste internetknoop van Europa om de hoek, maar grond is schaars en duur.
 campus_city_middenmeer	Polder land with room for hyperscale halls, wind power and cheap plots.	Polderland met ruimte voor hyperscale-hallen, windstroom en goedkope kavels.
 campus_city_eemshaven	Seaport in the far north: landing point for sea cables, lots of wind, cheapest land.	Zeehaven in het hoge noorden: aanlandpunt van zeekabels, veel wind, de goedkoopste grond.

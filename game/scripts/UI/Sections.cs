@@ -5,7 +5,7 @@ using Godot;
 namespace DatacenterArchitect.UI;
 
 /// <summary>The screens that can open in the management drawer.</summary>
-public enum PanelKind { Overview, Company, Staff, Reputation, Growth, Power, Network, Progress, Building, Hosting }
+public enum PanelKind { Overview, Company, Staff, Reputation, Growth, Power, Network, Progress, Building, Hosting, Map }
 
 /// <summary>One tab in a management section: which screen it opens and at which of that screen's own tabs.</summary>
 public record SectionTab(string Key, string Icon, PanelKind Kind, int Tab);
@@ -72,6 +72,7 @@ public static class Sections
         new("nav_growth", "nav_growth_short", "globe", Brand.Fiber, Key.F7, new SectionTab[]
         {
             new("gr_tab_locations", "globe", PanelKind.Growth, GrowthPanel.TabLocations),
+            new("gr_tab_map", "map", PanelKind.Map, 0),
             new("gr_tab_offices", "office", PanelKind.Growth, GrowthPanel.TabOffices),
         }),
         new("nav_progress", "nav_progress_short", "trophy", new Color("f2c94c"), Key.F8, new SectionTab[]

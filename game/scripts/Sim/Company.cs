@@ -199,6 +199,32 @@ public class Company
         return null;
     }
 
+    /// <summary>Plots that one of your campuses stands on: not for sale any more.</summary>
+    public bool Taken(PlotDef plot) => plot != null && Campuses.Any(c => c.Plot == plot.Id);
+    public GameState CampusOn(PlotDef plot) => plot == null ? null : Campuses.FirstOrDefault(c => c.Plot == plot.Id);
+
+    public string CanBuyPlot(PlotDef plot)
+    {
+        if (plot == null) return "msg_nothing_changed";
+        if (Taken(plot)) return "msg_plot_taken";
+        if (Campuses.Count >= MaxCampuses) return "msg_campus_max";
+        if (!Hq.CanAfford(plot.Cost)) return "msg_no_money";
+        return null;
+    }
+
+    /// <summary>Buy a plot from the region map (multi-site phase M2): the campus gets its size, grid and carriers from the plot.</summary>
+    public GameState BuyPlot(PlotDef plot, out string why)
+    {
+        why = CanBuyPlot(plot);
+        if (why != null) return null;
+        var hq = Hq;
+        if (!hq.Creative.UnlimitedMoney) { hq.Money -= plot.Cost; hq.Book("cost_land", -plot.Cost); }
+        var s = AddCampus(plot.CityDef, plot.Size, out why, free: true);
+        if (s == null) return null;
+        s.Plot = plot.Id;
+        return s;
+    }
+
     /// <summary>Buy a plot in a city and start an empty campus there. Returns the new campus, or null with <paramref name="why"/>.</summary>
     public GameState AddCampus(CityDef city, int size, out string why, bool free = false)
     {

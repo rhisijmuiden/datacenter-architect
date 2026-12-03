@@ -1066,6 +1066,7 @@ public partial class GameState
     {
         if (level <= GridLevel || level >= Catalog.GridLevels.Length) return "msg_nothing_changed";
         if (GridRequest >= 0) return "msg_grid_busy";
+        if (level > PlotGridMax) return "msg_grid_plot_max";
         var locked = GridUnlock(level);
         if (locked != null) return locked;
         if (!CanAfford(Catalog.GridLevels[level].Cost)) return "msg_no_money";

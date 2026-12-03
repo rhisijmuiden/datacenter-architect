@@ -376,6 +376,7 @@ public partial class Main : Node3D
             PanelKind.Power => new PowerPanel(() => _state, Fail, want),
             PanelKind.Progress => new ProgressPanel(() => _state.Head, StartPhoto, want),
             PanelKind.Hosting => new HostingPanel(() => _state.Head, Fail, want),
+            PanelKind.Map => new RegionMapPanel(() => _company, BuyPlot, GoToCampus),
             PanelKind.Building => new BuildingPanel(() => _state, Fail, r => { CloseDrawer(); ShowRoom(r); }, LevelUpHalls),
             _ => new NetworkPanel(() => _state, Fail, want, item => _hud.Pick(item), ShowObject),
         };
@@ -955,6 +956,8 @@ public partial class Main : Node3D
         {
             if (k.Keycode == Key.R) { _rot = (_rot + 1) % 4; UpdateGhost(); }
             if (k.Keycode == Key.M && _item.Mode == Mode.Blueprint) { _bpMirror = !_bpMirror; UpdateGhost(); }
+            // multi-site M2: M opens (or closes) the region map
+            else if (k.Keycode == Key.M && !(k.CtrlPressed || k.MetaPressed)) { ToggleMap(); GetViewport().SetInputAsHandled(); return; }
             if (k.Keycode == Key.F) { StartWalk(); GetViewport().SetInputAsHandled(); return; }
             if (k.Keycode == Key.F9) { StartPhoto(); GetViewport().SetInputAsHandled(); return; }
             if (_item.Mode == Mode.Curve && k.Keycode is Key.Bracketleft or Key.Bracketright)
@@ -2887,7 +2890,8 @@ public partial class Main : Node3D
                 Inspect(free);
             }
         }
-        // --campus-demo [dialog|growth|switched]: multi-site M1, a second campus in Frankfurt being built (tabs, new-campus dialog, Growth › Locations)
+        // --campus-demo [map|growth|switched]: multi-site M1/M2, a second campus in Frankfurt being built (tabs, region map, Growth › Locations);
+        // --map-city <id> and --map-plot <id> open the map on a city or plot, --map-layers plots,power,fiber,rivals picks the layers, --map-hour H sets the clock
         if (args.Contains("--campus-demo") && _state != null) CampusDemo(args);
         // --bms-demo: a second datacenter with three more halls in different states, then building management (infra sketch board 9)
         if (args.Contains("--bms-demo") && _state != null)

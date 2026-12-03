@@ -11,6 +11,7 @@ All third-party models in this folder are public domain (CC0 1.0). Credit is not
 | `industry/` | City Kit (Industrial) 2.0: sheds | [Kenney](https://kenney.nl) | CC0 1.0 | opengameart.org/content/city-kit-industrial |
 | `../textures/ground/` | Photo textures: leafy grass, asphalt 02, square concrete pavers, herringbone pavement, red brick pavers, raked dirt, gravel floor, concrete floor 02, red brick, corrugated iron 02, concrete wall 008 | [Poly Haven](https://polyhaven.com) | CC0 1.0 | polyhaven.com (2k JPG, prepared with `tools/textures/prep_ground.py` at 2048 px) |
 | `people/` | Ultimate Modular Men and Ultimate Modular Women: Worker, Suit, Casual, Casual 2, Casual Hoodie, Farmer, Formal, Swat and Soldier (security uniforms, no weapons; rigged, with Idle, Walk, Run, Interact and Wave animations), plus the heads only of Adventurer and Beach (men) and Adventurer and SciFi (women) as extra faces and hair styles (`*_Head.glb`) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | quaternius.com; copied from the CC0 mirror in github.com/LuanDucate/Ducz.CharacterCreator |
+| `../map/europe.txt` | Coastlines, lakes, rivers and country borders of north-west Europe for the region map | [Natural Earth](https://www.naturalearthdata.com) 1:50m | Public domain | github.com/nvkelso/natural-earth-vector (prepared with `tools/map/prep_map.py`) |
 
 ## How the files were prepared
 

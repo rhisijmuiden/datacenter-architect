@@ -96,18 +96,27 @@ public partial class Main
         _company.Inbox.Clear();
     }
 
+    /// <summary>The + next to the campus tabs and "New campus" open the region map (multi-site M2): you pick a plot there.</summary>
     void OpenNewCampus()
     {
         if (!_playing || _company == null) return;
-        if (_ui.GetChildren().OfType<CampusDialog>().Any()) return;
-        _ui.AddChild(new CampusDialog(_company, BuyCampus));
+        OpenPanel(PanelKind.Map, 0);
     }
 
-    void BuyCampus(CityDef city, int size)
+    /// <summary>Key M: the region map, or close it when it is open.</summary>
+    void ToggleMap()
     {
-        var s = _company.AddCampus(city, size, out var why);
+        if (_drawer != null && IsInstanceValid(_drawer) && _drawer.Kind == PanelKind.Map) { CloseDrawer(); return; }
+        OpenPanel(PanelKind.Map, 0);
+    }
+
+    /// <summary>Buy a plot on the region map and go there: the new campus opens with the normal build bar.</summary>
+    void BuyPlot(PlotDef plot)
+    {
+        var s = _company.BuyPlot(plot, out var why);
         if (s == null) { Fail(why); return; }
-        _hud.Notify(Loc.T("msg_campus_bought", Loc.T(city.Key)), Brand.Ok);
+        _hud.Notify(Loc.T("msg_plot_bought", plot.Name, Loc.T(plot.CityDef.Key)), Brand.Ok);
+        RefreshCampuses();
         SwitchCampus(_company.IndexOf(s));
     }
 
@@ -140,15 +149,28 @@ public partial class Main
         hq.Money += 60_000_000;
         var managed = new RemoteSite { Id = hq.NextId++, Name = "Mainhaven DC", Country = "de", City = "Mainhaven", Kind = SiteKind.Datacenter, Size = 1, Racks = 192, Occupied = 140, Built = true, Linked = true };
         hq.Sites.Add(managed);
-        var fr = _company.AddCampus(Cities.Get("frankfurt"), 96, out _);
+        var fr = _company.BuyPlot(Plots.Get("frankfurt-2"), out _);
         fr.PaintSurface(4, 80, 8, 6, Surface.Yard, out _);
         fr.PaintSurface(30, 86, 6, 10, Surface.Asphalt, out _);
         fr.AddBuilding(BuildingKind.Datacenter, 22, 30, 36, 24, 1);
-        var sto = _company.AddCampus(Cities.Get("stockholm"), 64, out _);
+        var sto = _company.BuyPlot(Plots.Get("stockholm-1"), out _);
         sto.CampusName = "Norrvik North";
         hq.ClearNotes(); _company.Inbox.Clear();
         RefreshCampuses();
-        if (args.Contains("dialog")) OpenNewCampus();
+        var at = Array.IndexOf(args, "--map-hour");
+        if (at >= 0 && at + 1 < args.Length && double.TryParse(args[at + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hour))
+            foreach (var c in _company.Campuses) c.Hours = Math.Floor(c.Hours / 24) * 24 + hour;
+        if (args.Contains("map") || args.Contains("dialog"))
+        {
+            OpenPanel(PanelKind.Map, 0);
+            if (_drawer is RegionMapPanel mp)
+            {
+                string Arg(string flag) { var i = Array.IndexOf(args, flag); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
+                if (Arg("--map-layers") is { } layers)
+                    mp.SetLayers(layers.Split(',').Aggregate(MapLayer.None, (m, l) => m | (Enum.TryParse<MapLayer>(l, true, out var x) ? x : MapLayer.None)));
+                mp.Focus(Arg("--map-city"), Plots.Get(Arg("--map-plot")));
+            }
+        }
         else if (args.Contains("growth")) OpenPanel(PanelKind.Growth, GrowthPanel.TabLocations);
         else if (args.Contains("switched"))
         {
