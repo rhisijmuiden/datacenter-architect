@@ -244,6 +244,8 @@ public partial class WorldView
                 // hash per cell so the same cell always gets the same tufts
                 var h = (uint)(x * 73856093) ^ (uint)(z * 19349663);
                 var n = h % 5 == 0 ? 1 : 0;
+                // most cells get no tuft: skip the lookups for them (the random stream is only used for tufts)
+                if (n == 0) continue;
                 if (_state.SurfaceAt(x, z) != Surface.Grass || _state.BuildingAt(x, z) != null || _state.InStation(x, z) || _state.ObjectAt(x, z, 0) != null) continue;
                 for (var i = 0; i < n; i++) spots.Add(new Vector2(x + 0.1f + (float)rng.NextDouble() * 0.8f, z + 0.1f + (float)rng.NextDouble() * 0.8f));
             }

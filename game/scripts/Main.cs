@@ -570,17 +570,7 @@ public partial class Main : Node3D
             _sim.ClearMessages(); _state.ClearNotes();
             return;
         }
-        var notes = _sim.Messages.Select((m, i) => (m.key, m.arg, at: _sim.Places.TryGetValue(i, out var p) ? p : (NotePlace?)null))
-            .Concat(_state.Notes.Select((m, i) => (m.key, m.arg, at: _state.NotePlaces.TryGetValue(i, out var p) ? p : (NotePlace?)null)));
-        foreach (var (key, arg, at) in notes)
-        {
-            ProgressNote(key, arg);
-            var text = arg != null && arg.Contains('¦') ? Loc.T(key, arg.Split('¦').Select(ArgText).ToArray<object>()) : Loc.T(key, ArgText(arg));
-            Action go = at is { } place ? () => ShowPlace(place) : null;
-            // a grid failure jumps to the generators
-            if (key is "msg_ev_outage_gen" or "msg_ev_outage_dark") go = ShowGenerators;
-            _hud.Notify(text, NoteStyle.Color(key), go, key);
-        }
+        if (_sim.Messages.Count > 0 || _state.Notes.Count > 0) ShowNotes();
         _sim.ClearMessages(); _state.ClearNotes();
         if (_state.Bankrupt) ShowBankrupt();
         CheckLand();
@@ -591,6 +581,24 @@ public partial class Main : Node3D
         if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); }
         _autosaveTimer += delta;
         if (_autosaveTimer > AppSettings.Instance.AutosaveMinutes * 60) { _autosaveTimer = 0; Autosave(); _hud.Notify(Loc.T("msg_autosaved"), Brand.Ok); }
+    }
+
+    /// <summary>Turns this frame's notes from the simulation and the state into toasts (only called when there are any).</summary>
+    void ShowNotes()
+    {
+        var notes = _sim.Messages.Select((m, i) => (m.key, m.arg, at: _sim.Places.TryGetValue(i, out var p) ? p : (NotePlace?)null))
+            .Concat(_state.Notes.Select((m, i) => (m.key, m.arg, at: _state.NotePlaces.TryGetValue(i, out var p) ? p : (NotePlace?)null)));
+        foreach (var (key, arg, at) in notes)
+        {
+            ProgressNote(key, arg);
+            // a single count of 1 picks the singular text where there is one ("a new customer request")
+            var text = arg != null && arg.Contains('¦') ? Loc.T(key, arg.Split('¦').Select(ArgText).ToArray<object>())
+                : arg == "1" ? Loc.N(key, 1, ArgText(arg)) : Loc.T(key, ArgText(arg));
+            Action go = at is { } place ? () => ShowPlace(place) : null;
+            // a grid failure jumps to the generators
+            if (key is "msg_ev_outage_gen" or "msg_ev_outage_dark") go = ShowGenerators;
+            _hud.Notify(text, NoteStyle.Color(key), go, key);
+        }
     }
 
     /// <summary>
@@ -1710,7 +1718,7 @@ public partial class Main : Node3D
                 var chairs = _state.Objects.Count(x => x.Kind == ObjKind.Chair && x.Floor == r.Floor && r.Contains(x.X, x.Z));
                 lines.Add(r.Type == RoomType.Executive
                     ? (desks > 0 && chairs > 0 && r.Stage == Stage.Done ? Loc.T("inspect_office_ready") : "⚠ " + Loc.T("inspect_office_needs"))
-                    : Loc.T("inspect_workplaces", desks));
+                    : Loc.N("inspect_workplaces", desks, desks));
                 actions.Add((Loc.T("co_tab_org"), () => OpenCompany(CompanyPanel.TabOrg), true));
             }
             if (_state.CanWallZone(r))
@@ -1804,14 +1812,15 @@ public partial class Main : Node3D
     string ZoneCapacity(Room r)
     {
         int N(params ObjKind[] k) => _state.In(r, k).Count();
+        static string Cap(string key, int n) => Loc.N(key, n, n);
         return r.Type switch
         {
-            RoomType.Office or RoomType.Executive => Loc.T("zone_cap_desks", N(ObjKind.Desk)),
-            RoomType.Meeting or RoomType.Canteen => Loc.T("zone_cap_seats", N(ObjKind.Chair)),
-            RoomType.Lounge => Loc.T("zone_cap_seats", N(ObjKind.Sofa) * 2 + N(ObjKind.Chair, ObjKind.Armchair)),
-            RoomType.Noc or RoomType.Security => Loc.T("zone_cap_consoles", N(ObjKind.Desk)),
-            RoomType.Soc => Loc.T("zone_cap_consoles", N(ObjKind.SocDesk)),
-            RoomType.Lab => Loc.T("zone_cap_benches", N(ObjKind.LabBench)),
+            RoomType.Office or RoomType.Executive => Cap("zone_cap_desks", N(ObjKind.Desk)),
+            RoomType.Meeting or RoomType.Canteen => Cap("zone_cap_seats", N(ObjKind.Chair)),
+            RoomType.Lounge => Cap("zone_cap_seats", N(ObjKind.Sofa) * 2 + N(ObjKind.Chair, ObjKind.Armchair)),
+            RoomType.Noc or RoomType.Security => Cap("zone_cap_consoles", N(ObjKind.Desk)),
+            RoomType.Soc => Cap("zone_cap_consoles", N(ObjKind.SocDesk)),
+            RoomType.Lab => Cap("zone_cap_benches", N(ObjKind.LabBench)),
             _ => "",
         } + " · " + Loc.T("zone_cap_area", r.Area);
     }

@@ -661,7 +661,8 @@ msg_tender_delivered	Delivered on time: {0} now uses its capacity and pays rent.
 msg_tender_failed	Deadline missed for {0}: the contract is cancelled, you pay a fine and lose reputation.	Deadline gemist voor {0}: het contract vervalt, je betaalt een boete en verliest reputatie.
 msg_tender_lost	A rival won the tender of {0}.	Een concurrent heeft de aanbesteding van {0} gewonnen.
 msg_new_tender	New tender: {0} is looking for a datacenter.	Nieuwe aanbesteding: {0} zoekt een datacenter.
-msg_new_leads	Sales brought in {0} new customer request(s).	Sales heeft {0} nieuwe klantaanvraag/-aanvragen binnengehaald.
+msg_new_leads	Sales brought in {0} new customer requests.	Sales heeft {0} nieuwe klantaanvragen binnengehaald.
+msg_new_leads_one	Sales brought in a new customer request.	Sales heeft een nieuwe klantaanvraag binnengehaald.
 msg_hired	Hired: {0}.	Aangenomen: {0}.
 msg_trained	Training finished: {0}.	Training afgerond: {0}.
 msg_renewed	{0} renewed its contract.	{0} heeft zijn contract verlengd.
@@ -695,7 +696,8 @@ inspect_for_sale	For sale	Te koop
 inspect_zone	Sold as: {0}	Verkocht als: {0}
 inspect_office_ready	Furnished: directors can work here	Ingericht: hier kunnen directeuren werken
 inspect_office_needs	Needs a desk and a chair	Heeft een bureau en een stoel nodig
-inspect_workplaces	{0} workplace(s) for the sales team	{0} werkplek(ken) voor het salesteam
+inspect_workplaces	{0} workplaces for the sales team	{0} werkplekken voor het salesteam
+inspect_workplaces_one	{0} workplace for the sales team	{0} werkplek voor het salesteam
 hud_money_tip	Click for the finances	Klik voor de financiën
 supplier_fee	Leaving your fixed contract early costs {0}	Je vaste contract voortijdig opzeggen kost {0}
 supplier_term_free	Variable contract: switch any time	Variabel contract: altijd opzegbaar
@@ -783,7 +785,8 @@ leads_title	Customer requests	Klantaanvragen
 leads_none	No open requests. Your sales team is working on it.	Geen open aanvragen. Je salesteam is ermee bezig.
 leads_no_sales	No sales team yet.	Nog geen salesteam.
 prod_peru	{0} U colocation	{0} U colocatie
-prod_racks	{0} full rack(s) · {1}	{0} volle rack(s) · {1}
+prod_racks	{0} full racks · {1}	{0} volle racks · {1}
+prod_racks_one	{0} full rack · {1}	{0} volle rack · {1}
 prod_cage	Cage with {0} racks · {1}	Kooi met {0} racks · {1}
 prod_hall	Private hall with {0} racks · {1}	Eigen hal met {0} racks · {1}
 deal_carriers	{0} carriers	{0} carriers
@@ -2212,8 +2215,12 @@ action_refurnish	Lay out again	Opnieuw inrichten
 hud_zone_walls	Gets its own walls and a door on the corridor side.	Krijgt eigen muren en een deur aan de gangkant.
 inspect_zone_open	This zone lies open on the floor: it has no walls of its own yet.	Deze zone ligt open op de vloer: hij heeft nog geen eigen muren.
 action_zone_walls	Build walls and door ({0})	Muren en deur bouwen ({0})
-zone_cap_desks	{0} desk(s)	{0} bureau(s)
-zone_cap_seats	{0} seat(s)	{0} zitplaats(en)
-zone_cap_consoles	{0} console(s)	{0} console(s)
-zone_cap_benches	{0} lab bench(es)	{0} labtafel(s)
+zone_cap_desks	{0} desks	{0} bureaus
+zone_cap_desks_one	{0} desk	{0} bureau
+zone_cap_seats	{0} seats	{0} zitplaatsen
+zone_cap_seats_one	{0} seat	{0} zitplaats
+zone_cap_consoles	{0} consoles	{0} consoles
+zone_cap_consoles_one	{0} console	{0} console
+zone_cap_benches	{0} lab benches	{0} labtafels
+zone_cap_benches_one	{0} lab bench	{0} labtafel
 zone_cap_area	{0} m²	{0} m²

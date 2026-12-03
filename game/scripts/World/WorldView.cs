@@ -1020,9 +1020,12 @@ public partial class WorldView : Node3D
         // frame: two jambs and a head that stand a little proud of the wall on both sides, so the opening has depth
         const float jamb = 0.06f;
         var fd = depth + 0.03f;
-        Box(n, new Vector3(-w / 2f + jamb / 2, h / 2, 0), new Vector3(jamb, h, fd), frame, 0.45f, steel ? 0.55f : 0f);
-        Box(n, new Vector3(w / 2f - jamb / 2, h / 2, 0), new Vector3(jamb, h, fd), frame, 0.45f, steel ? 0.55f : 0f);
-        Box(n, new Vector3(0, h - jamb / 2, 0), new Vector3(w, jamb, fd), frame, 0.45f, steel ? 0.55f : 0f);
+        // in the cut-away view the wall stops at the door height: lift the frame a few millimetres so its top does not
+        // flicker against the top of the wall around it
+        var fh = h >= wallH - 0.001f ? h + 0.006f : h;
+        Box(n, new Vector3(-w / 2f + jamb / 2, fh / 2, 0), new Vector3(jamb, fh, fd), frame, 0.45f, steel ? 0.55f : 0f);
+        Box(n, new Vector3(w / 2f - jamb / 2, fh / 2, 0), new Vector3(jamb, fh, fd), frame, 0.45f, steel ? 0.55f : 0f);
+        Box(n, new Vector3(0, fh - jamb / 2, 0), new Vector3(w, jamb, fd), frame, 0.45f, steel ? 0.55f : 0f);
         if (walk)
             // architrave round the opening on both wall faces
             foreach (var face in new[] { -1f, 1f })
@@ -1141,6 +1144,10 @@ public partial class WorldView : Node3D
             RotationDegrees = new Vector3(-90, 0, 0),
             Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
             DoubleSided = false,
+            // the name helps from above; close by it would sit under the furniture and run under the walls, so it
+            // fades out as the camera comes in (and is never seen in first person)
+            VisibilityRangeBegin = 20, VisibilityRangeBeginMargin = 8,
+            VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self,
         };
         root.AddChild(label);
     }
@@ -1463,6 +1470,9 @@ public partial class WorldView : Node3D
 
     int _animTick;
     Vector3 _camPos;
+    // reused every frame instead of allocated: agents seen this frame and the child nodes looked up per agent
+    readonly HashSet<int> _alive = new();
+    static readonly NodePath CargoPath = "Trailer/Cargo", TrailerPath = "Trailer", CratePath = "Crate", CartPath = "Cart", RackPath = "Rack", BikePath = "Bike";
 
     void SyncAgents(double delta)
     {
@@ -1471,7 +1481,8 @@ public partial class WorldView : Node3D
         var cam = GetViewport()?.GetCamera3D();
         _camPos = cam?.GlobalPosition ?? Vector3.Zero;
         CrowdFrame();
-        var alive = new HashSet<int>();
+        var alive = _alive;
+        alive.Clear();
         var t = (float)Time.GetTicksMsec() / 1000f;
         foreach (var a in _sim.Agents)
         {
@@ -1497,23 +1508,24 @@ public partial class WorldView : Node3D
             if (a.Car) { n.Visible = false; continue; }
             if (a.Role == Role.Truck)
             {
-                var cargo = n.GetNodeOrNull<Node3D>("Trailer/Cargo");
+                var cargo = n.GetNodeOrNull<Node3D>(CargoPath);
                 if (cargo != null) cargo.Visible = a.Carry > 0;
                 FollowTrailer(n, a, delta);
                 if (n is VehicleRig truck && n.Visible)
                 {
                     var back = a.ReverseFrom >= 0 && a.WayI >= a.ReverseFrom && a.Moving;
-                    truck.Drive(delta, true, back, Indicate(a, back), Lamps.Night, n.GetNodeOrNull<Node3D>("Trailer"));
+                    truck.Drive(delta, true, back, Indicate(a, back), Lamps.Night, n.GetNodeOrNull<Node3D>(TrailerPath));
                 }
                 continue;
             }
             var fig = (PersonFigure)n;
-            n.GetNode<Node3D>("Crate").Visible = a.Role == Role.Builder && a.Loaded && a.Carry > 0 && a.Phase == 1;
+            var crate = n.GetNode<Node3D>(CratePath);
+            crate.Visible = a.Role == Role.Builder && a.Loaded && a.Carry > 0 && a.Phase == 1;
             // movers of a customer migration push a trolley of servers: in to the racks, or out to the truck
-            var cart = n.GetNode<Node3D>("Cart");
+            var cart = n.GetNode<Node3D>(CartPath);
             cart.Visible = a.Role == Role.Visitor && a.Carry > 0;
-            n.GetNode<Node3D>("Rack").Visible = a.Role == Role.Fitter && a.CarryObj != 0 && a.Phase == 2;
-            var bike = n.GetNodeOrNull<Node3D>("Bike");
+            n.GetNode<Node3D>(RackPath).Visible = a.Role == Role.Fitter && a.CarryObj != 0 && a.Phase == 2;
+            var bike = n.GetNodeOrNull<Node3D>(BikePath);
             if (a.Ride && bike == null)
             {
                 bike = new Node3D { Name = "Bike" };
@@ -1524,7 +1536,7 @@ public partial class WorldView : Node3D
             var reel = AnimateReels(n, a, t);
             var pose = a.Ride ? PersonPose.Ride
                 : a.Working && !reel ? PersonPose.Work
-                : n.GetNode<Node3D>("Crate").Visible ? PersonPose.Carry
+                : crate.Visible ? PersonPose.Carry
                 : cart.Visible ? PersonPose.Push
                 : reel && !a.Working ? PersonPose.Reel
                 : a.Moving ? PersonPose.Walk : PersonPose.Idle;
@@ -1533,11 +1545,11 @@ public partial class WorldView : Node3D
             // smooth walking, avoidance, glances and the animation (levelled by distance, only on screen)
             WalkPerson(a, fig, y, delta, pose, cam);
         }
-        foreach (var id in _agentNodes.Keys.Where(id => !alive.Contains(id)).ToList())
+        if (_agentNodes.Count > alive.Count) foreach (var id in _agentNodes.Keys.Where(id => !alive.Contains(id)).ToList())
         {
             _agentNodes[id].QueueFree(); _agentNodes.Remove(id); _trails.Remove(id); _gaits.Remove(id);
         }
-        foreach (var id in _carNodes.Keys.Where(id => !alive.Contains(id)).ToList()) { _carNodes[id].QueueFree(); _carNodes.Remove(id); }
+        if (_carNodes.Count > 0) foreach (var id in _carNodes.Keys.Where(id => !alive.Contains(id)).ToList()) { _carNodes[id].QueueFree(); _carNodes.Remove(id); }
         SyncParked();
     }
 

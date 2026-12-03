@@ -58,6 +58,15 @@ public static class Loc
         AppSettings.Instance.Save();
     }
 
+    /// <summary>Whether a text key exists (in English, the base language).</summary>
+    public static bool Has(string key) => Table.TryGetValue("en", out var en) && en.ContainsKey(key);
+
+    /// <summary>
+    /// A text with a count in it: <paramref name="key"/>_one when <paramref name="count"/> is 1 and that key exists
+    /// ("1 desk", "1 bureau"), else <paramref name="key"/> itself (the plural). The args fill the placeholders as in T.
+    /// </summary>
+    public static string N(string key, long count, params object[] args) => T(count == 1 && Has(key + "_one") ? key + "_one" : key, args);
+
     /// <summary>Translate a key and fill {0}, {1} ... placeholders.</summary>
     public static string T(string key, params object[] args)
     {
