@@ -1,0 +1,174 @@
+key	en	nl
+# hosting phase A: own Hosting section, dashboards, statistics, internal settlement, funny texts switch
+nav_hosting	Hosting	Hosting
+nav_hosting_short	Hosting	Hosting
+hs_tab_overview	Overview	Overzicht
+hs_tab_bandwidth	Bandwidth	Bandbreedte
+hs_tab_customers	Customers	Klanten
+hs_tab_capacity	Capacity	Capaciteit
+hs_tab_support	Support	Support
+hs_tab_products	Products	Producten
+hs_moved	Your hosting company now has its own menu on the left: Hosting (F10), with dashboards for revenue, bandwidth, customers, capacity and support.	Je hostingbedrijf heeft nu een eigen menu links: Hosting (F10), met dashboards voor omzet, bandbreedte, klanten, capaciteit en support.
+hs_not_started	Start the hosting company to see its dashboards: revenue per product, bandwidth per hour with the 95th percentile, customers and why they leave, a heatmap of your servers and the support queue.	Start het hostingbedrijf om de dashboards te zien: omzet per product, bandbreedte per uur met het 95e percentiel, klanten en waarom ze vertrekken, een heatmap van je servers en de supportwachtrij.
+hs_since	Since {0}	Sinds {0}
+hs_plus_month	{0} in 30 days	{0} in 30 dagen
+hs_change	{0}% in 30 days	{0}% in 30 dagen
+hs_churn_month	Churn / month	Churn / maand
+hs_lost_n	{0} customers left	{0} klanten vertrokken
+hs_uptime_30	Uptime 30 days	Uptime 30 dagen
+hs_down_min	about {0} min down	ongeveer {0} min storing
+hs_peak_today	Peak today	Piek vandaag
+hs_p95_line	95th percentile {0}	95e percentiel {0}
+hs_tickets_line	{0} tickets open	{0} tickets open
+hs_result	Result / month	Resultaat / maand
+hs_after_internal	after paying your datacenter	na betaling aan je datacenter
+hd_says	Hosting director: "{0}"	Hostingdirecteur: "{0}"
+hd_adv_fine	All quiet. Customers are happy and the servers have room.	Alles rustig. Klanten zijn tevreden en de servers hebben ruimte.
+hd_adv_fine_fun	Suspiciously quiet, actually.	Verdacht rustig, eigenlijk.
+hd_adv_no_racks	We have no racks. Mark a hall as own cloud and put racks in it.	We hebben geen racks. Markeer een zaal als eigen cloud en zet er racks in.
+hd_adv_no_racks_fun	The cloud is currently a figure of speech.	De cloud is op dit moment een stijlfiguur.
+hd_adv_racks_full	Our cloud racks are full. New customers can't get a server.	Onze cloudracks zitten vol. Nieuwe klanten krijgen geen server.
+hd_adv_racks_full_fun	We are now selling air.	We verkopen nu lucht.
+hd_adv_racks_soon	At this pace our cloud racks are full in {0} days. Time for more racks in an own-cloud hall.	In dit tempo zitten onze cloudracks over {0} dagen vol. Tijd voor meer racks in een eigencloudzaal.
+hd_adv_outage	Uptime is {0}%. Customers notice, and they write reviews.	De uptime is {0}%. Klanten merken het, en ze schrijven reviews.
+hd_adv_outage_fun	Mostly in capitals.	Vooral in hoofdletters.
+hd_adv_backlog	{0} tickets are waiting. We need more hosting engineers or 24/7 support.	Er wachten {0} tickets. We hebben meer hosting engineers of 24/7-support nodig.
+hd_adv_backlog_fun	Someone has started numbering them by hand.	Iemand is ze met de hand gaan nummeren.
+hd_adv_stock	Server stock lasts about {0} more days. Raise the minimum stock?	De servervoorraad is over ongeveer {0} dagen op. Minimumvoorraad omhoog?
+hd_adv_nodes	Our shared servers are {0}% full. Customers start to feel the neighbours.	Onze gedeelde servers zitten op {0}%. Klanten gaan de buren merken.
+hd_adv_nodes_fun	Henk the VPS is not amused.	VPS Henk is niet blij.
+hd_adv_loss	After rent and bandwidth to the datacenter we make a loss. Higher prices or fuller racks?	Na huur en bandbreedte aan het datacenter maken we verlies. Hogere prijzen of vollere racks?
+hs_revenue_per_product	Revenue per product per month	Omzet per product per maand
+hs_internal_title	{0}: internal settlement	{0}: interne verrekening
+hs_internal_help	The hosting company rents its racks from your datacenter at {0} per rack per month and pays € {1} per Mbit per month (95th percentile of the last 30 days). Your group's money stays the same; this shows whether hosting really makes money.	Het hostingbedrijf huurt zijn racks van je datacenter voor {0} per rack per maand en betaalt € {1} per Mbit per maand (95e percentiel van de laatste 30 dagen). Het geld van je groep blijft gelijk; zo zie je of hosting echt winst maakt.
+hs_int_revenue	Revenue from customers	Omzet van klanten
+hs_int_costs	Licences and overhead	Licenties en overhead
+hs_int_racks	Rack rent to the datacenter ({0} racks)	Rackhuur aan het datacenter ({0} racks)
+hs_int_mbit	Bandwidth to the datacenter ({0} Mbit)	Bandbreedte aan het datacenter ({0} Mbit)
+hs_int_result	Result of the hosting company	Resultaat van het hostingbedrijf
+hs_int_dc	Your datacenter receives {0} per month from the hosting company.	Je datacenter ontvangt {0} per maand van het hostingbedrijf.
+fin_hosting	Hosting company	Hostingbedrijf
+fin_hosting_booked	Booked from the hosting company: {0} this month, {1} last month.	Geboekt van het hostingbedrijf: {0} deze maand, {1} vorige maand.
+book_int_hosting_racks	Hosting: rack rent (internal)	Hosting: rackhuur (intern)
+book_int_hosting_mbit	Hosting: bandwidth (internal)	Hosting: bandbreedte (intern)
+book_int_dc_hosting	Datacenter: from the hosting company (internal)	Datacenter: van het hostingbedrijf (intern)
+hs_bw_help	Traffic of your hosting customers, hour by hour. It goes out over your own carriers, the internet exchange and peers, so it counts on their ports and on burst billing. The 95th percentile drops the busiest 5% of the hours, like carriers bill.	Verkeer van je hostingklanten, uur voor uur. Het gaat naar buiten over je eigen carriers, de internet exchange en peers, dus het telt mee op hun poorten en bij burstfacturatie. Het 95e percentiel laat de drukste 5% van de uren weg, zoals carriers factureren.
+hs_bw_now	Now	Nu
+hs_bw_share	{0}% of all your traffic	{0}% van al je verkeer
+hs_bw_peak	Peak today	Piek vandaag
+hs_bw_avg	average {0}	gemiddeld {0}
+hs_bw_p95	95th percentile	95e percentiel
+hs_bw_p95_sub	last 30 days	laatste 30 dagen
+hs_bw_in	Traffic in	Verkeer in
+hs_bw_in_sub	uploads and backups	uploads en back-ups
+hs_bw_cost	Bandwidth cost	Bandbreedtekosten
+hs_per_month	per month, internal	per maand, intern
+hs_total	All products	Alle producten
+hs_bw_today	Today by the hour	Vandaag per uur
+hs_bw_now_at	now {0}	nu {0}
+hs_bw_history	Traffic per day	Verkeer per dag
+hs_bw_peak_short	Peak	Piek
+hs_bw_avg_short	Average	Gemiddeld
+hs_bw_in_short	In	In
+hs_bw_links	Per carrier and internet exchange	Per carrier en internet exchange
+hs_bw_links_help	The hosting share of what each link carries right now. Peering and the IX make hosting traffic cheaper.	Het hostingdeel van wat elke verbinding nu draagt. Peering en de IX maken hostingverkeer goedkoper.
+hs_bw_link_line	hosting {0} of {1} · port {2}	hosting {0} van {1} · poort {2}
+hs_bw_peer	Peer {0}	Peer {0}
+hs_bw_overflow	{0} of hosting traffic doesn't fit: transit is full.	{0} hostingverkeer past niet: transit zit vol.
+hs_bw_no_links	No carrier in service: hosting traffic has nowhere to go.	Geen carrier in dienst: hostingverkeer kan nergens heen.
+hs_new_30	New in 30 days	Nieuw in 30 dagen
+hs_lost_30	Lost in 30 days	Weg in 30 dagen
+hs_waiting	Waiting	Wachtend
+hs_waiting_sub	for a dedicated server	op een dedicated server
+hs_cust_per_product	Customers per product	Klanten per product
+hs_in_out	Sign-ups and churn per week	Aanmeldingen en churn per week
+hs_signups_week	New customers	Nieuwe klanten
+hs_churn_week	Customers lost	Vertrokken klanten
+hs_why_leave	Why customers leave (last 30 days)	Waarom klanten vertrekken (laatste 30 dagen)
+hs_nobody_left	Nobody left in the last 30 days.	Niemand vertrok de laatste 30 dagen.
+hs_lost_total	{0} customers lost since the start.	{0} klanten vertrokken sinds de start.
+hchurn_natural	Business stopped or moved on	Bedrijf gestopt of verder gegaan
+hchurn_natural_help	Always some: projects end, shops close, hobbies change.	Altijd een paar: projecten stoppen, winkels sluiten, hobby's veranderen.
+hchurn_natural_fun	"The sourdough blog has served its purpose."	"Het zuurdesemblog heeft zijn doel gediend."
+hchurn_cheaper	Found it cheaper elsewhere	Elders goedkoper gevonden
+hchurn_cheaper_help	Budget prices attract bargain hunters, and they keep hunting.	Budgetprijzen trekken koopjesjagers, en die blijven jagen.
+hchurn_cheaper_fun	"Two euros less. Support is a chatbot, but still."	"Twee euro minder. Support is een chatbot, maar toch."
+hchurn_slow	Too slow	Te traag
+hchurn_slow_help	Shared servers over 80% full feel crowded.	Gedeelde servers boven 80% vol voelen druk.
+hchurn_slow_fun	"My VPS takes longer to boot than I do."	"Mijn VPS doet langer over opstarten dan ik."
+hchurn_outage	Outages	Storingen
+hchurn_outage_help	Cloud racks that go down take customers with them.	Cloudracks die uitvallen nemen klanten mee.
+hchurn_outage_fun	"Down exactly when my mother wanted to see the site."	"Plat precies toen mijn moeder de site wilde zien."
+hchurn_support	Support too slow	Support te traag
+hchurn_support_help	Low satisfaction: too many tickets for the hosting engineers.	Lage tevredenheid: te veel tickets voor de hosting engineers.
+hchurn_support_fun	"Ticket #4471 is now old enough to go to school."	"Ticket #4471 mag inmiddels naar school."
+hchurn_waiting	Waited too long for a server	Te lang gewacht op een server
+hchurn_waiting_help	Dedicated customers leave when stock or rack room runs out.	Dedicatedklanten vertrekken als voorraad of rackruimte op is.
+hchurn_waiting_fun	"I'll just buy a Raspberry Pi."	"Ik koop wel een Raspberry Pi."
+hs_racks_full	Racks full in	Racks vol over
+hs_trend_30	at the pace of 30 days	in het tempo van 30 dagen
+hs_days	{0} days	{0} dagen
+hs_full_now	full now	nu vol
+hs_not_growing	not growing	groeit niet
+hs_stock_days	enough for {0} days	genoeg voor {0} dagen
+hs_node_fill	Shared servers	Gedeelde servers
+hs_node_fill_sub	average fill	gemiddeld gevuld
+hs_heatmap	Every server in your cloud racks	Elke server in je cloudracks
+hs_heat_empty	free slot	vrije plek
+hs_heat_low	quiet	rustig
+hs_heat_mid	busy	druk
+hs_heat_high	full	vol
+hs_heat_per	One square is {0} servers.	Eén vakje is {0} servers.
+hs_heat_none	No cloud racks yet.	Nog geen cloudracks.
+hs_per_product	Per product	Per product
+hs_ded_line	{0} servers · {1} waiting	{0} servers · {1} wachtend
+hs_node_line	{0} servers · {1}% full · without new servers full in: {2}	{0} servers · {1}% vol · zonder nieuwe servers vol over: {2}
+hs_nodes_help	The team adds a server from stock when shared servers are 80% full; it can't when the racks or the stock are empty.	Het team zet een server uit de voorraad bij als gedeelde servers 80% vol zijn; dat lukt niet als de racks of de voorraad op zijn.
+hs_servers_chart	Servers through time	Servers door de tijd
+hs_servers_used	In use	In gebruik
+hs_servers_room	Room in cloud racks	Ruimte in cloudracks
+hs_open	Open tickets	Open tickets
+hs_first_answer	First answer	Eerste antwoord
+hs_first_answer_h	First answer (hours)	Eerste antwoord (uren)
+hs_hours	{0} h	{0} u
+hs_minutes	{0} min	{0} min
+hs_engineers	Hosting engineers	Hosting engineers
+hs_engineers_want	the team wants {0}	het team wil er {0}
+hs_support_247	24/7 support is on: tickets get an answer at night too.	24/7-support staat aan: tickets krijgen 's nachts ook antwoord.
+hs_support_day	Support works office hours. Turn on 24/7 support under Staff › Policies for faster answers.	Support werkt op kantooruren. Zet 24/7-support aan onder Personeel › Beleid voor snellere antwoorden.
+hs_ticker	Tickets coming in	Binnenkomende tickets
+hs_no_tickets	No tickets yet.	Nog geen tickets.
+hs_tickets_chart	New tickets per day	Nieuwe tickets per dag
+hs_answer_chart	Queue and answer time	Wachtrij en antwoordtijd
+htk_kind_question	Question	Vraag
+htk_kind_slow	Slow	Traag
+htk_kind_outage	Outage	Storing
+htk_kind_abuse	Abuse	Abuse
+htk_kind_billing	Billing	Factuur
+htk_question	General question about the service.	Algemene vraag over de dienst.
+htk_question_0	"How do I put my website on the internet? It's on my desktop now."	"Hoe zet ik mijn website op internet? Hij staat nu op mijn bureaublad."
+htk_question_1	"Is the cloud waterproof?"	"Is de cloud waterdicht?"
+htk_question_2	"Can I have my old password back? I liked it."	"Mag ik mijn oude wachtwoord terug? Ik vond het mooi."
+htk_slow	Customer reports a slow server.	Klant meldt een trage server.
+htk_slow_0	"My VPS is slow. Is someone else using it?" Technically, yes.	"Mijn VPS is traag. Gebruikt iemand anders hem?" Technisch gezien wel.
+htk_slow_1	"The site loads so slowly I made coffee. Twice."	"De site laadt zo traag dat ik koffie heb gezet. Twee keer."
+htk_slow_2	"Can you turn up the internet a bit?"	"Kunnen jullie het internet wat harder zetten?"
+htk_outage	Customer reports the service is down.	Klant meldt dat de dienst plat ligt.
+htk_outage_0	"Everything is down. Also, hello."	"Alles ligt plat. O, en hallo."
+htk_outage_1	"I've tried turning it off and on. Your turn."	"Ik heb hem al uit- en aangezet. Jullie beurt."
+htk_outage_2	"My shop is offline during my one sale of the year."	"Mijn shop ligt plat tijdens mijn enige uitverkoop van het jaar."
+htk_abuse	Abuse report about a customer server.	Abusemelding over een klantserver.
+htk_abuse_0	A VPS is mining crypto at 100% CPU. The neighbours have noticed.	Een VPS mijnt crypto op 100% CPU. De buren hebben het gemerkt.
+htk_abuse_1	Someone sent 40,000 emails about a miracle diet. From our server.	Iemand verstuurde 40.000 mails over een wonderdieet. Vanaf onze server.
+htk_abuse_2	"Your server is attacking my server." It is not, but it is close.	"Jullie server valt mijn server aan." Dat doet hij niet, maar het scheelt weinig.
+htk_billing	Question about an invoice.	Vraag over een factuur.
+htk_billing_0	"Why do I pay for a server I haven't seen?"	"Waarom betaal ik voor een server die ik nog nooit gezien heb?"
+htk_billing_1	"Can I pay in exposure?"	"Kan ik betalen in naamsbekendheid?"
+htk_billing_2	"The invoice is correct but I don't like it."	"De factuur klopt, maar ik vind hem niet leuk."
+hs_products_help	Prices, stock and campaigns. The team does the rest: it signs up customers, installs servers and answers tickets.	Prijzen, voorraad en campagnes. Het team doet de rest: het neemt klanten aan, installeert servers en beantwoordt tickets.
+opt_section_texts	Texts	Teksten
+opt_funny	Funny texts	Grappige teksten
+opt_funny_help	Dry, short jokes in hosting tickets, churn reasons and advice. Off: plain, factual texts.	Droge, korte grappen in hostingtickets, vertrekredenen en adviezen. Uit: gewone, zakelijke teksten.
+hd_adv_stock_out	Server stock is empty and {0} customers are waiting for a dedicated server. Raise the minimum stock or add workbenches.	De servervoorraad is op en {0} klanten wachten op een dedicated server. Minimumvoorraad omhoog of meer werkbanken.
+hd_adv_stock_out_fun	The warehouse is now mostly cardboard.	Het warehouse is nu vooral karton.
+hs_stock_empty	empty: the warehouse prepares new ones	leeg: het warehouse maakt nieuwe klaar

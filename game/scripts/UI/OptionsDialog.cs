@@ -322,6 +322,9 @@ public partial class OptionsDialog : Modal
         var idx = Array.IndexOf(AutosaveSteps, S.AutosaveMinutes);
         Row("opt_autosave", Choice(steps, idx < 0 ? 1 : idx, i => { S.AutosaveMinutes = AutosaveSteps[i]; Save(); }), "opt_autosave_help");
 
+        Section("opt_section_texts");
+        Row("opt_funny", Toggle(S.FunnyTexts, on => { S.FunnyTexts = on; Save(); }), "opt_funny_help");
+
         Section("opt_section_walk");
         int[] sens = { 50, 75, 100, 150, 200 };
         var si = Array.IndexOf(sens, S.MouseSensitivity);

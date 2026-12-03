@@ -65,6 +65,8 @@ public class AppSettings
     /// <summary>First-person walking: mouse sensitivity (percent) and invert the vertical look.</summary>
     public int MouseSensitivity = 100;
     public bool InvertMouse;
+    /// <summary>Hosting phase A: dry, short jokes in tickets, churn reasons and advice. Off = plain, factual texts.</summary>
+    public bool FunnyTexts = true;
 
     // audio, volumes 0..100
     public int MasterVolume = 80;
@@ -127,6 +129,7 @@ public class AppSettings
         s.Seasons = Get("graphics", "seasons", s.Seasons);
         s.MouseSensitivity = Mathf.Clamp(Get("game", "mouse_sensitivity", s.MouseSensitivity), 25, 300);
         s.InvertMouse = Get("game", "invert_mouse", s.InvertMouse);
+        s.FunnyTexts = Get("game", "funny_texts", s.FunnyTexts);
         s.SmoothCamera = Get("graphics", "smooth_camera", s.SmoothCamera);
 
         s.MasterVolume = Mathf.Clamp(Get("audio", "master", s.MasterVolume), 0, 100);
@@ -179,6 +182,7 @@ public class AppSettings
         cfg.SetValue("graphics", "seasons", Seasons);
         cfg.SetValue("game", "mouse_sensitivity", MouseSensitivity);
         cfg.SetValue("game", "invert_mouse", InvertMouse);
+        cfg.SetValue("game", "funny_texts", FunnyTexts);
         cfg.SetValue("graphics", "smooth_camera", SmoothCamera);
 
         cfg.SetValue("audio", "master", MasterVolume);
@@ -202,7 +206,7 @@ public class AppSettings
         Lighting = d.Lighting; Grass = d.Grass; ShadowQuality = d.ShadowQuality; Reflections = d.Reflections; VolumetricFog = d.VolumetricFog; Detail = d.Detail;
         Smoothing = d.Smoothing; Upscale = d.Upscale; Sharpness = d.Sharpness; EyeAdaptation = d.EyeAdaptation;
         BlinkingLights = d.BlinkingLights; MovingParts = d.MovingParts; SmoothCamera = d.SmoothCamera;
-        DayNight = d.DayNight; Weather = d.Weather; Seasons = d.Seasons; MouseSensitivity = d.MouseSensitivity; InvertMouse = d.InvertMouse;
+        DayNight = d.DayNight; Weather = d.Weather; Seasons = d.Seasons; MouseSensitivity = d.MouseSensitivity; InvertMouse = d.InvertMouse; FunnyTexts = d.FunnyTexts;
         MasterVolume = d.MasterVolume; AmbienceVolume = d.AmbienceVolume; InterfaceVolume = d.InterfaceVolume;
         AmbienceSound = d.AmbienceSound; MusicVolume = d.MusicVolume; MusicOn = d.MusicOn; ClickSounds = d.ClickSounds; NotificationSounds = d.NotificationSounds; MuteInBackground = d.MuteInBackground;
         AutosaveMinutes = d.AutosaveMinutes;

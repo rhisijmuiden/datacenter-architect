@@ -64,6 +64,24 @@ public class HostingCompany
     /// <summary>Servers installed today, for the people on site.</summary>
     public int InstalledToday { get; set; }
 
+    // ---- hosting phase A: statistics ----
+    /// <summary>Daily samples as compact text, like the main statistics (<see cref="GameState.StatLog"/>).</summary>
+    public string HostLog
+    {
+        get => GameState.EncodeHostSamples(Samples);
+        set => Samples = GameState.DecodeHostSamples(value);
+    }
+    [JsonIgnore] public List<HostSample> Samples { get; private set; } = new();
+    /// <summary>Traffic out per game hour over the last 30 days (Gbit/s), for the 95th percentile.</summary>
+    public List<float> HourGbps { get; set; } = new();
+    /// <summary>Customers lost per reason since the start.</summary>
+    public Dictionary<ChurnReason, int> ChurnBy { get; set; } = new();
+    /// <summary>Open support tickets and the average time to a first answer in hours.</summary>
+    public double Backlog { get; set; }
+    public double ResponseHours { get; set; }
+    /// <summary>The latest tickets, newest first, for the ticker.</summary>
+    public List<HostTicket> Recent { get; set; } = new();
+
     public int Level(HostProduct p) => PriceLevel.TryGetValue(p, out var v) ? v : 1;
     public int Count(Dictionary<HostProduct, int> d, HostProduct p) => d.TryGetValue(p, out var v) ? v : 0;
     [JsonIgnore] public int TotalCustomers => Customers.Values.Sum();
@@ -223,6 +241,8 @@ public partial class GameState
         var h = Hosting;
         if (!h.Started) return;
         h.InstalledToday = 0;
+        var tally = new HostDayTally();
+        var fillBefore = SharedFill();
         // deliveries land in the warehouse; the team unpacks and prepares them at the workbenches
         foreach (var o in h.Orders.Where(o => day >= o.ArriveDay).ToList()) { h.Unpacked += o.Qty; h.Orders.Remove(o); }
         var room = Math.Max(0, StockCapacity - h.Stock);
@@ -244,6 +264,8 @@ public partial class GameState
             var add = (int)Math.Floor(sign + rng.NextDouble());
             var lose = (int)Math.Floor(churn + rng.NextDouble());
             h.Churned += Math.Min(lose, cust);
+            tally.Signups[(int)p] += add;
+            AttributeChurn(tally, Math.Min(lose, cust), lvl, h.Satisfaction, h.Uptime, def.Dedicated ? 0 : fillBefore);
             cust = Math.Max(0, cust - lose);
             if (def.Dedicated)
             {
@@ -257,7 +279,7 @@ public partial class GameState
                 var install = Math.Min(wait, Math.Min(h.Stock, Math.Min(free, engineers > 0 ? engineers * 15 : 2)));
                 h.Stock -= install; servers += install; cust += install; wait -= install; h.InstalledToday += install;
                 // customers that wait too long go elsewhere
-                if (wait > 0) { var leave = (int)Math.Ceiling(wait * 0.08); wait -= leave; h.Churned += leave; }
+                if (wait > 0) { var leave = (int)Math.Ceiling(wait * 0.08); wait -= leave; h.Churned += leave; tally.Churn[(int)ChurnReason.Waiting] += leave; }
                 h.Servers[p] = servers; h.Waiting[p] = wait;
             }
             else
@@ -310,6 +332,7 @@ public partial class GameState
         // automatic re-ordering to the minimum stock
         var onOrder = h.Orders.Sum(o => o.Qty) + h.Unpacked;
         if (h.Stock + onOrder < h.MinStock) OrderServers(Math.Max(10, h.MinStock - h.Stock - onOrder));
+        HostingStatsDay(day, tally);
         if (day % 30 == 0) { h.Revenue.Add(HostingMonthly); if (h.Revenue.Count > 24) h.Revenue.RemoveAt(0); }
         if (h.TotalServers >= capacity && capacity > 0 && day % 7 == 0) Notes.Add(("msg_hosting_full", null));
         if (capacity == 0 && day % 10 == 0) Notes.Add(("msg_hosting_no_racks", null));

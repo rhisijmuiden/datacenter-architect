@@ -7,7 +7,7 @@ using Godot;
 namespace DatacenterArchitect.UI;
 
 /// <summary>One line in a chart: values per x (game day), its colour and how a value is written.</summary>
-public record ChartSeries(string Name, Color Color, IReadOnlyList<(double x, double y)> Points, Func<double, string> Format, bool Fill = false);
+public record ChartSeries(string Name, Color Color, IReadOnlyList<(double x, double y)> Points, Func<double, string> Format, bool Fill = false, bool Dash = false);
 
 /// <summary>
 /// A small line chart drawn by hand (step 11 statistics): soft grid, filled area under the first line, the last value
@@ -93,6 +93,7 @@ public partial class LineChart : Control
                 if (Geometry2D.TriangulatePolygon(poly).Length > 0) DrawPolygon(poly, cols);
             }
             if (pts.Length == 1) DrawCircle(pts[0], 3, s.Color);
+            else if (s.Dash) for (var i = 1; i < pts.Length; i++) DrawDashedLine(pts[i - 1], pts[i], s.Color, 1.5f, 6);
             else DrawPolyline(pts, s.Color, 2, true);
         }
         // x labels: first and last day

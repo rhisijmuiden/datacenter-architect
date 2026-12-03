@@ -31,6 +31,11 @@ public partial class GameState
         yield return ("cost_sites", -siteCost);
         yield return ("inc_hosting", HostingMonthly / 30.0);
         yield return ("cost_hosting", -HostingCostMonthly / 30.0);
+        // internal settlement: the hosting company pays your datacenter per rack and per Mbit; together these add up to zero
+        var racks = Math.Round(InternalRackRent / 30.0); var mbit = Math.Round(InternalBandwidth / 30.0);
+        yield return ("int_hosting_racks", -racks);
+        yield return ("int_hosting_mbit", -mbit);
+        yield return ("int_dc_hosting", racks + mbit);
         yield return ("inc_battery", BatteryEarnedDay);
         yield return ("cost_water", -WaterM3Day * WaterPrice);
         yield return ("cost_insurance", -InsurancePerMonth / 30.0);
@@ -49,6 +54,7 @@ public partial class GameState
         Hosting ??= new();
         Hosting.PriceLevel ??= new(); Hosting.Customers ??= new(); Hosting.Servers ??= new(); Hosting.Waiting ??= new();
         Hosting.Orders ??= new(); Hosting.BigDeals ??= new(); Hosting.Revenue ??= new();
+        Hosting.HourGbps ??= new(); Hosting.ChurnBy ??= new(); Hosting.Recent ??= new();
         if (DemandMw <= 0) DemandMw = Market.StartDemandMw;
     }
 }
