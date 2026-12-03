@@ -341,7 +341,7 @@ public partial class CompanyPanel : Modal
         Sim.Product.PerU => Loc.T("prod_peru", d.Units),
         Sim.Product.Cage => Loc.T("prod_cage", d.Racks, d.Amp32 ? "32 A" : "16 A"),
         Sim.Product.Hall => Loc.T("prod_hall", d.Racks, d.Amp32 ? "32 A" : "16 A"),
-        _ => Loc.T("prod_racks", d.Racks, d.Amp32 ? "32 A" : "16 A"),
+        _ => Loc.N("prod_racks", d.Racks, d.Racks, d.Amp32 ? "32 A" : "16 A"),
     };
 
     string Needs(Deal d)
