@@ -574,6 +574,7 @@ public partial class Main : Node3D
         if (_sim.Messages.Count > 0 || _state.Notes.Count > 0) ShowNotes();
         _sim.ClearMessages(); _state.ClearNotes();
         if (_state.Bankrupt) ShowBankrupt();
+        FollowDrag(delta);
         CheckLand();
         // the status bar formats a dozen numbers and counts all devices: ten times a second is plenty
         _hudTimer -= delta;
@@ -858,12 +859,69 @@ public partial class Main : Node3D
         return p == null ? null : new Vector2(p.Value.X, p.Value.Z);
     }
 
+    /// <summary>Points the build tool at the ground under a screen position (mouse moves, and camera moves during a drag).</summary>
+    void HoverAt(Vector2 screen)
+    {
+        var p = WallTool ? WallPoint(screen) : PointAt(screen);
+        if (p == null) return;
+        if (_offer != null && !_offerLeft && p.Value.DistanceTo(_offerAnchor) >= 1.5f) _offerLeft = true;
+        var cell = RoofItem ? RoofCell(screen) ?? CellOf(p.Value) : CellOf(p.Value);
+        var doorMoved = _item.Mode == Mode.Door && SnappedDoor(p.Value) is var a && SnappedDoor(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
+        _hoverPoint = p.Value;
+        if (_item.Mode is Mode.Curve or Mode.Wall) { _hoverCell = cell; UpdateGhost(); }
+        else if (cell != _hoverCell || doorMoved) { _hoverCell = cell; UpdateGhost(); }
+    }
+
+    bool DragActive => _dragStart != null || _wallStart != null;
+
+    /// <summary>Edge band (HUD units) at the border of the open world area that pans the camera while a drag is held.</summary>
+    public const float EdgeBand = 40f;
+
+    /// <summary>
+    /// Edge pan direction for a mouse position: -1..1 per axis (screen right/down), stronger closer to and past the
+    /// edge of <paramref name="area"/>, zero further inside. Over the HUD (outside the area) it keeps pulling.
+    /// </summary>
+    public static Vector2 EdgePan(Vector2 mouse, Rect2 area, float band)
+    {
+        float Push(float inset) => Mathf.Clamp(1 - inset / band, 0, 1);
+        var l = Push(mouse.X - area.Position.X); var r = Push(area.End.X - mouse.X);
+        var t = Push(mouse.Y - area.Position.Y); var b = Push(area.End.Y - mouse.Y);
+        return new Vector2(r - l, b - t);
+    }
+
+    Transform3D _dragCamWas;
+
+    /// <summary>
+    /// While a build drag is held the camera keeps moving: WASD, the wheel and the edges of the world area
+    /// pan/zoom, and the drag start stays put on the ground (it is a world cell), so the far corner follows the
+    /// mouse over the moved view.
+    /// </summary>
+    void FollowDrag(double delta)
+    {
+        if (!DragActive || _walking || _photo != null || !_cam.InputEnabled) return;
+        if (DisplayServer.WindowIsFocused() && Input.IsMouseButtonPressed(MouseButton.Left))
+        {
+            var dir = EdgePan(_hud.GetLocalMousePosition(), _hud.WorldArea(), EdgeBand);
+            if (dir != Vector2.Zero) _cam.Nudge(dir, (float)delta);
+        }
+        var now = _cam.Camera.GlobalTransform;
+        if (!now.IsEqualApprox(_dragCamWas)) { _dragCamWas = now; HoverAt(GetViewport().GetMousePosition()); }
+    }
+
     static Vector2I CellOf(Vector2 p) => new(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Y));
 
     /// <summary>Alt+Enter and F11 switch between windowed and fullscreen, on any screen.</summary>
     public override void _Input(InputEvent e)
     {
         if (_ui == null) return;
+        // a drag that ends with the mouse over the HUD (edge panning pulls it there) still ends the drag
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } && DragActive && _playing && !_walking && _photo == null
+            && GetViewport().GuiGetHoveredControl() != null)
+        {
+            _UnhandledInput(e);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (e is InputEventKey { Pressed: true, Echo: false } k && (k.Keycode == Key.F11 || (k.Keycode == Key.Enter && k.AltPressed)))
         {
             DisplaySettings.ToggleFullscreen(AppSettings.Instance, GetTree().Root);
@@ -912,17 +970,7 @@ public partial class Main : Node3D
             if (k.Keycode == Key.H) SetOverlay(_world.Overlay.Mode == OverlayMode.Cooling ? OverlayMode.None : OverlayMode.Cooling);
             if (k.Keycode == Key.N) SetOverlay(_world.Overlay.Mode == OverlayMode.Network ? OverlayMode.None : OverlayMode.Network);
         }
-        if (e is InputEventMouseMotion mm)
-        {
-            var p = WallTool ? WallPoint(mm.Position) : PointAt(mm.Position);
-            if (p == null) return;
-            if (_offer != null && !_offerLeft && p.Value.DistanceTo(_offerAnchor) >= 1.5f) _offerLeft = true;
-            var cell = RoofItem ? RoofCell(mm.Position) ?? CellOf(p.Value) : CellOf(p.Value);
-            var doorMoved = _item.Mode == Mode.Door && SnappedDoor(p.Value) is var a && SnappedDoor(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
-            _hoverPoint = p.Value;
-            if (_item.Mode is Mode.Curve or Mode.Wall) { _hoverCell = cell; UpdateGhost(); }
-            else if (cell != _hoverCell || doorMoved) { _hoverCell = cell; UpdateGhost(); }
-        }
+        if (e is InputEventMouseMotion mm) HoverAt(mm.Position);
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb)
         {
             var p = WallTool ? WallPoint(mb.Position) : PointAt(mb.Position);
@@ -930,6 +978,8 @@ public partial class Main : Node3D
             var c = CellOf(p.Value);
             if (mb.Pressed)
             {
+                // a click in the world takes the keyboard back from any field in the build bar
+                GetViewport().GuiReleaseFocus();
                 switch (_item.Mode)
                 {
                     case Mode.Select:
