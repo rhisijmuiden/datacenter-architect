@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace DatacenterArchitect.Sim;
 
-public enum SiteKind { Datacenter, Office }
+public enum SiteKind { Datacenter, Office, Hosting }
 
 /// <summary>
 /// A country you can expand to: energy price, building cost and demand against the Netherlands, the share of green energy on the grid,
@@ -226,14 +226,14 @@ public partial class GameState
 
     public string CanUpgradeSite(RemoteSite s)
     {
-        if (s == null || s.Kind != SiteKind.Datacenter) return "msg_nothing_changed";
+        if (s == null || s.Kind == SiteKind.Office) return "msg_nothing_changed";
         if (!s.Built || s.UpgradeTo >= 0) return "msg_upgrade_busy";
-        if (s.Size >= Countries.Sizes.Length - 1) return "msg_max_level";
+        if (s.Size >= (s.Kind == SiteKind.Hosting ? HostingCatalog.SiteSizes.Length : Countries.Sizes.Length) - 1) return "msg_max_level";
         if (!CanAfford(UpgradeSiteCost(s))) return "msg_no_money";
         return null;
     }
 
-    public long UpgradeSiteCost(RemoteSite s) => s.Size >= Countries.Sizes.Length - 1 ? 0 : SiteCost(s.Country, s.Size + 1) - SiteCost(s.Country, s.Size);
+    public long UpgradeSiteCost(RemoteSite s) => s.Kind == SiteKind.Hosting ? UpgradeHostSiteCost(s) : s.Size >= Countries.Sizes.Length - 1 ? 0 : SiteCost(s.Country, s.Size + 1) - SiteCost(s.Country, s.Size);
 
     /// <summary>Expand a location to the next template; it keeps running while the new halls are built.</summary>
     public string UpgradeSite(RemoteSite s)
@@ -243,14 +243,14 @@ public partial class GameState
         var cost = UpgradeSiteCost(s);
         if (!Creative.UnlimitedMoney) { Money -= cost; Book("cost_sites", -cost); }
         s.UpgradeTo = s.Size + 1;
-        s.BuildDaysLeft = Creative.InstantBuild ? 0 : SiteBuildDays(s.Country, s.Size + 1) * 0.5;
+        s.BuildDaysLeft = Creative.InstantBuild ? 0 : (s.Kind == SiteKind.Hosting ? HostSiteDays(s.Country, s.Size + 1) : SiteBuildDays(s.Country, s.Size + 1)) * 0.5;
         Touch(false);
         return null;
     }
 
     public string CanLinkSite(RemoteSite s)
     {
-        if (s == null || s.Linked || s.Kind != SiteKind.Datacenter) return "msg_nothing_changed";
+        if (s == null || s.Linked || s.Kind == SiteKind.Office) return "msg_nothing_changed";
         if (!Has(Exec.Network)) return "msg_needs_network_mgr";
         if (!CanAfford(Countries.LinkCost)) return "msg_no_money";
         return null;
@@ -292,7 +292,12 @@ public partial class GameState
     public string SellSite(RemoteSite s)
     {
         if (s == null || !Sites.Contains(s)) return "msg_nothing_changed";
-        var value = s.Kind == SiteKind.Office ? OfficeCost(s.Country, s.M2) * 9 / 10 : (long)Math.Round(SiteCost(s.Country, s.Size) * (0.55 + 0.45 * s.Fill));
+        var value = s.Kind switch
+        {
+            SiteKind.Office => OfficeCost(s.Country, s.M2) * 9 / 10,
+            SiteKind.Hosting => (long)Math.Round(HostSiteCost(s.Country, s.Size) * 0.6),
+            _ => (long)Math.Round(SiteCost(s.Country, s.Size) * (0.55 + 0.45 * s.Fill)),
+        };
         if (!s.Built) value = value / 2;
         if (!Creative.UnlimitedMoney) { Money += value; Book("fin_sale", value); }
         Sites.Remove(s);
@@ -310,6 +315,7 @@ public partial class GameState
         var c = Countries.Get(s.Country);
         if (s.Kind == SiteKind.Office)
             return (s.M2 * s.Let * Countries.OfficeRentPerM2 * (0.8 + 0.2 * c.Demand) * (1 + 0.1 * Training(Exec.OfficeManager)) / 30, s.M2 * Countries.OfficeCostPerM2 / 30.0);
+        if (s.Kind == SiteKind.Hosting) return HostSiteDay(s);
         if (!s.Built) return (0, 0);
         var offline = Day < s.OfflineUntil;
         var income = offline ? 0 : s.Occupied * SitePrice(s) / 30;
@@ -336,12 +342,13 @@ public partial class GameState
                 if (s.BuildDaysLeft <= 0)
                 {
                     if (!s.Built) { s.Built = true; Notes.Add(("msg_site_ready", s.City)); AddNews("news_you_site_open", s.City, 3); }
-                    else { s.Size = s.UpgradeTo; s.Racks = Countries.Sizes[s.Size].Racks; Notes.Add(("msg_site_expanded", s.City)); }
+                    else { s.Size = s.UpgradeTo; s.Racks = s.Kind == SiteKind.Hosting ? HostingCatalog.SiteSizes[s.Size].Racks : Countries.Sizes[s.Size].Racks; Notes.Add(("msg_site_expanded", s.City)); }
                     s.UpgradeTo = -1; s.BuildDaysLeft = 0;
                 }
                 if (!s.Built) continue;
             }
-            if (day < s.OfflineUntil) continue;
+            // a hosting location is filled by the hosting company (HostSitesDay), not by local sales
+            if (day < s.OfflineUntil || s.Kind == SiteKind.Hosting) continue;
             // the local sales team fills the site; rivals and a high price slow it down
             var rivals = Options.AiCompetitors ? 1 - 0.1 * Rivals.Count() * (0.5 + 0.25 * Aggression) : 1;
             var rate = 0.006 * c.Demand * (0.6 + Reputation / 100) * Math.Max(0.4, rivals) * (Has(KeyRole.CountryManager) ? 1.25 : 1) * (s.Linked ? 1.1 : 1);

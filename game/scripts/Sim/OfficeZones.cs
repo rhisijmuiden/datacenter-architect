@@ -21,7 +21,7 @@ public partial class GameState
 {
     /// <summary>Room types that are self-building office zones (the lobby has its own layout in Lobby.cs).</summary>
     public static bool IsZone(RoomType t) => t is RoomType.Office or RoomType.Executive or RoomType.Meeting or RoomType.Canteen
-        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab;
+        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn;
 
     /// <summary>The door a zone puts in by itself, and where on the wall.</summary>
     public static (DoorType type, DoorSpot spot) ZoneDoor(RoomType t) => t switch
@@ -31,6 +31,8 @@ public partial class GameState
         RoomType.Noc or RoomType.Soc => (DoorType.Badge, DoorSpot.Back),
         RoomType.Security => (DoorType.Badge, DoorSpot.Corner),
         RoomType.Lab => (DoorType.BadgeDouble, DoorSpot.Corner),
+        RoomType.SupportFloor => (DoorType.Double, DoorSpot.Back),
+        RoomType.BurnIn => (DoorType.BadgeDouble, DoorSpot.Corner),
         _ => (DoorType.Single, DoorSpot.Corner),
     };
 
@@ -510,6 +512,28 @@ public partial class GameState
                 if (W >= 6) Any(ObjKind.Whiteboard, (W - 4, 0, 0), (0, D / 2 - 1, 3), (W - 1, D / 2 - 1, 1));
                 Plants();
                 break;
+            case RoomType.SupportFloor:
+            {
+                // hosting phase C: the hosting wall (traffic map, node status, ticket queue) on the back wall, rows of
+                // headset desks facing it, the gong in a front corner, coffee within reach
+                var n = Math.Clamp((W - 1) / 4, 1, 2);
+                for (var i = 0; i < n; i++) Put(ObjKind.HostingWall, (W - 3 * n - (n - 1)) / 2 + 4 * i, 0);
+                Rows(ObjKind.Desk, 2, 1);
+                Any(ObjKind.Gong, (W - 1, D - 2, 1), (0, D - 2, 3), (W - 1, 1, 1), (0, 1, 3));
+                Any(ObjKind.Coffee, (0, D - 1, 3), (W - 1, D - 1, 1), (0, 0, 0));
+                Plants();
+                break;
+            }
+            case RoomType.BurnIn:
+                // burn-in shelves back to back in rows with a walkway between, a workbench by the door to unbox and swap parts
+                for (var z = 1; z + 1 <= D - 2; z += 4)
+                    for (var x = 0; x + 2 <= W; x += 3)
+                        Group((ObjKind.BurnInRack, x, z, 2), (ObjKind.BurnInRack, x, z + 1, 0));
+                // too shallow for back-to-back rows: one row against the back wall
+                if (placed == 0)
+                    for (var x = 0; x + 2 <= W; x += 3) Put(ObjKind.BurnInRack, x, 0, 0);
+                Any(ObjKind.Workbench, (W - 2, D - 1, 2), (0, D - 1, 2), (W - 2, 0, 0));
+                break;
         }
         if (placed > 0) r.AutoArea = r.Area;
         return placed;
@@ -518,7 +542,8 @@ public partial class GameState
     /// <summary>Pieces the interior designer places and takes away again when a zone is laid out anew.</summary>
     public static readonly ObjKind[] ZoneKinds = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable,
         ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa, ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge,
-        ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers };
+        ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers,
+        ObjKind.BurnInRack, ObjKind.Workbench, ObjKind.Gong, ObjKind.HostingWall };
 
     /// <summary>
     /// Lay a zone out again: its loose furniture goes (half its price back) and the designer furnishes it for its current

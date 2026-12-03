@@ -14,6 +14,7 @@ public partial class WorldView
     /// <summary>When the logo or the name changes: redraw the texture, rebuild facades, racks and people.</summary>
     void SyncLogo()
     {
+        SyncHostLogo();
         var logo = _state.Logo;
         var key = HashCode.Combine(logo.Version, _state.Options.Company, _state.GreenLabel, _state.GoldLabel, Loc.Language);
         LogoArt.Instance?.Sync(logo, _state.Options.Company);
@@ -27,6 +28,19 @@ public partial class WorldView
         _racks.Clear();
         foreach (var n in _agentNodes.Values) n.QueueFree();
         _agentNodes.Clear();
+    }
+
+    string _hostLogoName;
+
+    /// <summary>Hosting phase C: hosting racks know their kind, and carry the hosting brand's logo on their doors.</summary>
+    void SyncHostLogo()
+    {
+        RackRenderer.HostRole ??= o => _state?.HostRackOf(o) is { } r ? (int)r : -1;
+        var name = _state.Hosting.Started ? _state.Hosting.Name : null;
+        if (name == _hostLogoName) return;
+        _hostLogoName = name;
+        RackRenderer.HostLogo = name == null ? null : LogoArt.Instance?.MaterialFor(CompanyLogo.For(name), CompanyLogo.InitialsOf(name));
+        RackRenderer.HostLogoKey = name == null ? 0 : name.GetHashCode();
     }
 
     /// <summary>A sign high on the front (+Z) facade: a plate in the secondary colour with the logo and the company name on it.</summary>

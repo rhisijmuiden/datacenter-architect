@@ -277,3 +277,40 @@ news_host_rival_down	Hoster {0} starts a price war	Hoster {0} begint een prijsoo
 msg_host_policy_set	Hosting policy changed: {0}.	Hostingbeleid gewijzigd: {0}.
 msg_host_blocklist	A spammer on one of our webservers put our IP range on a blocklist. Mail of the neighbours bounced for a day.	Een spammer op een van onze webservers zette onze IP-reeks op een blocklist. Mail van de buren kwam een dag niet aan.
 msg_hosting_phase_b	New for your hosting company: webhosting, gameservers, domains and a Policies tab under Hosting.	Nieuw voor je hostingbedrijf: webhosting, gameservers, domeinen en een tabblad Beleid onder Hosting.
+# hosting phase C: own hosting hall, rooms around it, hosting locations
+hh_title	Own hosting hall	Eigen hostinghal
+hh_no_hall	No hosting hall yet: give a data hall the purpose Own cloud (Company › Contracts). It becomes HH-01.	Nog geen hostinghal: geef een datahal het doel Eigen cloud (Bedrijf › Contracten). Hij wordt HH-01.
+hh_halls	Hosting halls {0} · {1} racks	Hostinghallen {0} · {1} racks
+hrack_node	Node racks	Node-racks
+hrack_dedicated	Dedicated racks	Dedicated-racks
+hrack_storage	Storage racks	Opslagracks
+hrack_game	Gameserver racks	Gameserverracks
+hh_rack_line	{0} racks · {1} servers	{0} racks · {1} servers
+hh_racks_help	The team picks each rack's kind from what the customers run: 16 hypervisors with a cyan light bar for VPS and webhosting, a wall of 1U servers for dedicated, disk shelves for storage and backup, violet game nodes for gameservers.	Het team kiest per rack de soort op basis van wat de klanten draaien: 16 hypervisors met een cyaan lichtbalk voor VPS en webhosting, een wand 1U-servers voor dedicated, schijflades voor opslag en back-up, paarse gamenodes voor gameservers.
+hh_rooms	Around the hall	Rond de hal
+hh_burnin_on	{0} shelves test {1} servers a day · {2} duds caught, {3} reached a customer	{0} rekken testen {1} servers per dag · {2} kapotte servers onderschept, {3} bij een klant
+hh_burnin_off	Draw a burn-in room: now about 3 in 100 new servers die at the customer ({0} so far).	Teken een inbrandruimte: nu gaan zo'n 3 op de 100 nieuwe servers stuk bij de klant ({0} tot nu toe).
+hh_scrubber_on	{0} in the meet-me room, cleans {1} Gbit/s	{0} in de meet-me room, schoont {1} Gbit/s op
+hh_scrubber_off_game	Gamers attract DDoS attacks: place a scrubber in the meet-me room.	Gamers trekken DDoS-aanvallen aan: zet een scrubber in de meet-me room.
+hh_scrubber_off	Not needed yet; gameservers attract DDoS attacks.	Nog niet nodig; gameservers trekken DDoS-aanvallen aan.
+hh_ddos_none	no attacks yet	nog geen aanvallen
+hh_ddos_seen	{0} attacks, {1} fully cleaned, last {2} Gbit/s	{0} aanvallen, {1} volledig opgeschoond, laatste {2} Gbit/s
+hh_support_on	{0} desks · tickets answered +{1}%	{0} bureaus · tickets beantwoord +{1}%
+hh_support_off	Draw a support floor: the hosting engineers answer more tickets at their own desks.	Teken een supportvloer: aan eigen bureaus beantwoorden de hostingengineers meer tickets.
+hh_wall_on	Traffic map, node status and ticket queue in view: customers notice	Verkeerskaart, nodestatus en ticketrij in beeld: klanten merken het
+hh_wall_off	Comes with the support floor, or place one in the NOC.	Komt mee met de supportvloer, of zet er een in de NOC.
+hh_gong_on	struck {0} times	{0} keer geslagen
+hh_gong_off	Comes with the support floor. Rung for big contracts and every thousand customers.	Komt mee met de supportvloer. Gaat bij grote contracten en elke duizend klanten.
+hh_gong_last_customers	last for {0} customers	laatst voor {0} klanten
+hh_gong_last_deal	last for {0}	laatst voor {0}
+hsite_title	Hosting locations	Hostinglocaties
+hsite_none	No hosting location yet. Your hosting company runs on the campus.	Nog geen hostinglocatie. Je hostingbedrijf draait op de campus.
+hsite_line	{0} of {1} racks in use · {2}	{0} van {1} racks in gebruik · {2}
+hsite_help	A hosting location is a building of its own with a hosting hall, burn-in room, NOC and support desk, run by a local team. It takes the servers that no longer fit on the campus.	Een hostinglocatie is een eigen gebouw met hostinghal, inbrandruimte, NOC en supportbalie, gerund door een lokaal team. Het neemt de servers die niet meer op de campus passen.
+hsite_build	{0} in {1}: {2} racks · {3} · {4} days	{0} in {1}: {2} racks · {3} · {4} dagen
+hsite_small	Hosting location S	Hostinglocatie S
+hsite_medium	Hosting location M	Hostinglocatie M
+hsite_large	Hosting location L	Hostinglocatie L
+hsite_growth_line	Hosting location of {0}: {1} of {2} racks in use · costs {3} a month	Hostinglocatie van {0}: {1} van {2} racks in gebruik · kost {3} per maand
+hsite_template	Hosting location (own hosting company)	Hostinglocatie (eigen hostingbedrijf)
+hsite_size_line	{0} racks · {1} servers	{0} racks · {1} servers

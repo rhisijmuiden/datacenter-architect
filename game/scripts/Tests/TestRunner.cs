@@ -71,6 +71,7 @@ public static partial class TestRunner
             ("cable routes", CableRouteTests),
             ("wall snapping", WallSnapTests),
             ("build input", BuildInputTests),
+            ("hosting hall", HostingHallTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -1286,9 +1287,10 @@ public static partial class TestRunner
         var heights = new HashSet<int>();
         var models = new HashSet<World.ServerFill.Model>();
         var ok = true;
-        for (var id = 1; id <= 300; id++)
+        for (var id = 1; id <= 340; id++)
         {
-            var units = World.ServerFill.For(id);
+            // the last 40 are hosting racks: VPS nodes, dedicated, storage and gameservers in turn
+            var units = id <= 300 ? World.ServerFill.For(id) : World.ServerFill.ForHost(id, id % 4);
             var used = new bool[World.ServerFill.RackUnits];
             foreach (var u in units)
             {

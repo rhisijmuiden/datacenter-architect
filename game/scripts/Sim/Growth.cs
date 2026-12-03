@@ -55,6 +55,8 @@ public partial class GameState
         Hosting.PriceLevel ??= new(); Hosting.Customers ??= new(); Hosting.Servers ??= new(); Hosting.Waiting ??= new();
         Hosting.Orders ??= new(); Hosting.BigDeals ??= new(); Hosting.Revenue ??= new();
         Hosting.HourGbps ??= new(); Hosting.ChurnBy ??= new(); Hosting.Recent ??= new();
+        // hosting phase C: start the gong count at the thousands an older save already has
+        if (Hosting.GongMilestone == 0) Hosting.GongMilestone = Hosting.TotalCustomers / HostingCatalog.GongEvery;
         if (DemandMw <= 0) DemandMw = Market.StartDemandMw;
     }
 }

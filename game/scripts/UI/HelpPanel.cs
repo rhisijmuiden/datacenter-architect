@@ -17,7 +17,7 @@ public partial class HelpPanel : Modal
     public static readonly RoomType[] DatacenterRooms =
     {
         RoomType.DataHall, RoomType.MeetMe, RoomType.Switchgear, RoomType.UpsRoom, RoomType.Battery, RoomType.Transformer,
-        RoomType.LoadingDock, RoomType.Storage, RoomType.Corridor, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Warehouse,
+        RoomType.LoadingDock, RoomType.Storage, RoomType.Corridor, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Warehouse, RoomType.BurnIn, RoomType.SupportFloor,
     };
 
     public static readonly RoomType[] OfficeRooms =

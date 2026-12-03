@@ -115,7 +115,7 @@ public partial class Simulation
             StaffRole.Receptionist => new[] { RoomType.Reception },
             StaffRole.Canteen => new[] { RoomType.Canteen },
             StaffRole.Helpdesk => new[] { RoomType.Office },
-            StaffRole.Logistics => new[] { RoomType.LoadingDock, RoomType.Storage, RoomType.Warehouse },
+            StaffRole.Logistics => new[] { RoomType.LoadingDock, RoomType.Storage, RoomType.Warehouse, RoomType.BurnIn },
             StaffRole.SocAnalyst => new[] { RoomType.Soc },
             StaffRole.HostingEngineer => HostingAreas(),
             StaffRole.Researcher => new[] { RoomType.Lab },
@@ -141,7 +141,7 @@ public partial class Simulation
     }
 
     /// <summary>Hosting engineers walk between the warehouse workbenches, where servers are prepared, and the own-cloud halls where they install them.</summary>
-    RoomType[] HostingAreas() => new[] { RoomType.Warehouse, RoomType.Storage, RoomType.DataHall };
+    RoomType[] HostingAreas() => new[] { RoomType.Warehouse, RoomType.Storage, RoomType.DataHall, RoomType.BurnIn, RoomType.SupportFloor };
 
     void StaffWalk(Agent a, double dt)
     {

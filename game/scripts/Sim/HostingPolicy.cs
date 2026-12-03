@@ -103,7 +103,7 @@ public partial class GameState
     }
 
     /// <summary>Tickets answered per day by the hosting engineers at the chosen support level.</summary>
-    [JsonIgnore] public double TicketsAnswered => CountOf(StaffRole.HostingEngineer) * 12 * (Support247 ? 1.3 : 1) * HostingCatalog.SupportAnswer[Hosting.Pol(HostPolicy.Support)];
+    [JsonIgnore] public double TicketsAnswered => CountOf(StaffRole.HostingEngineer) * 12 * (Support247 ? 1.3 : 1) * HostingCatalog.SupportAnswer[Hosting.Pol(HostPolicy.Support)] * SupportFloorBoost;
 
     /// <summary>Hours to a first answer with an empty queue: mail is slow, chat quicker, the phone at once.</summary>
     [JsonIgnore]

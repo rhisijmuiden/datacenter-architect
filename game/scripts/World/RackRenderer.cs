@@ -54,6 +54,11 @@ public partial class RackRenderer : Node3D
     static readonly QuadMesh LabelMesh = new() { Size = new Vector2(0.13f, 0.042f) };
     /// <summary>Step 11: the company logo high on each front door (0 = off). Part of the chunk signature.</summary>
     public static int LogoKey;
+    /// <summary>Hosting phase C: the kind of a hosting rack (0 node, 1 dedicated, 2 storage, 3 game) or -1 for any other rack,
+    /// and the hosting brand's logo for their doors. Set by the world view; part of the chunk signature.</summary>
+    public static Func<PlacedObject, int> HostRole;
+    public static Material HostLogo;
+    public static int HostLogoKey;
     static readonly QuadMesh LogoMesh = new() { Size = new Vector2(0.17f, 0.17f) };
 
     /// <summary>Own palette materials of the rack models, with the shader for the mounting rails.</summary>
@@ -117,7 +122,8 @@ public partial class RackRenderer : Node3D
         var h = new HashCode();
         h.Add(list.Count);
         h.Add(LogoKey); h.Add(CabinetRange); h.Add(CordRange); h.Add(ServerRange);
-        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); }
+        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); h.Add(HostRole?.Invoke(o) ?? -1); }
+        h.Add(HostLogoKey);
         return h.ToHashCode();
     }
 
@@ -125,7 +131,7 @@ public partial class RackRenderer : Node3D
     {
         var node = new Node3D();
         var bodies = new List<Transform3D>(); var ghosts = new List<Transform3D>();
-        var logos = new List<Transform3D>();
+        var logos = new List<Transform3D>(); var hostLogos = new List<Transform3D>();
         var doors = new List<Transform3D>(); var caps = new List<Transform3D>(); var handles = new List<Transform3D>();
         var labels = new List<float>(); var labelCount = 0;
         var plates = new List<float>(); var rears = new List<float>();
@@ -161,11 +167,13 @@ public partial class RackRenderer : Node3D
                 labels.Add(chars.R); labels.Add(chars.G); labels.Add(chars.B); labels.Add(chars.A);
                 labelCount++;
             }
-            if (LogoKey != 0) logos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
+            var role = HostRole?.Invoke(o) ?? -1;
+            if (role >= 0 && HostLogo != null) hostLogos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
+            else if (LogoKey != 0) logos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
             // servers go in once a fitter has installed the rack; their LEDs light up when it is live
             if (o.Status < ObjStatus.Placed) continue;
             var live = o.Status == ObjStatus.Live;
-            foreach (var u in ServerFill.For(o.Id))
+            foreach (var u in role >= 0 ? ServerFill.ForHost(o.Id, role) : ServerFill.For(o.Id))
             {
                 var c = ServerFill.Custom(u, o.Id, live);
                 Append(plates, rack * ServerFill.Plate(u));
@@ -200,6 +208,7 @@ public partial class RackRenderer : Node3D
         Add(node, DoorMesh, doors, HallLook.Door, false);
         if (Assets.Mesh("made/rack_handle.glb", RackMat) is { } handle) Range(Add(node, handle, handles, null, false), 0, Math.Max(near, 30f));
         if (logos.Count > 0 && LogoArt.Instance?.Material is { } lm) Add(node, LogoMesh, logos, lm, false);
+        if (hostLogos.Count > 0) Add(node, LogoMesh, hostLogos, HostLogo, false);
         if (labelCount > 0)
         {
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = LabelMesh, InstanceCount = labelCount, Buffer = labels.ToArray() };

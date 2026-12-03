@@ -40,12 +40,13 @@ public partial class GameState
         }
     }
 
-    /// <summary>Short code of a data hall: DH-01, DH-02 ... Numbers stay with their hall when another hall is removed.</summary>
+    /// <summary>Short code of a data hall: DH-01, DH-02 ... (HH-01 for a hosting hall). Numbers stay with their hall when another hall is removed.</summary>
     public string HallCode(Room hall)
     {
         if (hall == null || hall.Type != RoomType.DataHall) return "DH";
         if (hall.HallNo <= 0) NumberHalls();
-        return $"DH-{hall.HallNo:00}";
+        // hosting phase C: a hall the own hosting company runs is a hosting hall, HH-03 (same number, so signs stay put)
+        return $"{(IsHostingHall(hall) ? "HH" : "DH")}-{hall.HallNo:00}";
     }
 
     /// <summary>"DH-03 · Private hall Nordwind", or only the code when the hall has no name.</summary>

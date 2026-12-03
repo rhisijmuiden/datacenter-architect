@@ -14,12 +14,12 @@ namespace DatacenterArchitect.World;
 public static class ServerFill
 {
     /// <summary>What a unit is. The numbers are the shader's model ids, so new kinds go at the end.</summary>
-    public enum Model { Server1U, Server2U, Gpu3U, Storage4U, Blade7U, Switch1U, Blank, Bezel2U, Gpu8U, Jbod4U, Patch1U, CableMgr1U, Ups2U, Kvm1U }
+    public enum Model { Server1U, Server2U, Gpu3U, Storage4U, Blade7U, Switch1U, Blank, Bezel2U, Gpu8U, Jbod4U, Patch1U, CableMgr1U, Ups2U, Kvm1U, Node2U, Game2U }
 
     public static int Units(Model m, int blank = 1) => m switch
     {
         Model.Server1U or Model.Switch1U or Model.Patch1U or Model.CableMgr1U or Model.Kvm1U => 1,
-        Model.Server2U or Model.Bezel2U or Model.Ups2U => 2,
+        Model.Server2U or Model.Bezel2U or Model.Ups2U or Model.Node2U or Model.Game2U => 2,
         Model.Gpu3U => 3,
         Model.Storage4U or Model.Jbod4U => 4,
         Model.Blade7U => 7,
@@ -92,11 +92,64 @@ public static class ServerFill
         return list;
     }
 
+    /// <summary>
+    /// Hosting phase C: what a rack of the own hosting company holds, by its kind (0 node, 1 dedicated, 2 storage, 3 game).
+    /// Node racks are 16 identical hypervisors, dedicated racks a wall of 1U servers in mixed brands, storage racks
+    /// controllers with disk shelves, gameserver racks the violet-lit game nodes. Two switches on top, nearly full.
+    /// </summary>
+    public static List<Unit> ForHost(int rackId, int role)
+    {
+        var rng = new Random(rackId * 6271 + 29 + role);
+        var list = new List<Unit>();
+        var top = RackUnits;
+        top--; list.Add(new Unit(top, 1, Model.Switch1U, Vendors[2]));
+        top--; list.Add(new Unit(top, 1, Model.Switch1U, Vendors[0]));
+        top--; list.Add(new Unit(top, 1, Model.CableMgr1U, Vendors[2]));
+        top--; list.Add(new Unit(top, 1, Model.Patch1U, Vendors[2]));
+        var u = 0;
+        var brand = Vendors[2];
+        void Add(Model m, Color c) { var h = Units(m); if (u + h <= top) { list.Add(new Unit(u, h, m, c)); u += h; } }
+        switch (role)
+        {
+            case 0:
+                // hypervisor nodes: one model, one colour, a blank every few to keep the airflow honest
+                for (var i = 0; i < 16 && u + 2 <= top; i++) { Add(Model.Node2U, brand); if (i % 4 == 3 && u < top) { list.Add(new Unit(u, 1, Model.Blank, Vendors[2])); u++; } }
+                break;
+            case 1:
+            {
+                // dedicated servers: runs of the same box in whatever the customer ordered, now and then a 2U
+                var fill = top - 2 - rng.Next(4);
+                while (u < fill)
+                {
+                    var c = Vendors[rng.Next(Vendors.Length)];
+                    var m = rng.Next(6) == 0 ? Model.Server2U : Model.Server1U;
+                    var run = 2 + rng.Next(5);
+                    for (var i = 0; i < run && u + Units(m) <= fill; i++) Add(m, c);
+                }
+                break;
+            }
+            case 2:
+                // storage: a controller pair, then disk shelves
+                while (u + 4 <= top - 2)
+                {
+                    Add(Model.Server2U, Vendors[1]);
+                    Add(Model.Storage4U, Vendors[1]);
+                    for (var i = 0; i < 2 && u + 4 <= top - 2; i++) Add(Model.Jbod4U, Vendors[2]);
+                }
+                break;
+            default:
+                for (var i = 0; i < 15 && u + 2 <= top; i++) Add(Model.Game2U, Vendors[2]);
+                break;
+        }
+        return list;
+    }
+
     /// <summary>The cords model behind (or, for a switch, in front of) a unit, or null when it has none.</summary>
     public static string Cords(Unit unit, int rackId) => unit.Model switch
     {
         Model.Switch1U => "switch_patch",
         Model.Blade7U => "blade_cords",
+        Model.Node2U or Model.Game2U => ((rackId + unit.U) & 1) == 0 ? "server_cords_b" : "server_cords_a",
         Model.Blank or Model.CableMgr1U or Model.Patch1U or Model.Kvm1U => null,
         Model.Gpu3U or Model.Gpu8U => "server_cords_b",
         _ => ((rackId + unit.U) & 3) == 0 ? "server_cords_b" : "server_cords_a",
@@ -128,6 +181,9 @@ public static class ServerFill
 
     /// <summary>The printed rack label on the doors; the four characters come from the instance custom data (see <see cref="LabelChars"/>).</summary>
     public static ShaderMaterial LabelMaterial => _label ??= new ShaderMaterial { Shader = new Shader { Code = LabelCode } };
+
+    /// <summary>Hosting traffic now against its peak (0..1): the light bars of the hosting racks pulse faster at the peak.</summary>
+    public static void SetHostRate(float rate) => Material.SetShaderParameter("host_rate", Mathf.Clamp(rate, 0f, 1f));
 
     public static void SetBlinking(bool on)
     {
@@ -172,6 +228,8 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform float blink = 1.0;
+// hosting phase C: 0 quiet .. 1 traffic peak; the hosting nodes' light bars pulse faster with it
+uniform float host_rate = 0.0;
 
 varying flat vec4 v_custom;
 
@@ -388,8 +446,12 @@ void fragment() {
         float console = rect(p, vec2(75.5, 1.4), vec2(77.0, 3.0), aa);
         col = mix(col, vec3(0.08, 0.2, 0.45), console);
         led(p, vec2(79.0, H * 0.5), 0.35, green, lit, aa, col, emit);
-    } else if (model == 7) {
-        // 2U server behind a curved bezel: fine horizontal slots, a metal accent, a status light bar and a lock
+    } else if (model == 7 || model == 14 || model == 15) {
+        // 2U server behind a curved bezel: fine horizontal slots, a metal accent, a status light bar and a lock.
+        // Hosting phase C: the hosting company's hypervisor nodes (14) carry a cyan bar and a cyan band along the bottom,
+        // its gameservers (15) a violet bar with a soft violet glow under the bezel; both pulse faster when traffic peaks.
+        if (model == 14) blue = vec3(0.25, 0.85, 1.0);
+        if (model == 15) blue = vec3(0.72, 0.42, 1.0);
         float bz = rect(p, vec2(3.4, 0.4), vec2(80.6, H - 0.4), aa);
         float x01 = clamp((p.x - 3.4) / 77.2, 0.0, 1.0);
         h += bz * (0.4 + 0.6 * sin(3.14159 * x01));
@@ -401,7 +463,12 @@ void fragment() {
         col = mix(col, vec3(0.72, 0.74, 0.76), accent);
         rough = mix(rough, 0.3, accent); metal = mix(metal, 0.9, accent);
         float bar = rect(p, vec2(75.6, 1.2), vec2(76.4, H - 1.2), aa);
-        float pulse = blink > 0.5 ? 0.65 + 0.35 * sin(TIME * 1.3 + v_custom.z * 6.283) : 1.0;
+        float pulse = blink > 0.5 ? 0.65 + 0.35 * sin(TIME * (model == 7 ? 1.3 : 1.3 + 4.0 * host_rate) + v_custom.z * 6.283) : 1.0;
+        if (model != 7) {
+            float band = rect(p, vec2(6.0, 0.45), vec2(69.0, 0.85), aa);
+            col = mix(col, blue * 0.3, band);
+            emit += blue * band * lit * (model == 15 ? 1.4 : 0.9) * pulse;
+        }
         col = mix(col, blue * 0.3, bar);
         emit += blue * bar * lit * pulse * 1.6;
         float lock = disc(p, vec2(78.8, H * 0.5), 0.55, aa);
@@ -602,7 +669,7 @@ void fragment() {
     // a chassis vent pattern everywhere that is not a part
     float perf = disc(fract(p / 0.7), vec2(0.5), 0.22, aa / 0.7) * inner;
 
-    if (model == 0 || model == 1 || model == 3 || model == 7 || model == 9 || model == 13) {
+    if (model == 0 || model == 1 || model == 3 || model == 7 || model == 9 || model == 13 || model == 14 || model == 15) {
         float ph = min(H - 0.6, 4.0);
         psu(p, vec2(3.0, 0.3), vec2(15.0, 0.3 + ph), lit, aa, col, emit, h);
         psu(p, vec2(69.0, 0.3), vec2(81.0, 0.3 + ph), lit, aa, col, emit, h);
