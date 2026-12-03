@@ -5,13 +5,19 @@ using System.Text.Json.Serialization;
 
 namespace DatacenterArchitect.Sim;
 
-public enum HostProduct { Vps, Dedicated, Gpu, Storage, Backup }
+/// <summary>Hosting products. New ones go at the end: statistics and saves index by number (phase B added Web, Game, Domain).</summary>
+public enum HostProduct { Vps, Dedicated, Gpu, Storage, Backup, Web, Game, Domain }
 
 /// <summary>
 /// A hosting product: monthly price per customer at the normal price level, customers that fit on one server,
 /// what a server costs, daily sign-ups at the start, and whether every customer needs a prepared server from the warehouse.
+/// Phase B: churn per day at the normal price, tickets per customer against a VPS customer, and products without servers (domains).
 /// </summary>
-public record HostDef(HostProduct Product, string Key, long Price, int PerServer, long ServerCost, double Signups, bool Dedicated, string Research = null);
+public record HostDef(HostProduct Product, string Key, long Price, int PerServer, long ServerCost, double Signups, bool Dedicated, string Research = null,
+    double Churn = 0.0008, double TicketRate = 1, bool NoServers = false);
+
+/// <summary>A package of a product (Starter, Pro, ...): price at the normal level and its share of the customers.</summary>
+public record HostTier(string Key, double Price, double Share);
 
 /// <summary>A big hosting contract that the hosting sales team brings up for you to sign.</summary>
 public class HostDeal
@@ -82,21 +88,50 @@ public class HostingCompany
     /// <summary>The latest tickets, newest first, for the ticker.</summary>
     public List<HostTicket> Recent { get; set; } = new();
 
+    // ---- hosting phase B: policies, customer ladder, rivals, the director's proposals ----
+    /// <summary>The policy knobs (<see cref="HostPolicy"/>); missing ones are at their default.</summary>
+    public Dictionary<HostPolicy, int> Policies { get; set; } = new();
+    /// <summary>Customers that moved up the ladder since the start: web → VPS, VPS → dedicated, dedicated → colocation.</summary>
+    public int[] LadderBy { get; set; } = new int[3];
+    public List<HostRival> Rivals { get; set; } = new();
+    public double NextRivalMove { get; set; }
+    /// <summary>+1 while a rival is dearer (a wave of sign-ups), -1 while one is cheaper (customers drift away), until <see cref="RivalUntil"/>.</summary>
+    public int RivalWave { get; set; }
+    public double RivalUntil { get; set; }
+    public string RivalName { get; set; }
+    /// <summary>Proposals of the hosting director the player waved away, with the day they may come back.</summary>
+    public Dictionary<string, double> Snoozed { get; set; } = new();
+
+    public int Pol(HostPolicy k) => Policies != null && Policies.TryGetValue(k, out var v) ? v : HostingCatalog.PolicyDefault(k);
+
     public int Level(HostProduct p) => PriceLevel.TryGetValue(p, out var v) ? v : 1;
     public int Count(Dictionary<HostProduct, int> d, HostProduct p) => d.TryGetValue(p, out var v) ? v : 0;
     [JsonIgnore] public int TotalCustomers => Customers.Values.Sum();
     [JsonIgnore] public int TotalServers => Servers.Values.Sum() + BigDeals.Where(b => b.Signed).Sum(b => b.Delivered);
 }
 
-public static class HostingCatalog
+public static partial class HostingCatalog
 {
     public static readonly HostDef[] Products =
     {
-        new(HostProduct.Vps, "host_vps", 12, 40, 7000, 1.6, false),
-        new(HostProduct.Dedicated, "host_dedicated", 140, 1, 3200, 0.35, true),
-        new(HostProduct.Gpu, "host_gpu", 1600, 1, 28000, 0.06, true, "cool_liquid"),
-        new(HostProduct.Storage, "host_storage", 18, 25, 9000, 0.8, false),
-        new(HostProduct.Backup, "host_backup", 9, 60, 6000, 0.9, false),
+        new(HostProduct.Vps, "host_vps", 12, 40, 7000, 1.6, false, null, 0.0008, 1.0),
+        new(HostProduct.Dedicated, "host_dedicated", 140, 1, 3200, 0.35, true, null, 0.0006, 0.6),
+        new(HostProduct.Gpu, "host_gpu", 1600, 1, 28000, 0.06, true, "cool_liquid", 0.0008, 0.8),
+        new(HostProduct.Storage, "host_storage", 18, 25, 9000, 0.8, false, null, 0.0006, 0.4),
+        new(HostProduct.Backup, "host_backup", 9, 60, 6000, 0.9, false, null, 0.0007, 0.4),
+        new(HostProduct.Web, "host_web", 7, 200, 6500, 2.4, false, null, 0.0011, 1.4),
+        new(HostProduct.Game, "host_game", 14, 12, 7500, 0.9, false, null, 0.0018, 1.6),
+        new(HostProduct.Domain, "host_domain", 2, 0, 0, 1.2, false, null, 0.0004, 0.3, true),
+    };
+
+    /// <summary>Packages per product (prices at the normal level). The product price is about the mix of these.</summary>
+    public static readonly Dictionary<HostProduct, HostTier[]> Tiers = new()
+    {
+        [HostProduct.Web] = new HostTier[] { new("tier_starter", 4, 0.55), new("tier_pro", 9, 0.33), new("tier_business", 19, 0.12) },
+        [HostProduct.Vps] = new HostTier[] { new("tier_s", 6, 0.45), new("tier_m", 12, 0.35), new("tier_l", 24, 0.20) },
+        [HostProduct.Dedicated] = new HostTier[] { new("tier_entry", 99, 0.45), new("tier_performance", 159, 0.40), new("tier_storage", 219, 0.15) },
+        [HostProduct.Game] = new HostTier[] { new("tier_slots16", 14, 1) },
+        [HostProduct.Domain] = new HostTier[] { new("tier_domain", 1, 0.6), new("tier_domain_ssl", 3, 0.4) },
     };
     public static HostDef Def(HostProduct p) => Products[(int)p];
     public static readonly double[] PriceFactor = { 0.8, 1.0, 1.25 };
@@ -104,6 +139,11 @@ public static class HostingCatalog
     public static readonly double[] DemandFactor = { 1.5, 1.0, 0.65 };
     public static readonly double[] ChurnFactor = { 1.4, 1.0, 0.7 };
     public const int ServersPerRack = 20;
+    /// <summary>The ladder: from which product customers grow into which (the last step leaves for colocation in your datacenter).</summary>
+    public static readonly (HostProduct from, HostProduct? to, double perDay)[] Ladder =
+    {
+        (HostProduct.Web, HostProduct.Vps, 0.0008), (HostProduct.Vps, HostProduct.Dedicated, 0.0004), (HostProduct.Dedicated, null, 0.00025),
+    };
     public const long StartCost = 250_000, LicencePerServer = 9;
     public const int ServerLeadDays = 10, PrepPerBenchDay = 4, StockPerPalletRack = 24;
     public static readonly string[] Brands = { "Brikserve", "Nordblade", "Kade Systems", "Tulpcompute" };
@@ -135,7 +175,7 @@ public partial class GameState
     /// <summary>Room for servers in the warehouse: pallet racks hold 24 each; a little fits on the floor of a storeroom.</summary>
     [JsonIgnore] public int StockCapacity => PalletRacks * HostingCatalog.StockPerPalletRack + (Rooms.Any(r => r.Type is RoomType.Warehouse or RoomType.Storage && r.Stage == Stage.Done) ? 6 : 0);
     [JsonIgnore] public int WarehouseWorkersWanted => Hosting.Started ? Math.Max(Workbenches > 0 ? 1 : 0, (int)Math.Ceiling(Workbenches / 2.0)) : 0;
-    [JsonIgnore] public int HostingEngineersWanted => Hosting.Started ? Math.Max(1, (int)Math.Ceiling(Hosting.TotalCustomers / 600.0 + Hosting.TotalServers / 250.0)) : 0;
+    [JsonIgnore] public int HostingEngineersWanted => Hosting.Started ? Math.Max(1, (int)Math.Ceiling((TicketCustomers / 600.0 + Hosting.TotalServers / 250.0) * HostingCatalog.SupportTeam[Hosting.Pol(HostPolicy.Support)])) : 0;
     /// <summary>Servers the warehouse team prepares per day: per workbench, with a warehouse worker, faster with pallet jacks.</summary>
     [JsonIgnore]
     public int PrepPerDay
@@ -160,12 +200,14 @@ public partial class GameState
         {
             if (!Hosting.Started) return 0;
             long sum = 0;
-            foreach (var d in HostingCatalog.Products) sum += Hosting.Count(Hosting.Customers, d.Product) * HostPrice(d.Product);
+            double v = 0;
+            foreach (var d in HostingCatalog.Products) v += Hosting.Count(Hosting.Customers, d.Product) * HostPrice(d.Product) * BurstFactor(d.Product);
+            sum = (long)Math.Round(v);
             sum += Hosting.BigDeals.Where(b => b.Signed).Sum(b => b.Servers <= 0 ? 0 : b.Monthly * b.Delivered / b.Servers);
             return (long)Math.Round(sum * Hosting.Uptime);
         }
     }
-    [JsonIgnore] public long HostingCostMonthly => Hosting.Started ? Hosting.TotalServers * HostingCatalog.LicencePerServer + 2500 : 0;
+    [JsonIgnore] public long HostingCostMonthly => Hosting.Started ? Hosting.TotalServers * HostingCatalog.LicencePerServer + 2500 + PolicyCostMonthly : 0;
 
     public string CanStartHosting()
     {
@@ -185,6 +227,7 @@ public partial class GameState
         Hosting.Name = string.IsNullOrWhiteSpace(name) ? Options.Company + " Cloud" : name.Trim();
         Notes.Add(("msg_hosting_started", Hosting.Name));
         AddNews("news_you_hosting", Hosting.Name, 3);
+        EnsureHostRivals();
         Touch(false);
         return null;
     }
@@ -251,26 +294,54 @@ public partial class GameState
         var capacity = ServerCapacity;
         h.Uptime = CloudRacksBuilt == 0 ? 1 : Math.Clamp(CloudRacks / (double)CloudRacksBuilt, 0, 1);
         var boost = CampaignOn("camp_black_friday") ? 1.8 : CampaignOn("camp_trial") ? 1.5 : 1;
-        var growth = (0.6 + Reputation / 80) * (0.5 + h.Satisfaction / 100) * boost * (1 + 0.1 * Sites.Count(s => s.Linked)) * (Has(KeyRole.HostingLead) ? 1.15 : 1) * (Has(Exec.Marketing) ? 1.1 : 1);
+        // phase B: own random stream for everything new, so the old products draw the same numbers as before
+        var local = new Random(day * 7703 + 11);
+        RivalsDay(day, local);
+        var wave = h.RivalWave > 0 && h.Satisfaction >= 60 ? 1.4 : 1;
+        var growth = (0.6 + Reputation / 80) * (0.5 + h.Satisfaction / 100) * boost * (1 + 0.1 * Sites.Count(s => s.Linked)) * (Has(KeyRole.HostingLead) ? 1.15 : 1) * (Has(Exec.Marketing) ? 1.1 : 1)
+                     * HostingCatalog.MarketingSignups[h.Pol(HostPolicy.Marketing)] * wave;
         var engineers = CountOf(StaffRole.HostingEngineer);
+        var ladderIn = new int[HostSample.Products];
+        tally.Ladder = LadderDay(day, local, ladderIn);
+        // customers with a domain at your company stay longer
+        var hosted = h.Count(h.Customers, HostProduct.Web) + h.Count(h.Customers, HostProduct.Vps);
+        var keep = 1 - 0.25 * Math.Min(1, h.Count(h.Customers, HostProduct.Domain) / (double)Math.Max(1, hosted));
+        var month = Epoch.AddDays(day).Month;
+        var pending = new List<(HostProduct p, int before, int want)>();
+        var abuse = h.Pol(HostPolicy.Abuse);
         foreach (var def in HostingCatalog.Products)
         {
             var p = def.Product;
             if (!ProductOpen(p)) continue;
+            var r = (int)p < 5 ? rng : local;
             var lvl = h.Level(p);
             var cust = h.Count(h.Customers, p);
-            var sign = def.Signups * HostingCatalog.DemandFactor[lvl] * growth * (p == HostProduct.Vps && CampaignOn("camp_students") ? 1.3 : 1) * (1 + Math.Min(3, cust / 400.0));
-            var churn = cust * 0.0025 * HostingCatalog.ChurnFactor[lvl] * (h.Satisfaction < 50 ? 2.5 : 1) * (h.Uptime < 0.99 ? 2 : 1);
-            var add = (int)Math.Floor(sign + rng.NextDouble());
-            var lose = (int)Math.Floor(churn + rng.NextDouble());
+            var seasonal = p == HostProduct.Game && month is 7 or 8 ? 1.6 : 1;
+            var backupPolicy = p == HostProduct.Backup && h.Pol(HostPolicy.Backup) == 1 ? HostingCatalog.BackupSignups : 1;
+            // domains don't feed on themselves: most come with a hosting package
+            var sign = p == HostProduct.Domain
+                ? def.Signups * 0.5 * HostingCatalog.DemandFactor[lvl] * growth + hosted * 0.003
+                : def.Signups * HostingCatalog.DemandFactor[lvl] * growth * seasonal * backupPolicy * (p == HostProduct.Vps && CampaignOn("camp_students") ? 1.3 : 1) * (1 + Math.Min(3, cust / 400.0));
+            var cheaper = h.RivalWave < 0 ? 1.4 : 1;
+            var churn = cust * def.Churn * HostingCatalog.ChurnFactor[lvl] * (h.Satisfaction < 50 ? 2.5 : 1) * (h.Uptime < 0.99 ? 2 : 1) * cheaper
+                        * (p == HostProduct.Domain ? 1 : keep) * (p == HostProduct.Vps ? HostingCatalog.OversubChurn[h.Pol(HostPolicy.Oversub)] : 1);
+            var add = (int)Math.Floor(sign + r.NextDouble());
+            var lose = (int)Math.Floor(churn + r.NextDouble());
             h.Churned += Math.Min(lose, cust);
             tally.Signups[(int)p] += add;
-            AttributeChurn(tally, Math.Min(lose, cust), lvl, h.Satisfaction, h.Uptime, def.Dedicated ? 0 : fillBefore);
+            var fill = !Shared(def) ? 0 : p == HostProduct.Vps ? VpsFill() : fillBefore;
+            AttributeChurn(tally, Math.Min(lose, cust), lvl, h.Satisfaction, h.Uptime, fill, cheaper > 1);
             cust = Math.Max(0, cust - lose);
+            // a strict abuse policy blocks the odd innocent customer, who then leaves
+            if (abuse == 2 && p is HostProduct.Web or HostProduct.Vps or HostProduct.Game)
+            {
+                var blocked = Math.Min(cust, (int)Math.Floor(cust * HostingCatalog.StrictBlockPerDay + local.NextDouble()));
+                cust -= blocked; h.Churned += blocked; tally.Churn[(int)ChurnReason.Blocked] += blocked;
+            }
             if (def.Dedicated)
             {
                 // every dedicated customer gets a server from the warehouse, prepared by the team and installed by a hosting engineer
-                var wait = h.Count(h.Waiting, p) + add;
+                var wait = h.Count(h.Waiting, p) + add + ladderIn[(int)p];
                 var servers = h.Count(h.Servers, p);
                 // servers freed by customers that left are reused first
                 var reuse = Math.Min(Math.Max(0, servers - cust), wait);
@@ -282,18 +353,38 @@ public partial class GameState
                 if (wait > 0) { var leave = (int)Math.Ceiling(wait * 0.08); wait -= leave; h.Churned += leave; tally.Churn[(int)ChurnReason.Waiting] += leave; }
                 h.Servers[p] = servers; h.Waiting[p] = wait;
             }
+            else if (def.NoServers)
+            {
+                // domains and certificates live on the name servers the company already has; about one per hosted customer at most
+                var before = cust;
+                cust += add + ladderIn[(int)p];
+                var others = HostingCatalog.Products.Where(d => !d.NoServers).Sum(d => h.Count(h.Customers, d.Product));
+                cust = Math.Min(cust, Math.Max(before, 150 + (int)(0.8 * others)));
+            }
             else
             {
-                // shared products: the team adds a server from stock when the ones in use are 80% full
-                var servers = h.Count(h.Servers, p);
-                cust += add;
-                var need = (int)Math.Ceiling(cust / (def.PerServer * 0.8));
-                while (servers < need && h.Stock > 0 && h.TotalServers < capacity) { servers++; h.Stock--; h.InstalledToday++; h.Servers[p] = servers; }
-                cust = Math.Min(cust, servers * def.PerServer);
-                h.Servers[p] = servers;
+                // shared products: servers are handed out after the loop, so a short stock goes to the fullest product first
+                pending.Add((p, cust, cust + add + ladderIn[(int)p]));
+                continue;
             }
             h.Customers[p] = cust;
         }
+        // the team adds a server from stock to a shared product when its servers are 80% full, the fullest first
+        while (h.Stock > 0 && h.TotalServers < capacity)
+        {
+            HostProduct? pick = null; var worst = 0.0;
+            foreach (var (p, _, want) in pending)
+            {
+                var servers = h.Count(h.Servers, p); var per = PerServer(p);
+                if (servers >= (int)Math.Ceiling(want / (per * 0.8))) continue;
+                var load = want / (double)Math.Max(1, servers * per);
+                if (pick == null || load > worst) { pick = p; worst = load; }
+            }
+            if (pick is not HostProduct chosen) break;
+            h.Servers[chosen] = h.Count(h.Servers, chosen) + 1; h.Stock--; h.InstalledToday++;
+        }
+        // new customers only join when there is room; nobody is sent away when the policy squeezes the nodes
+        foreach (var (p, before, want) in pending) h.Customers[p] = Math.Min(want, Math.Max(before, h.Count(h.Servers, p) * PerServer(p)));
         // big contracts: deliver servers from stock until the order is complete
         foreach (var b in h.BigDeals.Where(b => b.Signed).ToList())
         {
@@ -325,11 +416,14 @@ public partial class GameState
             Notes.Add(("msg_host_deal_new", servers.ToString()));
         }
         // support tickets: more customers, more tickets; hosting engineers and 24/7 support answer them
-        h.Tickets = h.TotalCustomers / 250.0 + (h.Uptime < 0.99 ? 20 : 0);
-        var answered = engineers * 12 * (Support247 ? 1.3 : 1);
-        var target = answered >= h.Tickets ? 85 : 85 - (h.Tickets - answered) * 4;
+        h.Tickets = TicketCustomers / 250.0 + (h.Uptime < 0.99 ? 20 : 0);
+        var answered = TicketsAnswered;
+        var target = (answered >= h.Tickets ? 85 : 85 - (h.Tickets - answered) * 4) + PolicySatisfaction();
+        // a mild abuse policy now and then lands an IP range on a blocklist: mail of the neighbours bounces for a day
+        if (abuse == 0 && hosted > 500 && local.NextDouble() < 0.02) { h.Satisfaction = Math.Max(0, h.Satisfaction - 6); Notes.Add(("msg_host_blocklist", null)); }
         h.Satisfaction = Math.Clamp(h.Satisfaction + (target - h.Satisfaction) * 0.05, 0, 100);
-        // automatic re-ordering to the minimum stock
+        // automatic re-ordering to the stock the policy asks for
+        UpdateStockTarget();
         var onOrder = h.Orders.Sum(o => o.Qty) + h.Unpacked;
         if (h.Stock + onOrder < h.MinStock) OrderServers(Math.Max(10, h.MinStock - h.Stock - onOrder));
         HostingStatsDay(day, tally);

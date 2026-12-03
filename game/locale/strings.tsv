@@ -1540,7 +1540,7 @@ off_customer	customer	klant
 off_whole	whole building	heel pand
 off_month	{0} / month	{0} / maand
 off_end	End lease	Huur opzeggen
-host_help	Your own hosting company sells VPS, dedicated and GPU servers, storage and backup. It runs on racks in halls you mark as own cloud. Dedicated servers come from the warehouse: the team prepares them at the workbenches and a hosting engineer installs them. You choose prices, stock and campaigns; the team does the rest.	Je eigen hostingbedrijf verkoopt VPS'en, dedicated en GPU-servers, opslag en back-up. Het draait op racks in zalen die je als eigen cloud markeert. Dedicated servers komen uit het warehouse: het team maakt ze klaar aan de werkbanken en een hosting engineer installeert ze. Jij kiest prijzen, voorraad en campagnes; het team doet de rest.
+host_help	Your own hosting company sells webhosting, VPS, dedicated and GPU servers, gameservers, storage, backup, and domains with SSL. It runs on racks in halls you mark as own cloud. Dedicated servers come from the warehouse: the team prepares them at the workbenches and a hosting engineer installs them. You choose prices, policies and campaigns; the team does the rest.	Je eigen hostingbedrijf verkoopt webhosting, VPS'en, dedicated en GPU-servers, gameservers, opslag, back-up en domeinen met SSL. Het draait op racks in zalen die je als eigen cloud markeert. Dedicated servers komen uit het warehouse: het team maakt ze klaar aan de werkbanken en een hosting engineer installeert ze. Jij kiest prijzen, beleid en campagnes; het team doet de rest.
 host_start	Start the hosting company ({0})	Start het hostingbedrijf ({0})
 host_customers	Customers	Klanten
 host_revenue	Revenue / month	Omzet / maand
@@ -1572,7 +1572,7 @@ host_storage_desc	Storage servers: 25 customers per server.	Opslagservers: 25 kl
 host_backup	Backup as a service	Back-up as a service
 host_backup_desc	Backup servers: 60 customers per server.	Back-upservers: 60 klanten per server.
 host_stock_title	Server stock	Servervoorraad
-host_stock_help	Servers are bought from fictional brands and delivered to the warehouse. The team reorders by itself below the minimum stock. Pallet racks hold 24 servers each.	Servers worden ingekocht bij verzonnen merken en geleverd in het warehouse. Het team bestelt zelf bij onder de minimumvoorraad. Een palletstelling houdt 24 servers.
+host_stock_help	Servers are bought from fictional brands and delivered to the warehouse. The team reorders by itself to the stock the stock policy asks for. Pallet racks hold 24 servers each.	Servers worden ingekocht bij verzonnen merken en geleverd in het warehouse. Het team bestelt zelf bij tot de voorraad die het voorraadbeleid vraagt. Een palletstelling houdt 24 servers.
 host_min_stock	Minimum stock: {0}	Minimumvoorraad: {0}
 host_order	Order {0} now ({1})	Bestel nu {0} ({1})
 host_order_line	{0} servers from {1}, arrive in {2} days	{0} servers van {1}, over {2} dagen binnen

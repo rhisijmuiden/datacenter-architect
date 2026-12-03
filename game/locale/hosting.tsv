@@ -34,7 +34,7 @@ hd_adv_outage	Uptime is {0}%. Customers notice, and they write reviews.	De uptim
 hd_adv_outage_fun	Mostly in capitals.	Vooral in hoofdletters.
 hd_adv_backlog	{0} tickets are waiting. We need more hosting engineers or 24/7 support.	Er wachten {0} tickets. We hebben meer hosting engineers of 24/7-support nodig.
 hd_adv_backlog_fun	Someone has started numbering them by hand.	Iemand is ze met de hand gaan nummeren.
-hd_adv_stock	Server stock lasts about {0} more days. Raise the minimum stock?	De servervoorraad is over ongeveer {0} dagen op. Minimumvoorraad omhoog?
+hd_adv_stock	Server stock lasts about {0} more days. Set the stock policy to ample?	De servervoorraad is over ongeveer {0} dagen op. Voorraadbeleid op ruim?
 hd_adv_nodes	Our shared servers are {0}% full. Customers start to feel the neighbours.	Onze gedeelde servers zitten op {0}%. Klanten gaan de buren merken.
 hd_adv_nodes_fun	Henk the VPS is not amused.	VPS Henk is niet blij.
 hd_adv_loss	After rent and bandwidth to the datacenter we make a loss. Higher prices or fuller racks?	Na huur en bandbreedte aan het datacenter maken we verlies. Hogere prijzen of vollere racks?
@@ -165,10 +165,115 @@ htk_billing	Question about an invoice.	Vraag over een factuur.
 htk_billing_0	"Why do I pay for a server I haven't seen?"	"Waarom betaal ik voor een server die ik nog nooit gezien heb?"
 htk_billing_1	"Can I pay in exposure?"	"Kan ik betalen in naamsbekendheid?"
 htk_billing_2	"The invoice is correct but I don't like it."	"De factuur klopt, maar ik vind hem niet leuk."
-hs_products_help	Prices, stock and campaigns. The team does the rest: it signs up customers, installs servers and answers tickets.	Prijzen, voorraad en campagnes. Het team doet de rest: het neemt klanten aan, installeert servers en beantwoordt tickets.
+hs_products_help	Prices, packages, stock and campaigns. The team does the rest: it signs up customers, installs servers and answers tickets. The knobs that steer the company are under Policies.	Prijzen, pakketten, voorraad en campagnes. Het team doet de rest: het neemt klanten aan, installeert servers en beantwoordt tickets. De knoppen waarmee je het bedrijf stuurt staan onder Beleid.
 opt_section_texts	Texts	Teksten
 opt_funny	Funny texts	Grappige teksten
 opt_funny_help	Dry, short jokes in hosting tickets, churn reasons and advice. Off: plain, factual texts.	Droge, korte grappen in hostingtickets, vertrekredenen en adviezen. Uit: gewone, zakelijke teksten.
-hd_adv_stock_out	Server stock is empty and {0} customers are waiting for a dedicated server. Raise the minimum stock or add workbenches.	De servervoorraad is op en {0} klanten wachten op een dedicated server. Minimumvoorraad omhoog of meer werkbanken.
+hd_adv_stock_out	Server stock is empty and {0} customers are waiting for a dedicated server. A roomier stock policy or more workbenches would help.	De servervoorraad is op en {0} klanten wachten op een dedicated server. Een ruimer voorraadbeleid of meer werkbanken helpt.
 hd_adv_stock_out_fun	The warehouse is now mostly cardboard.	Het warehouse is nu vooral karton.
 hs_stock_empty	empty: the warehouse prepares new ones	leeg: het warehouse maakt nieuwe klaar
+
+# hosting phase B: new products, packages, policies, customer ladder, rival hosters, the director's proposals
+host_web	Webhosting	Webhosting
+host_web_desc	Shared webhosting: 200 sites per server. Bakeries, photographers and the football club. Lots of questions about WordPress.	Gedeelde webhosting: 200 sites per server. Bakkers, fotografen en de voetbalclub. Eindeloze vragen over WordPress.
+host_game	Gameservers	Gameservers
+host_game_desc	Rented servers for a made-up block game and a racing game: 12 per server. Busy in the evening and in the summer holidays, lots of traffic, lots of tickets.	Gehuurde servers voor een verzonnen blokkenspel en een racegame: 12 per server. Druk in de avond en in de zomervakantie, veel verkeer, veel tickets.
+host_domain	Domains and SSL	Domeinen en SSL
+host_domain_desc	Domain names and certificates. No servers needed and a small margin, but customers with a domain here stay longer.	Domeinnamen en certificaten. Geen servers nodig en een kleine marge, maar klanten met een domein bij jou blijven langer.
+host_product_line_noserver	{0} customers · no servers · {1} / month	{0} klanten · geen servers · {1} / maand
+host_stock_target	Target stock: {0} servers ({1})	Doelvoorraad: {0} servers ({1})
+tier_starter	Starter	Starter
+tier_pro	Pro	Pro
+tier_business	Business	Business
+tier_s	S	S
+tier_m	M	M
+tier_l	L	L
+tier_entry	Entry	Instap
+tier_performance	Performance	Performance
+tier_storage	Storage	Opslag
+tier_slots16	16 player slots	16 speler-slots
+tier_domain	Domain	Domein
+tier_domain_ssl	Domain + SSL	Domein + SSL
+hs_tab_policy	Policies	Beleid
+hs_ladder	Customer ladder	Klantenladder
+hs_ladder_help	Customers start small and move up as their business grows. Good support keeps them with you on the way up.	Klanten beginnen klein en stappen over als hun bedrijf groeit. Goede support houdt ze onderweg bij jou.
+hs_ladder_colo	Colocation at your datacenter	Colocatie in jouw datacenter
+hs_ladder_line	{0} in 30 days · {1} since the start	{0} in 30 dagen · {1} sinds de start
+hs_ladder_colo_help	Customers that outgrow dedicated servers become sales leads for racks of their own in your datacenter.	Klanten die dedicated ontgroeien worden een lead voor eigen racks in jouw datacenter.
+hs_market	Hosting market	Hostingmarkt
+hs_rival_0	always the cheapest, support is a chatbot	altijd de goedkoopste, support is een chatbot
+hs_rival_1	friendly and small, a well-stocked FAQ	lief en klein, ruim gevulde FAQ
+hs_rival_2	expensive and businesslike, never funny	duur, zakelijk, nooit grappig
+hs_rival_you	that's you	dat ben jij
+hs_rival_wave_up	{0} raised its prices: customers are looking for a new home ({1} more days).	{0} heeft de prijzen verhoogd: klanten zoeken een nieuw thuis (nog {1} dagen).
+hs_rival_wave_down	{0} cut its prices: some customers drift away ({1} more days).	{0} heeft de prijzen verlaagd: een deel van de klanten loopt weg (nog {1} dagen).
+hpol_help	A handful of choices, each with a trade-off you see back in the dashboards. The hosting director proposes a change when something gets out of balance.	Een handvol keuzes, elk met een ruil die je terugziet in de dashboards. De hostingdirecteur stelt een wijziging voor als iets uit balans raakt.
+hpol_oversub	VPS oversubscription	Overboeking van VPS-nodes
+hpol_oversub_help	More customers per node is more profit, but also more "my VPS is slow" tickets and neighbours that bother each other.	Meer klanten per node is meer winst, maar ook meer "mijn VPS is traag"-tickets en buren die last van elkaar hebben.
+hpol_oversub_0	1:2	1:2
+hpol_oversub_1	1:4	1:4
+hpol_oversub_2	1:8	1:8
+hpol_support	Support level	Supportniveau
+hpol_support_help	Sets the first answer and satisfaction. Mail answers the most tickets per engineer, the phone the fewest. The team hires to the level you pick.	Bepaalt de eerste reactie en de tevredenheid. Mail beantwoordt de meeste tickets per engineer, de telefoon de minste. Het team neemt zelf mensen aan bij het gekozen niveau.
+hpol_support_0	Mail	Mail
+hpol_support_1	Mail + chat	Mail + chat
+hpol_support_2	24/7 phone	24/7 telefoon
+hpol_abuse	Abuse policy	Abuse-beleid
+hpol_abuse_help	Strict: fewer blocklists and miners, but now and then an angry customer blocked by mistake. Mild: fewer of those, more abuse tickets and grumpy neighbours.	Streng: minder blocklists en miners, maar af en toe een boze klant die ten onrechte geblokkeerd wordt. Mild: dat minder, maar meer abuse-tickets en chagrijnige buren.
+hpol_abuse_0	Mild	Mild
+hpol_abuse_1	Normal	Normaal
+hpol_abuse_2	Strict	Streng
+hpol_stock	Stock and growth	Voorraad en groei
+hpol_stock_help	Replaces ordering by hand. Ample costs money in the warehouse, tight lets customers wait for their dedicated server.	Vervangt het handmatig bestellen. Ruim kost geld in het magazijn, krap laat klanten wachten op hun dedicated server.
+hpol_stock_0	Tight	Krap
+hpol_stock_1	Normal	Normaal
+hpol_stock_2	Ample	Ruim
+hpol_peak	At a peak	Bij een piek
+hpol_peak_help	Scaling up adds capacity and bills burst traffic; throttling protects the neighbours and keeps the 95th percentile low, but everyone feels a bit slower.	Opschalen zet extra capaciteit aan en rekent verkeer door; afknijpen beschermt de buren en houdt het 95e percentiel laag, maar iedereen merkt dat het wat trager gaat.
+hpol_peak_0	Throttle	Afknijpen
+hpol_peak_1	Scale up	Opschalen
+hpol_backup	Backup on by default	Back-up standaard aan
+hpol_backup_help	Costs storage, but makes every "oops, everything is gone" a good story and sells more backup.	Kost opslag, maar maakt van elk "oeps, alles weg" een goed verhaal en verkoopt meer back-up.
+hpol_backup_0	Off	Uit
+hpol_backup_1	On	Aan
+hpol_marketing	Marketing budget	Marketingbudget
+hpol_marketing_help	More sign-ups for every product, on top of the campaigns.	Meer aanmeldingen voor elk product, bovenop de campagnes.
+hpol_marketing_0	Low	Laag
+hpol_marketing_1	Normal	Normaal
+hpol_marketing_2	High	Hoog
+hpol_now_oversub	Now: {0} customers per VPS node, nodes {1}% full.	Nu: {0} klanten per VPS-node, nodes {1}% vol.
+hpol_now_support	Now: {0} of {1} hosting engineers, first answer in {2}.	Nu: {0} van {1} hosting engineers, eerste reactie in {2}.
+hpol_now_abuse	Now: {0} abuse tickets yesterday, {1} customers blocked by mistake so far.	Nu: {0} abuse-tickets gisteren, {1} klanten tot nu toe ten onrechte geblokkeerd.
+hpol_now_stock	Now: target {0} servers, {1} in stock, {2} a month to keep them.	Nu: doel {0} servers, {1} op voorraad, {2} per maand om ze te bewaren.
+hpol_now_peak	Now: 95th percentile {0}.	Nu: 95e percentiel {0}.
+hpol_now_backup	Now: {0} backup customers, {1} a month for storage.	Nu: {0} back-upklanten, {1} per maand aan opslag.
+hpol_now_marketing	Now: {0} a month.	Nu: {0} per maand.
+hpol_cost	Policies cost {0} a month (marketing, stock, backup storage).	Het beleid kost {0} per maand (marketing, voorraad, back-upopslag).
+hd_proposes	Hosting director: "{0}"	Hostingdirecteur: "{0}"
+hp_accept	Do it: {0} → {1}	Doen: {0} → {1}
+hp_snooze	Not now	Nu niet
+hp_oversub_down	Our VPS nodes are {0}% full. Oversubscription back to normal?	Onze VPS-nodes zitten op {0}%. Overboeking terug naar normaal?
+hp_oversub_down_fun	Henk the VPS is filing a complaint.	VPS Henk heeft een klacht ingediend.
+hp_oversub_up	Our VPS nodes are only {0}% full. We can safely put a few more customers on each.	Onze VPS-nodes zitten maar op {0}%. Er kunnen gerust wat meer klanten op.
+hp_support_up	Customers wait {0} hours for a first answer. Shall we add chat?	Klanten wachten {0} uur op een eerste reactie. Zullen we chat erbij doen?
+hp_support_up_fun	One of them sent a carrier pigeon.	Eén van hen stuurde een postduif.
+hp_support_down	{0} tickets are waiting while we answer the phone. Back to mail and chat?	Er wachten {0} tickets terwijl wij de telefoon opnemen. Terug naar mail en chat?
+hp_stock_up	{0} customers are waiting for a dedicated server. A normal stock policy?	Er wachten {0} klanten op een dedicated server. Voorraadbeleid op normaal?
+hp_stock_down	We have {0} servers on the shelf for months. A normal stock policy saves money.	Er liggen {0} servers maanden op de plank. Voorraadbeleid op normaal scheelt geld.
+hp_stock_down_fun	The forklift driver has named some of them.	De heftruckchauffeur heeft er een paar een naam gegeven.
+hp_abuse_up	Abuse tickets are piling up. A normal abuse policy?	De abuse-tickets stapelen zich op. Abuse-beleid op normaal?
+hp_abuse_up_fun	Someone is mining crypto on a node called "definitely-not-mining".	Iemand mijnt crypto op een node die "zeker-geen-miner" heet.
+hp_abuse_down	{0} customers were blocked by mistake this month. A normal abuse policy?	Er zijn deze maand {0} klanten ten onrechte geblokkeerd. Abuse-beleid op normaal?
+hp_marketing_down	Our racks are full in {0} days. Turn marketing down until there are more?	Onze racks zitten over {0} dagen vol. Marketing omlaag tot er meer zijn?
+hp_marketing_up	Half our servers are empty and we make a profit. A normal marketing budget?	De helft van onze servers is leeg en we maken winst. Marketingbudget op normaal?
+hchurn_blocked	Blocked by mistake	Ten onrechte geblokkeerd
+hchurn_blocked_help	A strict abuse policy now and then blocks an innocent customer.	Een streng abuse-beleid blokkeert af en toe een onschuldige klant.
+hchurn_blocked_fun	"It was a recipe site," they said.	"Het was een receptensite," zeiden ze.
+msg_host_colo	{0} hosting customers outgrew dedicated servers and asked sales for racks in your datacenter.	{0} hostingklanten zijn dedicated ontgroeid en vragen sales om racks in jouw datacenter.
+msg_host_rival_up	Rival hoster {0} raises its prices. Customers are looking around.	Rivaal {0} verhoogt zijn prijzen. Klanten kijken rond.
+msg_host_rival_down	Rival hoster {0} cuts its prices. Some of our customers are tempted.	Rivaal {0} verlaagt zijn prijzen. Een deel van onze klanten twijfelt.
+news_host_rival_up	Hoster {0} raises prices	Hoster {0} verhoogt prijzen
+news_host_rival_down	Hoster {0} starts a price war	Hoster {0} begint een prijsoorlog
+msg_host_policy_set	Hosting policy changed: {0}.	Hostingbeleid gewijzigd: {0}.
+msg_host_blocklist	A spammer on one of our webservers put our IP range on a blocklist. Mail of the neighbours bounced for a day.	Een spammer op een van onze webservers zette onze IP-reeks op een blocklist. Mail van de buren kwam een dag niet aan.
+msg_hosting_phase_b	New for your hosting company: webhosting, gameservers, domains and a Policies tab under Hosting.	Nieuw voor je hostingbedrijf: webhosting, gameservers, domeinen en een tabblad Beleid onder Hosting.

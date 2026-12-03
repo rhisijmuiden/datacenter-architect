@@ -673,6 +673,16 @@ Schets: vijf fasen (A statistieken, B producten en beleid, C eigen hostinghal en
 
 Alles wordt elke speldag bewaard (compact, zoals de statistieken in Voortgang): 400 dagen per dag, daarna per week.
 
+**Fase B (gebouwd)**: producten en beleid.
+
+- **Nieuwe producten**: webhosting (200 sites per server, veel vragen, verkeer overdag), gameservers (12 per server, veel verkeer 's avonds, drukker in juli en augustus, meer tickets en churn) en domeinen met SSL (geen servers, kleine marge; klanten met een domein bij jou vertrekken tot een kwart minder vaak). Pakketten per product: webhosting Starter/Pro/Business, VPS S/M/L, dedicated Instap/Performance/Opslag, domein en domein + SSL. De productprijs is de mix van de pakketten.
+- **Churn bijgesteld**: per product per dag (webhosting 0,11%, VPS 0,08%, dedicated 0,06%, gameservers 0,18%, domeinen 0,04%), samen ongeveer 2 tot 3% per maand in plaats van 8%.
+- **Klantenladder**: elke dag stapt een klein deel over: webhosting → VPS (0,08%), VPS → dedicated (0,04%), dedicated → colocatie (0,025%), sneller bij tevreden klanten en 24/7 telefoon. Wie dedicated ontgroeit wordt een lead voor sales (eigen racks in jouw datacenter).
+- **Beleid** (tabblad Beleid): overboeking VPS-nodes 1:2/1:4/1:8 (klanten per node, trage-tickets, churn); supportniveau mail/mail + chat/24/7 telefoon (eerste reactie, tevredenheid, tickets per engineer, teamgrootte); abuse mild/normaal/streng (abuse-tickets en blocklists tegen ten onrechte geblokkeerde klanten); voorraad krap/normaal/ruim (5/14/30 dagen installaties, € 15 per server per maand op de plank; vervangt de handmatige minimumvoorraad); bij een piek afknijpen/opschalen (afknijpen houdt het 95e percentiel laag, opschalen rekent 3% burstverkeer door); back-up standaard aan/uit (meer back-upklanten, € 0,30 opslag per web/VPS-klant); marketing laag/normaal/hoog (aanmeldingen ×0,75/1/1,35, € 1.500/6.000/20.000 per maand). Standaard: 1:4, mail + chat, normaal, normaal, opschalen, aan, normaal.
+- **Voorstellen van de hostingdirecteur**: als iets uit balans raakt stelt hij een beleidswijziging voor (bijvoorbeeld "Onze VPS-nodes zitten op 92%. Overboeking terug naar normaal?"), met Doen en Nu niet (30 dagen stil).
+- **Rivaliserende hosters**: HostHamster (goedkoop), Wolkje Hosting (normaal) en Brikserve Cloud (duur) groeien mee met de markt. Elke 3 tot 5 maanden verandert er een van prijs: duurder geeft drie weken lang 40% meer aanmeldingen (bij tevredenheid vanaf 60), goedkoper drie weken 40% meer churn naar "elders goedkoper". Marktaandeel op het tabblad Klanten.
+- Saveformaat 16; oude saves krijgen het standaardbeleid, de rivalen en een melding.
+
 ## Automatisering en personeel
 
 - **Geen micromanagement** (Reinder, 19 november 2026): personeel en klanten draaien autonoom op de achtergrond als levendige opvulling. De speler richt zich op ontwerpen, bouwen en uitbreiden, en kijkt daarna hoe zijn datacenter leeft.
