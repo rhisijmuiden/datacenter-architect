@@ -208,7 +208,8 @@ public partial class WorldView
     /// <summary>Called every frame: start and stop generators, and shape their smoke.</summary>
     void UpdateSmoke(double delta)
     {
-        if (_state == null) return;
+        // no generators in the world: nothing to look up among all the objects this frame
+        if (_state == null || (_gensets.Count == 0 && _genRun.Count == 0)) return;
         var dt = (float)Math.Min(delta, 0.1);
         var running = _state.Objects.Where(_state.GeneratorRuns).Select(o => o.Id).ToHashSet();
         // a start shows for a while even when the run is over in a fraction of a second at top speed

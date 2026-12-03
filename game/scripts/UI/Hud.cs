@@ -204,6 +204,10 @@ public partial class Hud : Control
     public void SetActiveSection(int section)
     {
         _activeSection = section;
+        // an open drawer covers the stats bar and the build tray: hide them instead of leaving their ends sticking out
+        // past the drawer's right edge
+        if (_topRow != null) _topRow.Visible = section < 0;
+        if (_tray != null) _tray.Visible = section < 0 && (_category != null || _item.Mode == Mode.Erase);
         for (var i = 0; i < _railBtns.Count; i++)
         {
             var b = _railBtns[i];
@@ -767,7 +771,7 @@ public partial class Hud : Control
         _needStyles.Clear();
         var locked = State?.Invoke()?.Creative.AllUnlocks != true;
         var erasing = _item.Mode == Mode.Erase;
-        _tray.Visible = _category != null || erasing;
+        _tray.Visible = (_category != null || erasing) && _activeSection < 0;
         if (erasing && _category == null)
         {
             // the bulldozer: choose what goes
