@@ -208,6 +208,7 @@ public partial class Hud : Control
         // an open drawer covers the stats bar and the build tray: hide them instead of leaving their ends sticking out
         // past the drawer's right edge
         if (_topRow != null) _topRow.Visible = section < 0;
+        if (_campusStrip != null) _campusStrip.Visible = section < 0;
         if (_tray != null) _tray.Visible = section < 0 && (_category != null || _item.Mode == Mode.Erase);
         for (var i = 0; i < _railBtns.Count; i++)
         {
@@ -387,7 +388,7 @@ public partial class Hud : Control
         var on = s.Options.News && s.News.Count > 0;
         _ticker.Visible = on;
         if (!on) return;
-        _ticker.Position = new Vector2(LeftEdge, BelowTopRow);
+        _ticker.Position = new Vector2(LeftEdge, BelowCampusStrip);
         _tickerClip.CustomMinimumSize = new Vector2(Math.Max(320, _topRow.Size.X - 90), 20);
         var sig = Loc.Language + s.News.Count + s.News[0].Day + s.News[0].Key;
         if (sig == _tickerSig) return;
@@ -473,7 +474,8 @@ public partial class Hud : Control
         _date.Text = s.Date.ToString("ddd d MMM yyyy · HH:mm", culture);
         UpdateBadges(s);
         UpdateGridAlarm(s);
-        UpdateTicker(s);
+        PlaceCampusStrip();
+        UpdateTicker(s.Head);
         AvoidOverlap();
     }
 

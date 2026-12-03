@@ -21,6 +21,15 @@ public partial class GrowthPanel : Modal
 
     readonly Func<GameState> _state;
     readonly Action<string> _fail;
+    // multi-site: the campus in view (offices and energy are per campus), the company and the campus actions
+    public Func<GameState> ViewCampus;
+    public Func<Company> Campuses;
+    public Action<int> ConvertSite, GoToCampus;
+    public Action NewCampus;
+    public Action<string> RenameCampus;
+
+    /// <summary>The state a tab shows: the campus in view for offices and energy, else the head office.</summary>
+    GameState Cur => _tab is TabOffices or TabEnergy ? ViewCampus?.Invoke() ?? _state() : _state();
     readonly List<Button> _tabBtns = new();
     readonly VBoxContainer _content;
     readonly StableScroll _scroll;
@@ -96,7 +105,7 @@ public partial class GrowthPanel : Modal
 
     void Refresh(bool force)
     {
-        var s = _state();
+        var s = Cur;
         if (s == null) return;
         foreach (var (l, f) in _dyn) l.Text = f(s);
         var sig = Signature(s);
@@ -127,7 +136,7 @@ public partial class GrowthPanel : Modal
     }
 
     string Signature(GameState s) =>
-        $"{_tab}|{_country}|{Loc.Language}|{(int)s.Day}|{s.Money / 10000}|{s.PlotSize}|{s.Sites.Count}:{string.Join(",", s.Sites.Select(x => $"{x.Occupied}{x.Built}{x.Linked}{x.UpgradeTo}"))}|{string.Join(",", s.OpenCountries)}|" +
+        $"{_tab}|{_country}|{Loc.Language}|{(int)s.Day}|{s.CampusId}:{ViewCampus?.Invoke()?.CampusId}:{ViewCampus?.Invoke()?.PlotSize}:{Campuses?.Invoke()?.Campuses.Count}:{ViewCampus?.Invoke()?.CampusName}|{s.Money / 10000}|{s.PlotSize}|{s.Sites.Count}:{string.Join(",", s.Sites.Select(x => $"{x.Occupied}{x.Built}{x.Linked}{x.UpgradeTo}"))}|{string.Join(",", s.OpenCountries)}|" +
         $"{s.Offers.Count}|{s.Leases.Count}|{s.TenantPolicy}|{s.Hosting.Started}{s.Hosting.TotalCustomers}{s.Hosting.Stock}{s.Hosting.BigDeals.Count}{s.Hosting.Campaign}|{string.Join(",", s.Hosting.PriceLevel.Values)}|" +
         $"{s.Listed}|{s.News.Count}:{s.News.FirstOrDefault()?.Day}|{s.Insurance}{s.Soc247}{s.BatteryUse}|{s.KeyPeople.Count}:{string.Join(",", s.KeyPeople.Select(k => $"{k.Candidate}{k.PoachedBy}"))}|{s.Execs.Count}|{s.Revision / 50}";
 
@@ -161,7 +170,7 @@ public partial class GrowthPanel : Modal
 
     Button Act(string text, Func<GameState, string> act, bool enabled = true, bool primary = false)
     {
-        Action run = () => { var why = act(_state()); if (why != null) _fail(why); _sig = null; Refresh(true); };
+        Action run = () => { var why = act(Cur); if (why != null) _fail(why); _sig = null; Refresh(true); };
         var b = primary ? Ui.Primary(text, run) : Ui.Secondary(text, run);
         b.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         b.AddThemeFontSizeOverride("font_size", primary ? 15 : 13);
@@ -239,17 +248,19 @@ public partial class GrowthPanel : Modal
     {
         _content.AddChild(Ui.Heading("gr_tab_locations", 16, Brand.Amber));
         _content.AddChild(Wrapped(Loc.T("loc_help")));
-        // the campus and the land around it
+        // the campus in view and the land around it
+        var here = ViewCampus?.Invoke() ?? s;
         var land = Card(Brand.Amber, out var lv);
         var lh = Row();
-        lh.AddChild(Title(Loc.T("loc_campus", s.Options.Company)));
-        lh.AddChild(Plain(Loc.T("loc_plot", s.PlotSize), 14, Brand.InkDim));
+        lh.AddChild(Title(Loc.T("loc_campus", s.Options.Company) + " · " + Main.CampusLabel(here)));
+        lh.AddChild(Plain(Loc.T("loc_plot", here.PlotSize), 14, Brand.InkDim));
         lv.AddChild(lh);
         lv.AddChild(Wrapped(Loc.T("loc_land_help")));
-        if (s.NextLandSize > 0)
-            lv.AddChild(Act(Loc.T("loc_buy_land", s.NextLandSize, Ui.Money(s.NextLandCost)), st => st.BuyLand(), s.CanBuyLand() == null, true));
+        if (here.NextLandSize > 0)
+            lv.AddChild(Act(Loc.T("loc_buy_land", here.NextLandSize, Ui.Money(here.NextLandCost)), _ => here.BuyLand(), here.CanBuyLand() == null, true));
         else lv.AddChild(Plain(Loc.T("loc_land_max"), 13, Brand.Ok));
         _content.AddChild(land);
+        CampusesCard(s, here);
 
         // the map
         var map = new SiteMap(s, c => { _country = c; _sig = null; Refresh(true); }) { CustomMinimumSize = new Vector2(0, 300), SizeFlagsHorizontal = SizeFlags.ExpandFill, Selected = _country };
@@ -361,7 +372,25 @@ public partial class GrowthPanel : Modal
                 if (site.Size < Countries.Sizes.Length - 1 && site.UpgradeTo < 0)
                     acts.AddChild(Act(Loc.T("loc_expand", Loc.T(Countries.Sizes[site.Size + 1].Key), Ui.Money(s.UpgradeSiteCost(site))), st => st.UpgradeSite(target), s.CanUpgradeSite(site) == null));
                 if (!site.Linked) acts.AddChild(Act(Loc.T("loc_link", Ui.Money(Countries.LinkCost)), st => st.LinkSite(target), s.CanLinkSite(site) == null));
+                // multi-site: a managed site can become an own campus in that city (the land is yours already)
+                if (site.Kind == SiteKind.Datacenter && site.CampusId == 0 && ConvertSite != null)
+                {
+                    var id = site.Id;
+                    var full = (Campuses?.Invoke()?.Campuses.Count ?? 1) >= Company.MaxCampuses;
+                    var conv = Ui.Secondary(Loc.T("loc_convert", Loc.T(Cities.ForCountry(site.Country).Key)), () => ConvertSite(id));
+                    conv.AutoTranslateMode = AutoTranslateModeEnum.Disabled; conv.TooltipText = "loc_convert_tip"; conv.Disabled = full;
+                    conv.AddThemeFontSizeOverride("font_size", 13);
+                    acts.AddChild(conv);
+                }
+                else if (site.CampusId != 0 && GoToCampus != null)
+                {
+                    var cid = site.CampusId;
+                    var go = Ui.Secondary(Loc.T("loc_goto_campus", Main.CampusLabel(Campuses?.Invoke()?.ById(cid) ?? s)), () => GoToCampus(cid));
+                    go.AutoTranslateMode = AutoTranslateModeEnum.Disabled; go.AddThemeFontSizeOverride("font_size", 13);
+                    acts.AddChild(go);
+                }
                 v.AddChild(acts);
+                if (site.Kind == SiteKind.Datacenter) v.AddChild(Plain(Loc.T(site.CampusId != 0 ? "loc_managed_campus" : "loc_managed"), 12, Brand.InkDim));
             }
             var sell = site;
             v.AddChild(Act(Loc.T("loc_sell"), st => st.SellSite(sell)));
@@ -385,6 +414,52 @@ public partial class GrowthPanel : Modal
             v.AddChild(Act(Loc.T("loc_offer_buy", Ui.Money(o.Price)), st => st.BuyOffer(offer), s.CanBuyOffer(o) == null, true));
             _content.AddChild(card);
         }
+    }
+
+    // ---------------- own campuses (multi-site) ----------------
+    void CampusesCard(GameState hq, GameState here)
+    {
+        var company = Campuses?.Invoke();
+        if (company == null) return;
+        var card = Card(Brand.Fiber, out var v);
+        var head = Row();
+        head.AddChild(Title(Loc.T("campus_own", company.Campuses.Count, Company.MaxCampuses)));
+        v.AddChild(head);
+        v.AddChild(Wrapped(Loc.T("campus_own_help")));
+        var home = hq.CityDef;
+        foreach (var c in company.Campuses)
+        {
+            var r = Row(10);
+            var inf = c.Infra;
+            var label = Main.CampusLabel(c);
+            var where = Loc.T(c.CityDef.Key) + (c.Branch ? " · " + Loc.T("campus_km", N(Cities.Km(home, c.CityDef))) : "");
+            r.AddChild(Plain($"{company.IndexOf(c) + 1}. {label}", 14, ReferenceEquals(c, here) ? Brand.Amber : Brand.Ink));
+            r.AddChild(Plain(where, 13, Brand.InkDim));
+            r.AddChild(Plain(Loc.T("campus_line", c.PlotSize, inf.LiveRacks, N(inf.ItRunningKw, "0")), 13, Brand.InkDim));
+            var month = c.Books.FirstOrDefault(b => b.Month == c.MonthIndex - 1) ?? c.Books.FirstOrDefault(b => b.Month == c.MonthIndex);
+            var profit = month?.Lines.Where(kv => kv.Key.StartsWith("inc_") || kv.Key.StartsWith("cost_")).Sum(kv => kv.Value) ?? 0;
+            r.AddChild(Plain(Loc.T("campus_profit", Ui.Money(profit)), 13, profit >= 0 ? Brand.Ok : Brand.Critical));
+            if (!ReferenceEquals(c, here) && GoToCampus != null)
+            {
+                var id = c.CampusId;
+                var go = Ui.Secondary("campus_go", () => GoToCampus(id));
+                go.AddThemeFontSizeOverride("font_size", 13);
+                r.AddChild(go);
+            }
+            v.AddChild(r);
+        }
+        var acts = Row();
+        if (RenameCampus != null)
+        {
+            var name = new LineEdit { Text = here.CampusName ?? "", PlaceholderText = Main.CampusLabel(here), MaxLength = 32, CustomMinimumSize = new Vector2(240, 0), TooltipText = "campus_rename_tip" };
+            name.TextSubmitted += t => { RenameCampus(t); _sig = null; };
+            name.FocusExited += () => { if (name.Text != (here.CampusName ?? "")) { RenameCampus(name.Text); _sig = null; } };
+            acts.AddChild(name);
+        }
+        if (NewCampus != null && company.Campuses.Count < Company.MaxCampuses)
+            acts.AddChild(Ui.Primary("campus_new", () => NewCampus()));
+        v.AddChild(acts);
+        _content.AddChild(card);
     }
 
     // ---------------- offices ----------------

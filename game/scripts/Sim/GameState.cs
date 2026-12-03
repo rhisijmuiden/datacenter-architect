@@ -243,7 +243,9 @@ public partial class GameState
     public int SaveFormat { get; set; } = CurrentFormat;
     public string GameVersion { get; set; } = "";
     public NewGameOptions Options { get; set; } = new();
-    public long Money { get; set; }
+    long _money;
+    /// <summary>The company's money: a campus other than the HQ uses the HQ's account (multi-site).</summary>
+    public long Money { get => Branch ? Company.Campuses[0].Money : _money; set { if (Branch) Company.Campuses[0].Money = value; else _money = value; } }
     /// <summary>In-game time in hours since 1 January 2027 00:00.</summary>
     public double Hours { get; set; } = 8;
     public int PlotSize { get; set; } = 64;
@@ -1247,7 +1249,7 @@ public partial class GameState
     /// <summary>Advance the clock: infrastructure, network, organisation and money move on.</summary>
     public void Advance(double hours)
     {
-        if (Bankrupt) return;
+        if (Head.Bankrupt) return;
         var before = (int)(Hours / 24);
         var hourBefore = (int)Hours;
         Hours += hours;
@@ -1265,12 +1267,13 @@ public partial class GameState
             var rng = OpsRng(day);
             StaffDay(day, rng);
             OpsDay(day, rng);
-            ResearchDay();
+            // research, the market and the progress screens belong to the company: only the HQ runs them
+            if (!Branch) ResearchDay();
             CertDay();
             ReputationDay(day, rng);
             GrowthDay(day);
             MoneyDay(day);
-            ProgressDay(day);
+            if (Branch) RecordStats(day); else ProgressDay(day);
         }
     }
 }

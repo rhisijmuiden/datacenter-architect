@@ -43,10 +43,13 @@ public partial class GameState
         get
         {
             var day = Hours / 24;
-            if (!Options.DynamicPrices) return 1 + 0.15 * Math.Sin(day / 9) + 0.05 * Math.Sin(day / 2.3);
+            // another campus pays the prices of its country; the market moves together for all (the HQ's drift and spikes)
+            var land = CampusEnergy;
+            if (!Options.DynamicPrices) return land * (1 + 0.15 * Math.Sin(day / 9) + 0.05 * Math.Sin(day / 2.3));
             var season = 1 + 0.12 * Math.Cos(2 * Math.PI * (Date.DayOfYear - 15) / 365.0);
-            var spike = day < SpikeUntil ? SpikeFactor : 1;
-            return Math.Max(0.4, season * (1 + EnergyDrift) * spike);
+            var m = Head;
+            var spike = day < m.SpikeUntil ? m.SpikeFactor : 1;
+            return land * Math.Max(0.4, season * (1 + m.EnergyDrift) * spike);
         }
     }
 
@@ -136,7 +139,7 @@ public partial class GameState
 
     void EnergyDay(int day, Random rng)
     {
-        if (Options.DynamicPrices)
+        if (Options.DynamicPrices && !Branch)
         {
             EnergyDrift = Math.Clamp(EnergyDrift * 0.97 + (rng.NextDouble() - 0.5) * 0.04, -0.3, 0.4);
             if (day >= SpikeUntil && rng.NextDouble() < 1 / 120.0)

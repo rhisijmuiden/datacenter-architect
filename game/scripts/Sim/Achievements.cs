@@ -78,6 +78,7 @@ public partial class GameState
     /// <summary>Earn an achievement; returns false when it was already earned, unknown or does not count here.</summary>
     public bool Unlock(string id)
     {
+        if (Branch) return Head.Unlock(id);
         if (!Achievements.ById.TryGetValue(id, out var def) || Achieved.Contains(id) || !Achievements.Counts(this, def)) return false;
         Achieved.Add(id);
         Notes.Add(("msg_achievement", "ach_" + id));

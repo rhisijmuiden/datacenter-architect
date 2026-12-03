@@ -11,6 +11,15 @@ public partial class GameState
     void GrowthDay(int day)
     {
         EnsureCompetitors();
+        if (Branch)
+        {
+            // another campus: its own energy, office tenants and deliveries; the market, managed sites, the hosting
+            // company, key people and the security operations centre are company matters at the HQ
+            EnergyDay(day, GrowthRng(day, 2));
+            OfficeDay(day, GrowthRng(day, 4));
+            SupplyDay(day, GrowthRng(day, 9));
+            return;
+        }
         MarketDay(day);
         EnergyDay(day, GrowthRng(day, 2));
         SitesDay(day, GrowthRng(day, 3));
@@ -25,6 +34,12 @@ public partial class GameState
     /// <summary>Money lines of the growth systems for one day (key, euros).</summary>
     IEnumerable<(string key, double v)> GrowthMoney()
     {
+        if (Branch)
+        {
+            yield return ("inc_battery", BatteryEarnedDay);
+            yield return ("cost_water", -WaterM3Day * WaterPrice);
+            yield break;
+        }
         var (sites, siteCost, offices) = SitesMoney();
         yield return ("inc_sites", sites);
         yield return ("inc_office_property", offices);
