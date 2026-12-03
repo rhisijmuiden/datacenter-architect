@@ -58,6 +58,8 @@ public static class HallCard
                 var d = Catalog.Objects[u.Obj];
                 return (Loc.T("hall_up_place", u.Count, Loc.T(d.NameKey)), Loc.T(r.NetLevel == HallLevel.Short ? "hall_up_edge_short" : "hall_up_edge_n1", d.Ports));
             }
+            case HallUpgradeKind.Cdu:
+                return (Loc.T("hall_up_place", u.Count, "CDU"), Loc.T(r.CduNeedKw > r.CduKw + 1e-6 ? "hall_up_cdu_short" : "hall_up_cdu_n1", Kw(HostingCatalog.CduKw), Kw(r.CduNeedKw)));
             default:
                 return (Loc.T("hall_up_place", u.Count, "CRAH"), Loc.T(r.CoolLevel == HallLevel.Short ? "hall_up_crah_short" : "hall_up_crah_n1", Kw(r.UnitKw)));
         }
@@ -109,6 +111,7 @@ public static class HallCard
                 DownReason.Chain => "hall_why_chain",
                 DownReason.Heat => "hall_why_heat",
                 DownReason.Suppressed => "hall_why_suppressed",
+                DownReason.NoLiquid => "hall_why_liquid",
                 DownReason.NoHall => "hall_why_power",
                 _ => "hall_why_power",
             }, n);
@@ -188,7 +191,7 @@ public static class HallCard
             text.AddChild(Dim(cost, 12, Brand.Ink, 230));
             if (u.Blocked != null && u.Blocked != "msg_no_money") text.AddChild(Dim(Loc.T(u.Blocked), 12, Brand.Warning, 230));
             h.AddChild(text);
-            var place = u.Obj != default && u.Kind is HallUpgradeKind.Pdu or HallUpgradeKind.EdgeSwitch or HallUpgradeKind.Crah;
+            var place = u.Obj != default && u.Kind is HallUpgradeKind.Pdu or HallUpgradeKind.EdgeSwitch or HallUpgradeKind.Crah or HallUpgradeKind.Cdu;
             var target = u;
             var b = place ? Ui.Secondary(Loc.T("hall_btn_place"), () => apply(target)) : Ui.Primary(Loc.T("hall_btn_upgrade"), () => apply(target));
             b.AutoTranslateMode = Node.AutoTranslateModeEnum.Disabled;

@@ -476,3 +476,76 @@ hrev_oops_sad_2	"Two stars: one for the kind voice on the phone, one for the les
 hs_rival_0_quip	HostHamster: "Now with 30% more chatbot."	HostHamster: "Nu met 30% meer chatbot."
 hs_rival_1_quip	Wolkje Hosting: "Our FAQ now has a FAQ."	Wolkje Hosting: "Onze FAQ heeft nu een eigen FAQ."
 hs_rival_2_quip	Brikserve Cloud: "Synergy-driven enterprise uptime solutions."	Brikserve Cloud: "Synergiegedreven enterprise-uptimeoplossingen."
+# hosting phase E: the GPU and AI cloud
+hs_tab_gpu	GPU cloud	GPU-cloud
+hrack_gpu	GPU racks	GPU-racks
+gpu_help	Your own AI cloud: 8-GPU servers in GPU racks of 40 to 100 kW in the hosting hall. Teams rent GPU-hours on demand, AI start-ups reserve blocks of GPUs for months. The team installs and orders servers by itself; you pick the rack design, sign the big contracts and build the power and cooling.	Je eigen AI-cloud: servers met 8 GPU's in GPU-racks van 40 tot 100 kW in de hostinghal. Teams huren GPU-uren op aanvraag, AI-startups reserveren blokken GPU's voor maanden. Het team installeert en bestelt zelf servers; jij kiest het rackontwerp, tekent de grote contracten en bouwt de stroom en koeling.
+gpu_locked	The GPU cloud needs the research Liquid cooling (Cooling branch).	De GPU-cloud heeft het onderzoek Vloeistofkoeling nodig (tak Koeling).
+gpu_gpus	GPUs online	GPU's online
+gpu_servers_line	{0} servers · {1} in stock · {2} on order	{0} servers · {1} op voorraad · {2} besteld
+gpu_util	Utilisation	Bezetting
+gpu_hours	GPU-hours sold	GPU-uren verkocht
+gpu_hour_price	On demand {0} per GPU-hour	Op aanvraag {0} per GPU-uur
+gpu_value	GPU cloud / month	GPU-cloud / maand
+gpu_value_line	{0} on demand · {1} reserved	{0} op aanvraag · {1} gereserveerd
+gpu_racks	GPU racks	GPU-racks
+gpu_racks_line	{0} kW each · {1} kW in total	{0} kW per rack · {1} kW in totaal
+gpu_chart	GPU occupancy	GPU-bezetting
+gpu_chart_empty	The occupancy chart fills from the first day with GPU customers.	De bezettingsgrafiek vult zich vanaf de eerste dag met GPU-klanten.
+gpu_s_reserved	Reserved	Gereserveerd
+gpu_s_busy	In use	In gebruik
+gpu_s_demand	Asked for	Gevraagd
+gpu_s_online	Online	Online
+gpu_heat	Heat per GPU rack	Warmte per GPU-rack
+gpu_heat_sum	{0} kW drawn · hottest {1} °C	{0} kW verbruik · warmste {1} °C
+gpu_heat_none	No GPU racks yet. They appear at the end of the hosting hall as soon as the team installs GPU servers.	Nog geen GPU-racks. Ze verschijnen achter in de hostinghal zodra het team GPU-servers installeert.
+gpu_heat_key_liquid	Direct liquid cooling: {0}% of the heat goes into the water through the CDUs, the rest into the hall air.	Directe vloeistofkoeling: {0}% van de warmte gaat via de CDU's het water in, de rest de lucht van de hal in.
+gpu_heat_key_air	Rear-door cooling: the water door takes {0}% of the heat, the rest goes into the hall air.	Koeldeur achter: de waterdeur neemt {0}% van de warmte, de rest gaat de lucht van de hal in.
+gpu_rack_off	off	uit
+gpu_hall_line	{0}: {1} kW IT · air {2} kW of {3} kW CRAH · liquid {4} kW of {5} kW CDU	{0}: {1} kW IT · lucht {2} kW van {3} kW CRAH · vloeistof {4} kW van {5} kW CDU
+gpu_deals	Contracts with AI start-ups	Contracten met AI-startups
+gpu_deals_none	No offers right now. AI start-ups call every month or so once you have GPU customers.	Nu geen aanbiedingen. AI-startups bellen ongeveer elke maand zodra je GPU-klanten hebt.
+gpu_deal_offer	{0} wants {1} GPUs at {2} per GPU-hour for {3} months, delivered within {4} days.	{0} wil {1} GPU's voor {2} per GPU-uur, {3} maanden lang, geleverd binnen {4} dagen.
+gpu_deal_value	Worth {0} a month once delivered.	Waard {0} per maand zodra geleverd.
+gpu_deal_fits	{0} GPUs free now: it fits at once.	Nu {0} GPU's vrij: het past meteen.
+gpu_deal_short	{0} GPUs free now, {1} short: the team orders servers (3 weeks), so it may run late.	Nu {0} GPU's vrij, {1} te weinig: het team bestelt servers (3 weken), dus het kan te laat worden.
+gpu_deal_delivered	{0} / {1} GPUs delivered	{0} / {1} GPU's geleverd
+gpu_deal_late	Late: penalty paid	Te laat: boete betaald
+gpu_deal_until	Runs until {0}	Loopt tot {0}
+gpu_quote_0	We need 512 GPUs. Yesterday, ideally.	We hebben 512 GPU's nodig. Liefst gisteren.
+gpu_quote_1	Our model is almost AGI. It just needs a bit more compute. And a bit more after that.	Ons model is bijna AGI. Het heeft alleen wat meer rekenkracht nodig. En daarna nog wat meer.
+gpu_quote_2	The investors want a demo on Friday. Which Friday? This one.	De investeerders willen vrijdag een demo. Welke vrijdag? Deze.
+gpu_quote_3	We fine-tune a model that writes pitch decks for fine-tuning models.	We fine-tunen een model dat pitchdecks schrijft voor het fine-tunen van modellen.
+gpu_quote_4	Payment in euros, please. Not in tokens.	Betaling graag in euro's. Niet in tokens.
+gpu_quote_5	Can the GPUs be a bit greener? Our deck says carbon neutral.	Kunnen de GPU's iets groener? In ons deck staat klimaatneutraal.
+gpu_adv_no_hall	The GPU cloud needs a hosting hall: give a data hall the zone own cloud (Company › Contracts).	De GPU-cloud heeft een hostinghal nodig: geef een datahal de zone eigen cloud (Bedrijf › Contracten).
+gpu_adv_cdu	{0}: GPU racks on liquid cooling need {1} more CDU. Place them in the hall (Build › Cooling).	{0}: GPU-racks op vloeistofkoeling hebben nog {1} CDU nodig. Plaats ze in de hal (Bouwen › Koeling).
+gpu_adv_down	{0} GPU racks are off: check power and cooling of the hosting hall.	{0} GPU-racks staan uit: kijk naar stroom en koeling van de hostinghal.
+gpu_adv_building	{0} GPU racks are still being built: their servers go online when the builders finish the rack.	{0} GPU-racks worden nog gebouwd: hun servers gaan online zodra de bouwers het rack af hebben.
+gpu_adv_room	The GPU cloud is out of room: about {0} more racks in the hosting hall.	De GPU-cloud zit vol: nog ongeveer {0} racks erbij in de hostinghal.
+gpu_adv_soldout	Sold out on {0} of the last 30 days: on-demand customers go to another cloud.	Uitverkocht op {0} van de laatste 30 dagen: klanten op aanvraag gaan naar een andere cloud.
+gpu_adv_soldout_fun	Somewhere a chatbot is waiting for a GPU.	Ergens wacht een chatbot op een GPU.
+gpu_tier_reardoor	Rear door 40 kW	Koeldeur 40 kW
+gpu_tier_liquid	Liquid 70 kW	Vloeistof 70 kW
+gpu_tier_rackscale	Rack-scale 100 kW	Rack-scale 100 kW
+hpol_gpurack	GPU rack design	Ontwerp GPU-racks
+hpol_gpurack_help	Rear door: 32 GPUs in 40 kW, no CDU, but 30% of the heat stays in the hall air. Liquid: 48 GPUs in 70 kW. Rack-scale: 72 GPUs in 100 kW. Both liquid designs need CDUs in the hall and strong PDUs or a busbar.	Koeldeur: 32 GPU's in 40 kW, geen CDU, maar 30% van de warmte blijft in de lucht van de hal. Vloeistof: 48 GPU's in 70 kW. Rack-scale: 72 GPU's in 100 kW. Beide vloeistofontwerpen hebben CDU's in de hal nodig en sterke PDU's of een busbar.
+hpol_gpurack_0	Rear door 40 kW	Koeldeur 40 kW
+hpol_gpurack_1	Liquid 70 kW	Vloeistof 70 kW
+hpol_gpurack_2	Rack-scale 100 kW	Rack-scale 100 kW
+hpol_gpusales	GPUs for contracts	GPU's voor contracten
+hpol_gpusales_help	How much of the GPU cloud sales may reserve for AI start-ups: reserved pays less per hour but for months, on demand pays more but comes and goes.	Hoeveel van de GPU-cloud sales mag reserveren voor AI-startups: gereserveerd levert minder per uur maar maandenlang, op aanvraag levert meer maar komt en gaat.
+hpol_gpusales_0	Mostly on demand	Vooral op aanvraag
+hpol_gpusales_1	Balanced	In balans
+hpol_gpusales_2	Mostly reserved	Vooral gereserveerd
+hpol_now_gpurack	Now: {0} GPU racks of {1} kW with {2} GPUs each.	Nu: {0} GPU-racks van {1} kW met elk {2} GPU's.
+hpol_now_gpusales	Now: {0} of {1} GPUs reserved by contracts.	Nu: {0} van {1} GPU's gereserveerd door contracten.
+hp_gpu_liquid	The hosting hall has {0} kW of CDUs. Switch the GPU racks to liquid cooling (48 GPUs per rack)?	De hostinghal heeft {0} kW aan CDU's. GPU-racks overzetten op vloeistofkoeling (48 GPU's per rack)?
+hp_gpu_liquid_fun	The rear doors are starting to sweat.	De koeldeuren beginnen te zweten.
+hp_gpu_reardoor	{0} GPU racks are off: there is no CDU in the hall. Back to rear-door racks for now?	{0} GPU-racks staan uit: er staat geen CDU in de hal. Voorlopig terug naar racks met een koeldeur?
+hp_gpu_sales_down	The GPU cloud was sold out on {0} days this month. Reserve less for contracts?	De GPU-cloud was deze maand {0} dagen uitverkocht. Minder reserveren voor contracten?
+gpu_adv_limit_power	The GPU cloud wants about {0} more GPU racks of {1} kW, but the hosting hall has no power left: add PDUs, a busbar or grid power.	De GPU-cloud wil nog ongeveer {0} GPU-racks van {1} kW, maar de hostinghal heeft geen stroom meer over: zet er PDU's, een busbar of netstroom bij.
+gpu_adv_limit_cooling	The GPU cloud wants about {0} more GPU racks of {1} kW, but the hall air cannot take more heat: add CRAH units.	De GPU-cloud wil nog ongeveer {0} GPU-racks van {1} kW, maar de lucht in de hal kan geen warmte meer kwijt: zet er CRAH-units bij.
+gpu_adv_limit_liquid	The GPU cloud wants about {0} more GPU racks of {1} kW, but the CDUs are full: place more CDUs in the hosting hall.	De GPU-cloud wil nog ongeveer {0} GPU-racks van {1} kW, maar de CDU's zitten vol: plaats meer CDU's in de hostinghal.
+gpu_adv_limit_pdu	A GPU rack of {1} kW needs a feed that big: place a PDU 300 or a busbar in the hosting hall.	Een GPU-rack van {1} kW heeft een voeding van die maat nodig: plaats een PDU 300 of een busbar in de hostinghal.
+gpu_adv_limit_racks	The GPU cloud wants about {0} more GPU racks: place more racks in the hosting hall.	De GPU-cloud wil nog ongeveer {0} GPU-racks: zet meer racks in de hostinghal.

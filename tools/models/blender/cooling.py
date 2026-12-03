@@ -13,6 +13,8 @@
   concrete basin with sump, fan stack, handrail and a caged ladder, hot-water riser and basin outlet.
 - pipe_*: pieces for the chilled-water pipe runs the game lays from units to the building (WorldView.CoolPipes):
   concrete sleeper with pipe shoes, colour bands with flow arrows, butterfly valve, wall sleeve.
+- cdu: a coolant distribution unit (1 x 2 cells) for liquid-cooled GPU racks: twin pumps behind side doors, touch
+  screen, primary and secondary pipe stubs with flanges, valves and blue/red bands on top.
 - aisle_roof / aisle_door: cold-corridor roof panel (aluminium frame, tinted glass) and sliding end doors.
 
 Every unit's chilled-water pipes leave its +X end (Blender) horizontally at PIPE_Z, supply at y = -PIPE_DY (blue),
@@ -562,8 +564,64 @@ def aisle_door():
     save(P('aisle_door'), o)
 
 
+# ------------------------------------------------------------------ CDU
+def cdu():
+    """Coolant distribution unit, 0.9 x 1.9 x 2.0 m: the liquid loop for GPU racks. Front = -Y (touch screen),
+    side doors over twin pumps and a plate heat exchanger, primary (facility water) and secondary (rack loop)
+    pipe stubs with valves leave through the top, coloured blue (supply) / red (return)."""
+    reset(); o = []
+    W, D, H = 0.9, 1.9, 2.0
+    hx, hy = W / 2, D / 2
+    P0 = 0.08
+    o.append(box((W - 0.04, D - 0.04, P0), V((0, 0, P0 / 2)), 'paint_dark', 0.01))
+    for x in (-hx + 0.06, hx - 0.06):
+        for y in (-hy + 0.06, hy - 0.06):
+            o.append(cyl(0.03, 0.04, V((x, y, 0.02)), 'steel', 10))
+    o.append(box((W - 0.03, D - 0.03, H - P0 - 0.04), V((0, 0, P0 + (H - P0 - 0.04) / 2)), 'paint_dark', 0.01))
+    o.append(box((W, D, 0.05), V((0, 0, H - 0.025)), 'paint_dark', 0.012))
+    for sx in (-1, 1):
+        face = '-X' if sx < 0 else '+X'
+        x = sx * (hx - 0.005)
+        for yc in (-0.47, 0.47):
+            o.append(box((0.016, 0.9, H - P0 - 0.14), V((x, yc, (P0 + H - 0.06) / 2)), 'paint_grey', 0.006))
+            # vision window over the pumps (dark glass) on the lower half
+            o.append(box((0.018, 0.5, 0.36), V((x + sx * 0.002, yc, 0.62)), 'screen', 0.003))
+            for z in (0.7, 1.5):
+                o += latch(V((x + sx * 0.008, yc + 0.38, z)), face)
+            for z in (0.3, H - 0.3):
+                o.append(cyl(0.011, 0.07, V((x + sx * 0.006, yc - 0.44, z)), 'dark_steel', 8))
+            # perforated top band (air for the drives)
+            for k in range(14):
+                o.append(box((0.008, 0.04, 0.16), V((x + sx * 0.008, yc - 0.36 + k * 0.055, H - 0.3)), 'paint_dark', 0))
+        o.append(box((0.004, 0.16, 0.08), V((x + sx * 0.01, -0.47, H - 0.55)), 'label', 0))
+    # front: touch screen, isolator, accent stripes (cooling cyan + liquid blue)
+    o.append(box((W - 0.06, 0.016, H - P0 - 0.1), V((0, -hy + 0.005, (P0 + H - 0.06) / 2)), 'paint_grey', 0.006))
+    hmi(o, V((0, -hy, 1.45)), '-Y', 0.3, 0.2)
+    isolator(o, V((0.27, -hy, 1.0)))
+    o.append(box((0.18, 0.004, 0.07), V((-0.22, -hy - 0.004, 1.0)), 'steel', 0))
+    o.append(box((W - 0.06, 0.006, 0.03), V((0, -hy - 0.004, H - 0.12)), 'accent_cooling', 0))
+    o.append(box((W - 0.06, 0.006, 0.02), V((0, -hy - 0.004, H - 0.16)), 'pipe_blue', 0))
+    o += louvres(0.6, 0.24, V((0, -hy - 0.005, 0.32)), '-Y', 5, 'paint_grey', 'paint_dark', 0.03)
+    # back: gland plate and latches
+    o.append(box((W - 0.06, 0.016, H - P0 - 0.1), V((0, hy - 0.005, (P0 + H - 0.06) / 2)), 'paint_grey', 0.006))
+    for z in (0.9, 1.6):
+        o += latch(V((0.33, hy, z)), '+Y')
+    # top: four pipe stubs (primary pair at the back, secondary pair at the front) with flanges, bands and valves
+    r = 0.055
+    for (y, col) in ((0.45, 'pipe_blue'), (0.7, 'pipe_red'), (-0.45, 'pipe_blue'), (-0.7, 'pipe_red')):
+        for xs in (-0.18,) if y > 0 else (0.18,):
+            c = V((xs, y, H + 0.22))
+            o.append(cyl(r, 0.44, c, col, 18))
+            o += flange(V((xs, y, H + 0.02)), r, 'z')
+            o += flange(V((xs, y, H + 0.42)), r, 'z')
+            o += band(V((xs, y, H + 0.3)), r, 'z', col, 1 if col == 'pipe_blue' else -1)
+            o += butterfly(V((xs, y, H + 0.14)), r, 'z')
+    o.append(box((0.3, 0.12, 0.004), V((0.0, 0.0, H + 0.003)), 'label', 0))
+    save(P('cdu'), o)
+
+
 if __name__ == '__main__':
     only = set(os.environ.get('ONLY', '').split(',')) - {''}
-    for f in (crah, chiller, dry_cooler, cooling_tower, pipe_support, pipe_bands, pipe_valve, pipe_sleeve, aisle_roof, aisle_door):
+    for f in (crah, chiller, dry_cooler, cooling_tower, pipe_support, pipe_bands, pipe_valve, pipe_sleeve, aisle_roof, aisle_door, cdu):
         if not only or f.__name__ in only:
             f()

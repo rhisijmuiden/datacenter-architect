@@ -703,6 +703,17 @@ Alles wordt elke speldag bewaard (compact, zoals de statistieken in Voortgang): 
 - **In de wereld**: hostingverkeer is in de netwerkoverlay een brede, felle oranje stroom van de core routers naar de hostinghallen en langs de rijen; de punten lopen sneller naar de dagpiek. Busjes in de kleuren van het hostingmerk (logo en naam op de zijkant) rijden overdag over de openbare weg, vaker met hostinglocaties elders. De gong is een derde groter.
 - Saveformaat 17; oude saves krijgen een lege statuspagina en het eerste event na 10 dagen.
 
+**Fase E (gebouwd)**: GPU- en AI-cloud, samen met de AI-racks van 30 tot 100 kW en vloeistofkoeling. Geen micromanagement: het team bestelt en installeert zelf.
+
+- **GPU-racks** staan achteraan in de hostinghal (rol GPU, roze in de lijst). Het beleid *Ontwerp GPU-racks* kiest per rack: **koeldeur 40 kW** (4 servers, 32 GPU's, 70% van de warmte via water, geen CDU nodig maar 30% blijft in de lucht van de hal), **vloeistof 70 kW** (6 servers, 48 GPU's, 80% via water) of **rack-scale 100 kW** (9 servers, 72 GPU's, 85% via water). De twee vloeistofontwerpen hebben **CDU's** nodig.
+- **CDU** (coolant distribution unit, 1 x 2 cellen, € 220.000, 800 kW vloeistof, eigen 3D-model) in de koelcategorie; pas na het onderzoek vloeistofkoeling. Te weinig CDU-capaciteit in de hal zet de vloeistofracks uit (storing *geen CDU*, met fix-knop). De hallkaart stelt CDU's voor (tekort en N+1), Niveau omhoog plaatst ze mee.
+- **Servers**: een GPU-server heeft 8 GPU's, kost € 180.000 en heeft 21 dagen levertijd. Het team bestelt op basis van vraag en contracten plus een reserve (voorraadbeleid: 0, 15 of 35%), en bouwt alleen zoveel GPU-racks als de hal aan stroom, luchtkoeling, CDU en PDU-grootte aankan. Wat ontbreekt staat als advies bovenaan het tabblad.
+- **Op aanvraag**: GPU-klanten huren GPU-uren (gemiddeld 6 GPU's, € 2,40 per uur bij normaal prijsniveau). Geen vrije GPU's: klanten gaan weg (uitverkocht-dagen tellen mee).
+- **Gereserveerd**: AI-startups vragen blokken (64-vouden of 512 GPU's) voor 3 tot 24 maanden tegen € 1,50 tot € 2,10 per uur, te leveren binnen 7 tot 28 dagen; een aanbod vervalt na 10 dagen. Jij tekent of slaat af. Te laat geleverd: halve maandprijs als boete en -2 reputatie. Het beleid *GPU's voor contracten* bepaalt hoeveel sales mag reserveren (30, 60 of 90%).
+- **Tabblad GPU-cloud** (Hosting): tegels, advies, grafiek van de bezetting (gereserveerd, bezig, vraag, online), warmte per rack (raster per hal, kW en vloeistofaandeel), keuze van het rackontwerp en de contracten met de citaten van de oprichters ("We hebben 512 GPU's nodig. Liefst gisteren.").
+- Interne afrekening: een GPU-rack betaalt huur naar verhouding van zijn kW. Directeur stelt voor: naar vloeistof als CDU's er staan, terug naar koeldeur als ze ontbreken, minder reserveren als on-demand uitverkocht raakt.
+- Saveformaat 18; oude saves houden hun GPU-klanten en krijgen het koeldeurontwerp.
+
 ## Automatisering en personeel
 
 - **Geen micromanagement** (Reinder, 19 november 2026): personeel en klanten draaien autonoom op de achtergrond als levendige opvulling. De speler richt zich op ontwerpen, bouwen en uitbreiden, en kijkt daarna hoe zijn datacenter leeft.

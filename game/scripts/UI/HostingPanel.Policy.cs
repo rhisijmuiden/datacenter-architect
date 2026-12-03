@@ -49,6 +49,8 @@ public partial class HostingPanel
             HostPolicy.Peak => Loc.T("hpol_now_peak", G(s.HostingP95)),
             HostPolicy.Backup => Loc.T("hpol_now_backup", N(h.Count(h.Customers, HostProduct.Backup)),
                 Ui.Money((long)Math.Round((h.Count(h.Customers, HostProduct.Web) + h.Count(h.Customers, HostProduct.Vps)) * HostingCatalog.BackupStoragePerCustomer * h.Pol(HostPolicy.Backup)))),
+            HostPolicy.GpuRack => Loc.T("hpol_now_gpurack", N(s.GpuRacksNeeded), N(s.GpuRackTier.Kw, "0"), N(s.GpuRackTier.Gpus)),
+            HostPolicy.GpuSales => Loc.T("hpol_now_gpusales", N(s.GpuCommitted), N(s.GpuTotal)),
             _ => Loc.T("hpol_now_marketing", Ui.Money(HostingCatalog.MarketingCost[h.Pol(HostPolicy.Marketing)])),
         };
     }

@@ -126,8 +126,11 @@ public partial class GameState
                 else
                 {
                     var n = rep.CrahsForNPlus1(this, cont);
-                    if (n <= 0) plan.Skipped.Add(new(hall, LevelUpStep.CoolN1, "bms_skip_has"));
-                    else plan.Actions.Add(new LevelUpAction { Hall = hall, Step = LevelUpStep.CoolN1, Obj = ObjKind.Crah, Count = n, Cost = Catalog.Objects[ObjKind.Crah].Cost * n });
+                    var cdu = rep.Upgrades.FirstOrDefault(u => u.Kind == HallUpgradeKind.Cdu);
+                    if (n <= 0 && cdu == null) plan.Skipped.Add(new(hall, LevelUpStep.CoolN1, "bms_skip_has"));
+                    else if (n > 0) plan.Actions.Add(new LevelUpAction { Hall = hall, Step = LevelUpStep.CoolN1, Obj = ObjKind.Crah, Count = n, Cost = Catalog.Objects[ObjKind.Crah].Cost * n });
+                    // phase E: GPU racks on direct liquid cooling get their CDUs in the same step
+                    if (cdu != null) plan.Actions.Add(new LevelUpAction { Hall = hall, Step = LevelUpStep.CoolN1, Obj = ObjKind.Cdu, Count = cdu.Count, Cost = cdu.Cost });
                 }
             }
             plan.Hours = Math.Max(plan.Hours, hours);

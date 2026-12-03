@@ -137,9 +137,22 @@ public static class ServerFill
                     for (var i = 0; i < 2 && u + 4 <= top - 2; i++) Add(Model.Jbod4U, Vendors[2]);
                 }
                 break;
-            default:
+            case 3:
                 for (var i = 0; i < 15 && u + 2 <= top; i++) Add(Model.Game2U, Vendors[2]);
                 break;
+            default:
+            {
+                // phase E: GPU racks (role 4 + design): four 8U GPU servers behind a rear door, or 3U liquid-cooled
+                // GPU trays with a 1U switch tray after every three in the denser designs
+                var tier = role - 4;
+                if (tier <= 0) for (var i = 0; i < 4; i++) { Add(Model.Gpu8U, Vendors[0]); if (u < top) { list.Add(new Unit(u, 1, Model.Blank, Vendors[2])); u++; } }
+                else
+                {
+                    var n = tier == 1 ? 6 : 9;
+                    for (var i = 0; i < n; i++) { Add(Model.Gpu3U, Vendors[0]); if (i % 3 == 2) Add(Model.Switch1U, Vendors[2]); }
+                }
+                break;
+            }
         }
         return list;
     }

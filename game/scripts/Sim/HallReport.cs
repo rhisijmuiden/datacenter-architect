@@ -20,7 +20,7 @@ public class HallSide
 }
 
 /// <summary>Something the hall can still get: a hall upgrade or a device to place.</summary>
-public enum HallUpgradeKind { Containment, Busbar, Pdu, EdgeSwitch, Crah }
+public enum HallUpgradeKind { Containment, Busbar, Pdu, EdgeSwitch, Crah, Cdu }
 
 public class HallUpgrade
 {
@@ -51,6 +51,8 @@ public class HallReport
     /// <summary>All racks in the hall (any status), live racks, racks that run and racks that are online.</summary>
     public int Racks, LiveRacks, Running, Online;
     public double NeedKw;
+    /// <summary>Phase E: heat left in the air, heat for the CDUs and the CDU capacity in the hall.</summary>
+    public double AirNeedKw, CduNeedKw, CduKw;
 
     // ---- power ----
     public readonly HallSide A = new() { Side = FeedSide.A }, B = new() { Side = FeedSide.B };
@@ -113,7 +115,12 @@ public class HallReport
         r.LiveRacks = racks.Count(o => o.Status == ObjStatus.Live);
         r.Running = r.Power?.RunningRacks ?? 0;
         r.Online = r.Net?.Online ?? 0;
-        r.NeedKw = racks.Sum(o => o.Def.PowerKw);
+        var roles = s.GpuRoles();
+        r.NeedKw = racks.Sum(o => s.RackKwOf(o, roles));
+        // phase E: GPU racks send part of their heat into water; the CRAH units only see what stays in the air
+        r.AirNeedKw = roles == null ? r.NeedKw : racks.Sum(o => s.AirKwOf(o, roles));
+        r.CduNeedKw = roles == null ? 0 : racks.Sum(o => s.CduNeedOf(o, roles));
+        r.CduKw = s.CduKwIn(hall);
         if (infra != null)
             foreach (var o in racks)
                 if (o.Status == ObjStatus.Live && infra.Down.Contains(o.Id)) { var why = infra.Reason(o.Id); r.Down[why] = r.Down.GetValueOrDefault(why) + 1; }
@@ -179,15 +186,16 @@ public class HallReport
         r.UnitKw = CrahUnit(s, hall);
         r.CoolKw = r.Power?.CoolKw ?? r.CrahKw;
         if (s.Creative.NoCoolingLimit) r.CoolKw = Math.Max(r.CoolKw, r.CrahKw);
-        r.RejectLimited = r.NeedKw > 0 && r.CoolKw + 1e-6 < Math.Min(r.CrahKw, r.NeedKw);
-        r.CoolLevel = r.NeedKw <= 0 ? HallLevel.None : caps.Count == 0 || (r.RejectLimited && r.CoolKw + 1e-6 < r.NeedKw) ? HallLevel.Short : Level(caps, r.NeedKw);
+        r.RejectLimited = r.AirNeedKw > 0 && r.CoolKw + 1e-6 < Math.Min(r.CrahKw, r.AirNeedKw);
+        r.CoolLevel = r.AirNeedKw <= 0 ? HallLevel.None : caps.Count == 0 || (r.RejectLimited && r.CoolKw + 1e-6 < r.AirNeedKw) ? HallLevel.Short : Level(caps, r.AirNeedKw);
+        if (r.CduNeedKw > r.CduKw + 1e-6) r.CoolLevel = HallLevel.Short;
         r.Pue = Math.Max(1.08, cont.Pue - s.PueSaving);
 
         // ---- headroom: racks that still fit with one feed, one port and their cooling ----
         var freeKw = totalKw - r.NeedKw;
         var byPower = totalOutlets == int.MaxValue ? (int)Math.Floor(freeKw / rackKw + 1e-9) : Math.Min(totalOutlets - r.Racks, (int)Math.Floor(freeKw / rackKw + 1e-9));
         var byNet = r.Ports - r.Racks;
-        var byCool = (int)Math.Floor((r.CoolKw - r.NeedKw) / rackKw + 1e-9);
+        var byCool = (int)Math.Floor((r.CoolKw - r.AirNeedKw) / rackKw + 1e-9);
         var limits = new[] { (byPower, "power"), (byNet, "network"), (byCool, "cooling") };
         var min = limits.OrderBy(x => x.Item1).First();
         r.Headroom = Math.Max(0, min.Item1);
@@ -262,12 +270,25 @@ public class HallReport
         }
 
         // ---- cooling: CRAH units until one may fail (N+1), then containment ----
-        if (NeedKw > 0 && CoolLevel < HallLevel.NPlus1)
+        if (AirNeedKw > 0 && CoolLevel < HallLevel.NPlus1 && CrahsForNPlus1(s) > 0)
         {
             var count = CrahsForNPlus1(s);
             var d = Catalog.Objects[ObjKind.Crah];
             Upgrades.Add(new HallUpgrade { Kind = HallUpgradeKind.Crah, Obj = ObjKind.Crah, Count = count, Cost = d.Cost * count, Priority = CoolLevel == HallLevel.Short ? 2 : 6,
                 Blocked = s.CanAfford(d.Cost) ? null : "msg_no_money" });
+        }
+        // ---- phase E: CDUs for GPU racks on direct liquid cooling, one spare so a CDU may fail ----
+        if (CduNeedKw > 0)
+        {
+            var units = (int)Math.Round(CduKw / HostingCatalog.CduKw);
+            var want = (int)Math.Ceiling(CduNeedKw / HostingCatalog.CduKw - 1e-9) + 1;
+            if (want > units)
+            {
+                var d = Catalog.Objects[ObjKind.Cdu];
+                var count = want - units;
+                Upgrades.Add(new HallUpgrade { Kind = HallUpgradeKind.Cdu, Obj = ObjKind.Cdu, Count = count, Cost = d.Cost * count, Priority = CduNeedKw > CduKw + 1e-6 ? 1 : 6,
+                    Blocked = s.CanAfford(d.Cost) ? null : "msg_no_money" });
+            }
         }
         if (GameState.PendingContainment(room) < Containment.ColdCorridor || room.Upgrade == 1)
             Upgrades.Add(new HallUpgrade { Kind = HallUpgradeKind.Containment, Cost = GameState.HallUpgradeCost(room), Hours = Catalog.Containments[room.Containment + 1].Hours, Priority = 8,
@@ -282,11 +303,11 @@ public class HallReport
         var caps = s.Objects.Where(o => o.Kind == ObjKind.Crah && o.Status == ObjStatus.Live && !o.Broken && o.Floor == Room.Floor && Room.Contains(o.X, o.Z))
             .Select(o => o.Def.CoolingKw * Catalog.LevelFactor(o.Level) * (1 + cont.CoolingBonus) * s.CrahFactor).ToList();
         var unit = CrahUnit(s, Room, 1, level);
-        if (caps.Count >= 2 && caps.Sum() - caps.Max() + 1e-6 >= NeedKw) return 0;
+        if (caps.Count >= 2 && caps.Sum() - caps.Max() + 1e-6 >= AirNeedKw) return 0;
         for (var n = 1; n < 200; n++)
         {
             caps.Add(unit);
-            if (caps.Sum() - caps.Max() + 1e-6 >= NeedKw) return n;
+            if (caps.Sum() - caps.Max() + 1e-6 >= AirNeedKw) return n;
         }
         return 200;
     }
