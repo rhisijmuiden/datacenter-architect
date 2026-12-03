@@ -42,6 +42,8 @@ public class RemoteSite
     public double Let { get; set; }
     /// <summary>Upgrade under way to the next size (racks added when done).</summary>
     public int UpgradeTo { get; set; } = -1;
+    /// <summary>Multi-site: the own campus this managed site became (0 = still only managed). It keeps running beside it.</summary>
+    public int CampusId { get; set; }
     [JsonIgnore] public double Fill => Racks <= 0 ? 0 : Occupied / (double)Racks;
 }
 

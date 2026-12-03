@@ -119,6 +119,7 @@ public partial class Main : Node3D
     void SetState(GameState s)
     {
         _state = s;
+        _company = Company.Of(s);
         _sim = new Simulation(s);
         _world.Build(s, _sim);
         _landRev = s.LandRevision;
@@ -141,7 +142,7 @@ public partial class Main : Node3D
     void StartGame(GameState s, bool fresh)
     {
         StopWalk(); StopPhoto(); ResetOutages();
-        Profile.Instance.Merge(s.Achieved, s.ScenarioId, s.ScenarioMedal, s.Date.ToString("yyyy-MM-dd"));
+        Profile.Instance.Merge(s.Head.Achieved, s.Head.ScenarioId, s.Head.ScenarioMedal, s.Date.ToString("yyyy-MM-dd"));
         _menu?.QueueFree(); _menu = null;
         _hud?.QueueFree();
         _coach?.QueueFree(); _coach = null;
@@ -175,6 +176,7 @@ public partial class Main : Node3D
             OpenInfo = OpenInfo, OpenHelp = () => OpenHelp(), OpenOptions = OpenOptions, OpenMenu = OpenPause, ToggleLanguage = ToggleLanguage,
             OpenSection = ToggleSection,
             Undo = DoUndo, Redo = DoRedo, TogglePlan = TogglePlan, OpenBlueprints = OpenBlueprintLibrary,
+            SwitchCampus = SwitchCampus, NewCampus = OpenNewCampus,
             OpenPower = OpenPower, OpenNetwork = OpenNetwork, OpenCompany = OpenCompany, OpenStaff = OpenStaff, OpenReputation = OpenReputation, OpenGrowth = OpenGrowth, ShowGenerators = ShowGenerators, ToggleOverlay = m => SetOverlay(_world.Overlay.Mode == (OverlayMode)m ? OverlayMode.None : (OverlayMode)m),
         };
         _ui.AddChild(_hud);
@@ -191,6 +193,7 @@ public partial class Main : Node3D
         _hud.UpdateStats(_state);
         _history.Clear(); RefreshUndo();
         UpdateGoals();
+        RefreshCampuses();
         if (fresh)
         {
             _hud.Notify(Loc.T(s.Options.AiCompetitors ? "msg_welcome_ai" : "msg_welcome", s.Options.Company));
@@ -369,10 +372,10 @@ public partial class Main : Node3D
             PanelKind.Company => new CompanyPanel(() => _state, Fail, want),
             PanelKind.Staff => new StaffPanel(() => _state, Fail, want),
             PanelKind.Reputation => new ReputationPanel(() => _state, Fail, want),
-            PanelKind.Growth => new GrowthPanel(() => _state, Fail, want),
+            PanelKind.Growth => new GrowthPanel(() => _state.Head, Fail, want) { ConvertSite = ConvertSite, GoToCampus = GoToCampus, NewCampus = OpenNewCampus, Campuses = () => _company, RenameCampus = RenameCampus, ViewCampus = () => _state },
             PanelKind.Power => new PowerPanel(() => _state, Fail, want),
-            PanelKind.Progress => new ProgressPanel(() => _state, StartPhoto, want),
-            PanelKind.Hosting => new HostingPanel(() => _state, Fail, want),
+            PanelKind.Progress => new ProgressPanel(() => _state.Head, StartPhoto, want),
+            PanelKind.Hosting => new HostingPanel(() => _state.Head, Fail, want),
             PanelKind.Building => new BuildingPanel(() => _state, Fail, r => { CloseDrawer(); ShowRoom(r); }, LevelUpHalls),
             _ => new NetworkPanel(() => _state, Fail, want, item => _hud.Pick(item), ShowObject),
         };
@@ -552,7 +555,7 @@ public partial class Main : Node3D
         _swSim.Restart();
         if (hours > 0)
         {
-            if (_playing) _state.Advance(hours);
+            if (_playing) _company.Advance(hours);
             _sim.Tick(hours);
         }
         _swSim.Stop();
@@ -569,19 +572,22 @@ public partial class Main : Node3D
         {
             _cam.Yaw += (float)delta * 0.04f; // slow spin behind the title screen
             _cam.SetView(_cam.Yaw, _cam.Pitch, _cam.Distance, _cam.Position);
-            _sim.ClearMessages(); _state.ClearNotes();
+            _sim.ClearMessages(); _state.ClearNotes(); _company?.Inbox.Clear();
             return;
         }
         if (_sim.Messages.Count > 0 || _state.Notes.Count > 0) ShowNotes();
         _sim.ClearMessages(); _state.ClearNotes();
-        if (_state.Bankrupt) ShowBankrupt();
+        // notes from the campuses that are not in view (and from the HQ on behalf of this one)
+        _company.CollectAll();
+        if (_company.Inbox.Count > 0) ShowCampusNotes();
+        if (_state.Head.Bankrupt) ShowBankrupt();
         FollowDrag(delta);
         CheckLand();
         // the status bar formats a dozen numbers and counts all devices: ten times a second is plenty
         _hudTimer -= delta;
         if (_hudTimer <= 0) { _hudTimer = 0.1; _hud.UpdateStats(_state); }
         _goalTimer -= delta;
-        if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); }
+        if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); RefreshCampuses(); }
         _autosaveTimer += delta;
         if (_autosaveTimer > AppSettings.Instance.AutosaveMinutes * 60) { _autosaveTimer = 0; Autosave(); _hud.Notify(Loc.T("msg_autosaved"), Brand.Ok); }
     }
@@ -957,6 +963,12 @@ public partial class Main : Node3D
                 UpdateGhost();
             }
             if (k.Keycode == Key.Space) { var s = _speed == 0 ? 1 : 0; _speed = s; _hud.SetSpeed(s); }
+            // multi-site: Ctrl+1..9 shows campus 1..9 (Ctrl+1 = HQ)
+            if ((k.CtrlPressed || k.MetaPressed) && k.Keycode is >= Key.Key1 and <= Key.Key9)
+            {
+                SwitchCampus((int)(k.Keycode - Key.Key1));
+                GetViewport().SetInputAsHandled(); return;
+            }
             if (k.Keycode is Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4) { _speed = (int)(k.Keycode - Key.Key0); _hud.SetSpeed(_speed); }
             // Cmd on a Mac works like Ctrl
             var ctrl = k.CtrlPressed || k.MetaPressed;
@@ -2875,6 +2887,8 @@ public partial class Main : Node3D
                 Inspect(free);
             }
         }
+        // --campus-demo [dialog|growth|switched]: multi-site M1, a second campus in Frankfurt being built (tabs, new-campus dialog, Growth › Locations)
+        if (args.Contains("--campus-demo") && _state != null) CampusDemo(args);
         // --bms-demo: a second datacenter with three more halls in different states, then building management (infra sketch board 9)
         if (args.Contains("--bms-demo") && _state != null)
         {

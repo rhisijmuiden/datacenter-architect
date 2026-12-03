@@ -63,7 +63,7 @@ public partial class GameState
 {
     CompanyLogo _logo;
     /// <summary>The company logo (round 3). Older saves get one made from the company name.</summary>
-    public CompanyLogo Logo { get => _logo ??= CompanyLogo.For(Options?.Company); set => _logo = value; }
+    public CompanyLogo Logo { get => Branch ? Head.Logo : _logo ??= CompanyLogo.For(Options?.Company); set { if (Branch) Head.Logo = value; else _logo = value; } }
 
     /// <summary>Renames the company (logo initials follow when they were not set by hand).</summary>
     public string Rename(string name)

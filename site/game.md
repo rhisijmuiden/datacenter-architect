@@ -71,6 +71,7 @@ You can switch back from test to stable at any time; the next update takes you t
 - <kbd>Ctrl</kbd>+<kbd>S</kbd> saves quickly (on a Mac <kbd>Cmd</kbd> works as well as <kbd>Ctrl</kbd> for save, undo and redo).
 - **Autosave**: three rotating autosaves, by default every 5 minutes and when you quit. Change how often under Options › Game.
 - **Continue** in the main menu loads your latest save.
+- A save is a folder with one file for the company and one per campus (`site-1.json` is the head office). Saves from before multiple campuses load as campus 1 and are written as a folder the next time.
 - Older saves keep working after an update; new features that would change an old game (like weather effects) stay off for it.
 
 Achievements and your best scenario medals are kept in a profile over all saves. Timelapse pictures are stored per game.
@@ -106,6 +107,7 @@ Options open from the main menu, the pause menu and the gear at the bottom of th
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Game speed (4 = fastest, a game year in about 15 minutes) |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Quick save |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>8</kbd> | Show campus 1 to 8 (1 = HQ) |
 | <kbd>[</kbd> / <kbd>]</kbd> | Narrower or wider curved road |
 | <kbd>Esc</kbd> | Close a screen, cancel, or open the game menu |
 

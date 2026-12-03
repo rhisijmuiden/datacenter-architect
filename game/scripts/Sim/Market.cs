@@ -120,6 +120,7 @@ public partial class GameState
 
     public void AddNews(string key, string arg = null, int kind = 0)
     {
+        if (Branch) { Head.AddNews(key, arg, kind); return; }
         if (!Options.News) return;
         News.Insert(0, new NewsItem { Day = Day, Key = key, Arg = arg, Kind = kind });
         if (News.Count > Market.MaxNews) News.RemoveRange(Market.MaxNews, News.Count - Market.MaxNews);

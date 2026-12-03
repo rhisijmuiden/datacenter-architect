@@ -71,6 +71,7 @@ Je kunt altijd van test terug naar stabiel; de volgende update brengt je naar de
 - <kbd>Ctrl</kbd>+<kbd>S</kbd> slaat snel op (op een Mac werkt <kbd>Cmd</kbd> net zo goed als <kbd>Ctrl</kbd> voor opslaan, ongedaan maken en opnieuw).
 - **Autosave**: drie autosaves die elkaar afwisselen, standaard elke 5 minuten en bij afsluiten. Hoe vaak stel je in onder Opties › Spel.
 - **Verder spelen** in het hoofdmenu laadt je laatste savegame.
+- Een savegame is een map met één bestand voor het bedrijf en één per campus (`site-1.json` is het hoofdkantoor). Savegames van voor meerdere campussen laden als campus 1 en worden de volgende keer als map opgeslagen.
 - Oudere savegames blijven werken na een update; nieuwe dingen die een oud spel zouden veranderen (zoals weereffecten) blijven daarin uit.
 
 Prestaties en je beste scenariomedailles worden bewaard in een profiel over alle savegames. Timelapsefoto's worden per spel bewaard.
@@ -106,6 +107,7 @@ Opties open je vanuit het hoofdmenu, het pauzemenu en het tandwiel onderaan de b
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Spelsnelheid (4 = snelst, een speljaar in ongeveer 15 minuten) |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Ongedaan maken / opnieuw |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Snel opslaan |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>8</kbd> | Toon campus 1 t/m 8 (1 = HQ) |
 | <kbd>[</kbd> / <kbd>]</kbd> | Gebogen weg smaller of breder |
 | <kbd>Esc</kbd> | Scherm sluiten, annuleren of het spelmenu openen |
 

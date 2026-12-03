@@ -75,13 +75,15 @@ public partial class GameState
     /// <summary>Projects waiting in line; the first one is being worked on. Their money is paid when they are queued.</summary>
     public List<string> ResearchQueue { get; set; } = new();
     /// <summary>Points gathered for the project at the front of the queue.</summary>
-    public double ResearchProgress { get; set; }
+    public double ResearchProgress { get => Branch ? Head.ResearchProgress : _researchProgress; set { if (Branch) Head.ResearchProgress = value; else _researchProgress = value; } }
+    double _researchProgress;
 
     /// <summary>The R&D budget step (index into <see cref="ResearchTree.BudgetPerDay"/>): a policy, no micromanagement.
     /// Paid only on days the lab actually works on something.</summary>
-    public int ResearchBudget { get; set; }
+    public int ResearchBudget { get => Branch ? Head.ResearchBudget : _researchBudget; set { if (Branch) Head.ResearchBudget = value; else _researchBudget = value; } }
+    int _researchBudget;
 
-    public void SetResearchBudget(int level) { ResearchBudget = Math.Clamp(level, 0, ResearchTree.BudgetPerDay.Length - 1); Touch(false); }
+    public void SetResearchBudget(int level) { if (Branch) { Head.SetResearchBudget(level); return; } ResearchBudget = Math.Clamp(level, 0, ResearchTree.BudgetPerDay.Length - 1); Touch(false); }
 
     /// <summary>Speed factor of the chosen budget.</summary>
     [JsonIgnore] public double ResearchBudgetSpeed => ResearchTree.BudgetSpeed[Math.Clamp(ResearchBudget, 0, ResearchTree.BudgetSpeed.Length - 1)];
@@ -98,20 +100,31 @@ public partial class GameState
     {
         get
         {
+            // one research tree for the company: researchers at every campus work on it (multi-site)
+            if (Branch) return Head.ResearchPerDay;
             if (!Has(Exec.Research)) return 0;
-            var people = Staff.Where(e => e.Role == StaffRole.Researcher && e.TrainingDaysLeft <= 0).Sum(e => e.Speed);
-            if (people <= 0) return 0;
-            var pts = people * ResearchTree.PointsPerResearcher * (1 + 0.15 * Training(Exec.Research));
-            pts += 0.25 * Certs.Count(c => c.Valid);
-            var active = Deals.Where(d => d.State == DealState.Active).ToList();
-            if (active.Count > 0 && active.Average(d => d.Satisfaction) >= 75) pts += 0.5;
-            return pts * ResearchBudgetSpeed;
+            var own = CampusResearch();
+            var others = AllCampuses.Where(c => !ReferenceEquals(c, this)).Sum(c => c.CampusResearch());
+            return (own + others) * ResearchBudgetSpeed;
         }
+    }
+
+    /// <summary>Research points of this campus's own researchers, before the budget.</summary>
+    double CampusResearch()
+    {
+        var people = Staff.Where(e => e.Role == StaffRole.Researcher && e.TrainingDaysLeft <= 0).Sum(e => e.Speed);
+        if (people <= 0) return 0;
+        var pts = people * ResearchTree.PointsPerResearcher * (1 + 0.15 * Training(Exec.Research));
+        pts += 0.25 * Certs.Count(c => c.Valid);
+        var active = Deals.Where(d => d.State == DealState.Active).ToList();
+        if (active.Count > 0 && active.Average(d => d.Satisfaction) >= 75) pts += 0.5;
+        return pts;
     }
 
     /// <summary>Why a project cannot be queued now (null = it can).</summary>
     public string CanResearch(string id)
     {
+        if (Branch) return Head.CanResearch(id);
         if (!ResearchTree.ById.TryGetValue(id, out var def)) return "msg_nothing_changed";
         if (Done(id) || ResearchQueue.Contains(id)) return "msg_nothing_changed";
         if (!Has(Exec.Research)) return "msg_needs_research_mgr";
@@ -125,6 +138,7 @@ public partial class GameState
 
     public string QueueResearch(string id)
     {
+        if (Branch) return Head.QueueResearch(id);
         var why = CanResearch(id);
         if (why != null) return why;
         var def = ResearchTree.ById[id];
@@ -138,6 +152,7 @@ public partial class GameState
     /// <summary>Take a project out of the queue: its money comes back, and so do projects that needed it.</summary>
     public void CancelResearch(string id)
     {
+        if (Branch) { Head.CancelResearch(id); return; }
         var i = ResearchQueue.IndexOf(id);
         if (i < 0) return;
         foreach (var later in ResearchQueue.Skip(i + 1).Where(x => ResearchTree.ById[x].Requires.Contains(id)).ToList()) CancelResearch(later);
