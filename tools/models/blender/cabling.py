@@ -108,7 +108,7 @@ def fibre_drop(name, tray_mat, y=TY, z=TZ, into=-0.12):
     save(P(name), o)
 
 
-def ladder(name, full=True):
+def ladder(name, full=True, LY=LY, LZ=LZ):
     """Galvanised cable ladder with C-rails, rungs every 25 cm and black power cables tied to it."""
     reset(); o = []
     for s in (-1, 1):
@@ -240,5 +240,147 @@ def build():
                        ((1.0, 0.004, 0.02), (0, BUS_A + 0.054, BUS_Z + 0.055), 'accent_power')])
 
 
+# ---------------- routes out of the hall (WorldView.CableRoutes.cs) ----------------
+# Runs that leave the rows and carry on to the meet-me room and the UPS/switch rooms. Every piece is centred on its
+# own run (y = 0) and runs along X, so the game can turn and shift it onto any cell. Fibre stays at the height of the
+# row trays; power climbs to a tier over it (PZ) at the end of each row, so the two never cross at the same height.
+PZ = LZ + 0.34                                    # rung height of the power trunk
+
+
+def sloped(o, x0, z0, x1, z1, y, size_yz, m, bevel=0.0):
+    """A straight bar from (x0, z0) to (x1, z1) at y, size_yz = (width across, height)."""
+    L = math.hypot(x1 - x0, z1 - z0)
+    a = math.atan2(z1 - z0, x1 - x0)
+    o.append(box((L, size_yz[0], size_yz[1]), V(((x0 + x1) / 2, y, (z0 + z1) / 2)), m, bevel, (0, -a, 0)))
+
+
+def ladder_rise(name):
+    """The end of a power row: the ladder climbs from the row up to the power trunk that crosses the end of the row."""
+    reset(); o = []
+    x0, z0, x1, z1 = -0.5, LZ, -0.17, PZ
+    for s in (-1, 1):
+        yy = s * LW / 2
+        sloped(o, x0, z0 + 0.03, x1, z1 + 0.03, yy, (0.004, 0.08), 'galvanised')
+        sloped(o, x0, z0 - 0.01, x1, z1 - 0.01, yy - s * 0.012, (0.025, 0.004), 'galvanised')
+    for k in range(3):
+        t = (k + 0.5) / 3
+        o.append(box((0.025, LW, 0.018), V((x0 + (x1 - x0) * t, 0, z0 + (z1 - z0) * t)), 'galvanised', 0))
+    for i, (dy, r, m) in enumerate([(-0.12, 0.016, 'cable_dark'), (-0.08, 0.016, 'cable_dark'), (-0.04, 0.016, 'cable_dark'),
+                                    (0.0, 0.016, 'cable_dark'), (0.05, 0.011, 'paint_grey'), (0.085, 0.011, 'paint_grey'), (0.12, 0.009, 'rubber')]):
+        pts = [V((-0.5, dy, LZ + 0.009 + r)), V((-0.42, dy, LZ + 0.012 + r)), V((-0.25, dy, PZ - 0.05 + r)), V((-0.1, dy, PZ + 0.009 + r)), V((0.0, dy, PZ + 0.009 + r))]
+        o.append(tube_path(smooth(pts, 3), r, m, 8))
+    save(P(name), o)
+
+
+def busbar_feed(name, stripe):
+    """End-feed unit at the end of a busbar run, with the feeder cables climbing into the power trunk."""
+    reset(); o = []
+    W, H = 0.1, 0.13
+    o.append(box((0.08, W, H), V((-0.46, 0, BUS_Z)), 'busbar_alu', 0.004))                    # last bit of bar
+    o.append(box((0.22, 0.2, 0.3), V((-0.31, 0, BUS_Z + 0.02)), 'paint_light', 0.01))         # feed box
+    o.append(box((0.006, 0.18, 0.03), V((-0.197, 0, BUS_Z + 0.12)), stripe, 0))               # feed colour band
+    o.append(box((0.004, 0.06, 0.04), V((-0.198, 0.04, BUS_Z - 0.02)), 'label', 0))
+    o.append(box((0.004, 0.03, 0.03), V((-0.198, -0.05, BUS_Z - 0.04)), 'hazard', 0))
+    for i, dy in enumerate((-0.05, 0.0, 0.05)):
+        o.append(cyl(0.02, 0.03, V((-0.31, dy, BUS_Z + 0.185)), 'rubber', 10, bevel=0.003))   # glands
+        pts = [V((-0.31, dy, BUS_Z + 0.19)), V((-0.31, dy, PZ - 0.05)), V((-0.24, dy, PZ + 0.03)), V((-0.05, dy, PZ + 0.03)), V((0.0, dy, PZ + 0.03))]
+        o.append(tube_path(smooth(pts, 3), 0.018, 'cable_dark', 8))
+    save(P(name), o)
+
+
+def tray_node(name, z, mat):
+    """Where a tray turns or branches: a square floor with rounded corner guards, open on every side."""
+    reset(); o = []
+    w = TW + 0.04
+    o.append(box((w, w, 0.006), V((0, 0, z + 0.003)), mat, 0))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            o.append(box((0.06, 0.006, TH), V((sx * (w / 2 - 0.03), sy * (w / 2 - 0.003), z + TH / 2)), mat, 0))
+            o.append(box((0.006, 0.06, TH), V((sx * (w / 2 - 0.003), sy * (w / 2 - 0.03), z + TH / 2)), mat, 0))
+    for k in range(3):
+        o.append(box((0.012, w - 0.02, 0.012), V((-0.1 + k * 0.1, 0, z - 0.006)), mat, 0))
+    o.append(tube_path([V((-w / 2, -0.06, z + 0.02)), V((0, 0, z + 0.025)), V((0.06, w / 2, z + 0.02))], 0.011, 'fiber_jacket', 8))
+    save(P(name), o)
+
+
+def ladder_node(name):
+    """Where the power trunk turns or branches: a square ladder frame with a cable bundle crossing it."""
+    reset(); o = []
+    w = LW + 0.06
+    for s in (-1, 1):
+        o.append(box((w, 0.004, 0.08), V((0, s * w / 2, PZ + 0.03)), 'galvanised', 0))
+        o.append(box((0.004, w, 0.08), V((s * w / 2, 0, PZ + 0.03)), 'galvanised', 0))
+    for k in range(3):
+        o.append(box((0.025, w, 0.018), V((-0.12 + k * 0.12, 0, PZ)), 'galvanised', 0))
+    for dy in (-0.08, -0.03, 0.02):
+        o.append(tube_path([V((-w / 2, dy, PZ + 0.03)), V((dy * 0.5, dy * 0.5, PZ + 0.03)), V((dy, w / 2, PZ + 0.03))], 0.016, 'cable_dark', 8))
+    save(P(name), o)
+
+
+def sleeve(name, z, w, h):
+    """Fire-stop sleeve where a run passes through a wall: a steel collar packed with red intumescent pillows."""
+    reset(); o = []
+    t, d = 0.04, 0.16                                   # frame thickness, depth through the wall
+    W, Hh = w + 2 * t + 0.04, h + 2 * t + 0.08
+    zc = z + h / 2 + 0.03
+    o.append(box((d, W, t), V((0, 0, zc + Hh / 2 - t / 2)), 'galvanised', 0.004))
+    o.append(box((d, W, t), V((0, 0, zc - Hh / 2 + t / 2)), 'galvanised', 0.004))
+    for s in (-1, 1):
+        o.append(box((d, t, Hh), V((0, s * (W / 2 - t / 2), zc)), 'galvanised', 0.004))
+        o.append(box((0.01, W + 0.04, Hh + 0.04), V((s * d / 2, 0, zc)), 'galvanised', 0.003))   # wall flange
+        o.append(box((0.012, w + 0.02, 0.05), V((s * (d / 2 + 0.006), 0, zc + Hh / 2 - t - 0.03)), 'red_paint', 0.006))  # pillows
+        o.append(box((0.004, 0.08, 0.03), V((s * (d / 2 + 0.008), W / 2 - 0.09, zc - Hh / 2 + 0.03)), 'label', 0))
+    o.append(box((d - 0.02, w + 0.02, 0.05), V((0, 0, zc + Hh / 2 - t - 0.03)), 'red_paint', 0.006))
+    save(P(name), o)
+
+
+def tray_riser(name, mat):
+    """1 m of fibre tray standing upright (z 0..1), scaled to the height it climbs."""
+    reset(); o = []
+    t = 0.006
+    o.append(box((t, TW, 1.0), V((0.05, 0, 0.5)), mat, 0))
+    for s in (-1, 1):
+        o.append(box((TH, t, 1.0), V((0.05 - TH / 2, s * (TW / 2 - t / 2), 0.5)), mat, 0))
+    for i in range(10):
+        m = FIBRE_MIX[i % len(FIBRE_MIX)]
+        o.append(cyl(0.0065, 1.0, V((0.035, -TW / 2 + 0.03 + i * (TW - 0.06) / 9, 0.5)), m, 6, bevel=0))
+    for zz in (0.25, 0.75):
+        o.append(box((0.03, TW + 0.02, 0.02), V((0.0, 0, zz)), 'fiber_jacket', 0.003))   # straps
+    save(P(name), o)
+
+
+def ladder_riser(name):
+    """1 m of cable ladder standing upright (z 0..1) with the power cables strapped to it."""
+    reset(); o = []
+    for s in (-1, 1):
+        o.append(box((0.08, 0.004, 1.0), V((0.04, s * LW / 2, 0.5)), 'galvanised', 0))
+    for k in range(4):
+        o.append(box((0.018, LW, 0.025), V((0.07, 0, 0.125 + k * 0.25)), 'galvanised', 0))
+    for dy, r, m in [(-0.1, 0.016, 'cable_dark'), (-0.05, 0.016, 'cable_dark'), (0.0, 0.016, 'cable_dark'), (0.06, 0.011, 'paint_grey'), (0.1, 0.009, 'rubber')]:
+        o.append(cyl(r, 1.0, V((0.07 - 0.009 - r, dy, 0.5)), m, 8, bevel=0))
+    save(P(name), o)
+
+
+def build_routes():
+    fibre_tray('route_tray', 'tray_orange', y=0.0)
+    far('route_tray_far', [((1.0, TW, TH), (0, 0.0, TZ + TH / 2), 'tray_orange')])
+    tray_node('route_tray_node', TZ, 'tray_orange')
+    far('route_tray_node_far', [((TW + 0.04, TW + 0.04, TH), (0, 0.0, TZ + TH / 2), 'tray_orange')])
+    hanger('route_hanger_tray', TZ, TW, 0.0)
+    ladder('route_ladder', True, LY=0.0, LZ=PZ)
+    far('route_ladder_far', [((1.0, LW, 0.05), (0, 0.0, PZ + 0.02), 'galvanised')])
+    ladder_node('route_ladder_node')
+    far('route_ladder_node_far', [((LW + 0.06, LW + 0.06, 0.05), (0, 0.0, PZ + 0.02), 'galvanised')])
+    hanger('route_hanger_ladder', PZ - 0.009, LW, 0.0)
+    ladder_rise('route_ladder_rise')
+    busbar_feed('route_busbar_feed_a', 'accent_power')
+    busbar_feed('route_busbar_feed_b', 'paint_light')
+    sleeve('route_sleeve_tray', TZ, TW, TH)
+    sleeve('route_sleeve_ladder', PZ - 0.02, LW, 0.1)
+    tray_riser('route_riser_tray', 'tray_orange')
+    ladder_riser('route_riser_ladder')
+
+
 if __name__ == '__main__':
     build()
+    build_routes()

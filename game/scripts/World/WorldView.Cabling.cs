@@ -41,7 +41,7 @@ public partial class WorldView
     static Basis CableBasis(int rot) => Basis.Identity.Rotated(Vector3.Up, -(rot % 4) * Mathf.Pi / 2);
 
     /// <summary>Collects the cabling over the racks of one data hall.</summary>
-    static void HallCabling(CableRuns runs, Room hall, IEnumerable<PlacedObject> racks, float y)
+    static void HallCabling(CableRuns runs, Room hall, IEnumerable<PlacedObject> racks, List<RackRun> rows, float y)
     {
         foreach (var o in racks)
         {
@@ -67,6 +67,29 @@ public partial class WorldView
                 if (hang) runs.Add(true, "cable_hanger_ladder", o.X, o.Z, xf);
             }
         }
+        // short gaps in a row: the runs carry on over them, without drops
+        foreach (var run in rows)
+            foreach (var a in run.Gaps)
+            {
+                var (x, z) = run.Cell(a);
+                var xf = new Transform3D(CableBasis(run.Rot), new Vector3(x + 0.5f, y, z + 0.5f));
+                var hang = (x + z) % 2 == 0;
+                runs.Add(true, "cable_tray_fiber", x, z, xf);
+                runs.Add(false, "cable_tray_fiber_far", x, z, xf);
+                if (hang) runs.Add(true, "cable_hanger_fiber", x, z, xf);
+                if (hall.Busbar)
+                {
+                    runs.Add(true, "busbar_a", x, z, xf);
+                    runs.Add(true, "busbar_b", x, z, xf);
+                    runs.Add(false, "busbar_far", x, z, xf);
+                }
+                else
+                {
+                    runs.Add(true, "cable_ladder", x, z, xf);
+                    runs.Add(false, "cable_ladder_far", x, z, xf);
+                    if (hang) runs.Add(true, "cable_hanger_ladder", x, z, xf);
+                }
+            }
     }
 
     /// <summary>The yellow FiberRunner over the frames of a meet-me room, with a drop into each frame.</summary>
@@ -91,7 +114,7 @@ public partial class WorldView
                 var mesh = Assets.Mesh("made/" + model + ".glb", Models.MadeMat);
                 if (mesh == null) continue;
                 // drops, taps and hangers are thin: no shadows. Trays, ladders and busbars cast them close by.
-                var shadow = near && !model.EndsWith("_drop") && !model.Contains("hanger") && model != "busbar_tap";
+                var shadow = near && !model.EndsWith("_drop") && !model.Contains("hanger") && model != "busbar_tap" && !model.Contains("sleeve") && !model.Contains("feed");
                 foreach (var xf in chunks.Values)
                 {
                     var mi = Assets.Many(_objects, mesh, xf, null, shadow);
