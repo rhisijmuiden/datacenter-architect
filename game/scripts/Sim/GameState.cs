@@ -28,6 +28,9 @@ public class Building
     public bool Raising { get; set; }
     public double RaiseLeft { get; set; }
     public double RaiseHours { get; set; }
+    /// <summary>Multi-site M4: rods on the roof and down conductors (lightning), sills and barrier slots at the doors plus a sump pump (flood).</summary>
+    public bool LightningRods { get; set; }
+    public bool FloodGuard { get; set; }
     public bool Contains(int x, int z) => x >= X && z >= Z && x < X + W && z < Z + D;
     /// <summary>Whether the building has this floor (the basement included).</summary>
     public bool HasFloor(int f) => f == GameState.BasementFloor ? Basement : f >= 0 && f < Floors;
@@ -58,6 +61,8 @@ public class Room
     public Containment Containment { get; set; }
     /// <summary>Data halls: overhead busbar with an A and a B run.</summary>
     public bool Busbar { get; set; }
+    /// <summary>Data halls (multi-site M4): gas suppression with VESDA detection (hall upgrade code 3).</summary>
+    public bool GasSuppression { get; set; }
     /// <summary>Upgrade in progress: 1 = next containment level, 2 = busbar. Hours left in UpgradeLeft.</summary>
     public int Upgrade { get; set; }
     public double UpgradeLeft { get; set; }
@@ -1196,6 +1201,7 @@ public partial class GameState
     {
         if (r.Upgrade == 1) r.Containment++;
         else if (r.Upgrade == 2) r.Busbar = true;
+        else if (r.Upgrade == 3) r.GasSuppression = true;
         r.Upgrade = 0; r.UpgradeLeft = 0;
         NextQueuedUpgrade(r);
         Touch();
@@ -1215,6 +1221,7 @@ public partial class GameState
                 Touch(false);
             }
         }
+        DisasterTick();
         foreach (var b in Buildings.Where(b => b.Raising).ToList())
         {
             b.RaiseLeft -= hours;
@@ -1225,7 +1232,8 @@ public partial class GameState
             r.UpgradeLeft -= hours;
             if (r.UpgradeLeft <= 0 || Creative.InstantBuild)
             {
-                Note(r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey, NotePlace.Of(r));
+                if (r.Upgrade == 3) Note("msg_gas_done", HallCode(r), NotePlace.Of(r));
+                else Note(r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey, NotePlace.Of(r));
                 FinishHallUpgrade(r);
             }
         }

@@ -195,7 +195,7 @@ public partial class Thumbnails : Node
             or ObjKind.Barrier or ObjKind.SlidingGate or ObjKind.SlidingGateLarge or ObjKind.PedGate or ObjKind.Bollard or ObjKind.SpeedGate or ObjKind.GuardPodium => Brand.Critical,
         ObjKind.ReceptionDesk or ObjKind.LogoWall or ObjKind.CheckInKiosk => Brand.Power,
         ObjKind.Tree or ObjKind.Shrub or ObjKind.Plant or ObjKind.Bench or ObjKind.ParkBench or ObjKind.PicnicTable or ObjKind.TerraceSet
-            or ObjKind.WasteBin or ObjKind.Planter or ObjKind.Flagpole or ObjKind.SmokingShelter or ObjKind.SiteSign or ObjKind.BikeRack or ObjKind.BikeShed or ObjKind.LampPost => Brand.Ok,
+            or ObjKind.WasteBin or ObjKind.Planter or ObjKind.Flagpole or ObjKind.SmokingShelter or ObjKind.SiteSign or ObjKind.Wadi or ObjKind.BikeRack or ObjKind.BikeShed or ObjKind.LampPost => Brand.Ok,
         _ => new Color("#8fa1b0"),
     };
 

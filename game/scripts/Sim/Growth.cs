@@ -11,6 +11,7 @@ public partial class GameState
     void GrowthDay(int day)
     {
         EnsureCompetitors();
+        CampusDisasterDay(day);
         if (Branch)
         {
             // another campus: its own energy, office tenants and deliveries; the market, managed sites, the hosting

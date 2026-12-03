@@ -198,7 +198,7 @@ public partial class GameState
     [JsonIgnore] public List<BackboneLink> BackboneLinks => Head.Links;
 
     /// <summary>The geo product of a contract and, on the second location, the contract it copies.</summary>
-    GameState CampusById(int id) => AllCampuses.FirstOrDefault(c => c.CampusId == id);
+    public GameState CampusById(int id) => AllCampuses.FirstOrDefault(c => c.CampusId == id);
 
     public BackboneLink LinkBetween(int a, int b, LinkKind kind) => BackboneLinks.FirstOrDefault(l => l.Kind == kind && l.Between(a, b));
 

@@ -1906,6 +1906,10 @@ public partial class Main : Node3D
                     actions.Add((OutageUi.FixText(outage), () => FixOutage(fix), true));
                 }
                 var hall = r;
+                // multi-site M4: fire protection of the hall
+                lines.Add(r.GasSuppression ? "✓ " + Loc.T("inspect_gas") : r.Upgrade == 3 ? "⟳ " + Loc.T("res_gas_busy") : "• " + Loc.T("inspect_no_gas"));
+                if (!r.GasSuppression && r.Upgrade != 3 && r.Stage == Stage.Done)
+                    actions.Add((Loc.T("action_gas", Ui.Money(GameState.GasCost(r))), () => Act(_state.InstallGas(hall)), _state.CanGas(r) == null));
                 hallBody = (report.Sig() + Loc.Language + HallCard.Tab, () => HallCard.Build(_state, report, u => ApplyHallUpgrade(hall, u),
                     () => OpenPowerTree(infra.Tree?.SourcesIn(hall).FirstOrDefault(n => n.Obj != null)?.Obj), () => OpenPanel(PanelKind.Network, NetworkPanel.TabTree), RefreshInspectNow));
                 // what the hall is sold as and for whom is set only in Company › Contracts (sketch board 7); here it is shown
@@ -2006,6 +2010,11 @@ public partial class Main : Node3D
                 var tb = b;
                 bActions.Add((b.Floors >= Catalog.MaxFloors ? Loc.T("action_add_level_max") : Loc.T("action_add_level", Ui.Money(GameState.LevelCost(b))),
                     () => Act(_state.AddLevel(tb)), _state.CanAddLevel(b) == null));
+                // multi-site M4: lightning rods and flood barriers
+                if (b.LightningRods || b.FloodGuard)
+                    lines.Add("✓ " + string.Join(" · ", new[] { b.LightningRods ? Loc.T("insp_rods") : null, b.FloodGuard ? Loc.T("insp_guard") : null }.Where(x => x != null)));
+                if (!b.LightningRods) bActions.Add((Loc.T("action_rods", Ui.Money(GameState.RodsCost(b))), () => Act(_state.Protect(tb, true)), _state.CanProtect(b, true) == null));
+                if (!b.FloodGuard) bActions.Add((Loc.T("action_guard", Ui.Money(_state.GuardCost(b))), () => Act(_state.Protect(tb, false)), _state.CanProtect(b, false) == null));
             }
             _hud.Inspect(Loc.T(Catalog.Buildings[b.Kind].NameKey), lines, bActions);
             return;
@@ -2895,6 +2904,8 @@ public partial class Main : Node3D
         if (args.Contains("--campus-demo") && _state != null) CampusDemo(args);
         // --backbone-demo [map|card|plan|contracts|mmr|post]: multi-site M3, the backbone between campuses and geo contracts
         if (args.Contains("--backbone-demo") && _state != null) BackboneDemo(args);
+        // --disaster-demo [flood|lightning|fire|gas|drill|map|panel]: multi-site M4, disasters and the DR test
+        if (args.Contains("--disaster-demo") && _state != null) DisasterDemo(args);
         // --bms-demo: a second datacenter with three more halls in different states, then building management (infra sketch board 9)
         if (args.Contains("--bms-demo") && _state != null)
         {

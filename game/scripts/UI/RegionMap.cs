@@ -363,6 +363,7 @@ public partial class RegionMap : Control
 
         // the backbone between your campuses
         DrawBackbone(company, font, semi);
+        DrawFailovers(company, semi);
 
         // cities
         foreach (var c in Cities.All)
@@ -428,6 +429,38 @@ public partial class RegionMap : Control
         }
 
         ScaleBar(font);
+    }
+
+    /// <summary>
+    /// Multi-site M4: while a disaster or DR test runs, a thick arrowed line from the stricken campus to the partner that
+    /// took over (orange for a disaster, cyan for a test), with the traffic that moved and the failover clock.
+    /// </summary>
+    void DrawFailovers(Company company, Font semi)
+    {
+        foreach (var s in company.Campuses)
+        {
+            if (s.ActiveDisaster is not { Partner: > 0 } d) continue;
+            var to = company.ById(d.Partner);
+            if (to == null) continue;
+            var a = Screen(CampusAt(s)); var b = Screen(CampusAt(to));
+            if (a.DistanceTo(b) < 4) continue;
+            var col = d.Drill ? Brand.Cooling : Brand.Fiber;
+            DrawLine(a, b, new Color(col, 0.2f), 12, true);
+            DrawLine(a, b, col, 3.5f, true);
+            var dir = (b - a).Normalized(); var nrm = new Vector2(-dir.Y, dir.X);
+            var len = a.DistanceTo(b);
+            var n = Math.Max(2, (int)(len / 40));
+            for (var k = 0; k < n; k++)
+            {
+                var t = (float)((_clock * 0.5 + k / (double)n) % 1);
+                var p = a.Lerp(b, t);
+                DrawColoredPolygon(new[] { p + dir * 7, p - dir * 4 + nrm * 5, p - dir * 4 - nrm * 5 }, Brand.Ink);
+            }
+            var pulse = 0.5f + 0.5f * Mathf.Sin((float)_clock * 6);
+            DrawCircle(a, 14 + 8 * pulse, new Color(d.Drill ? Brand.Cooling : Brand.Critical, 0.35f * (1 - pulse)));
+            var text = Loc.T(d.Drill ? "map_drill" : "map_failover") + " · " + d.Gbps.ToString("0.#", Culture) + " Gbit/s · " + IncidentCard.Clock(s.Hours - d.StartHour);
+            Tag((a + b) / 2 + nrm * -16, text, col, semi, 13);
+        }
     }
 
     static readonly HashSet<string> LabelLeft = new() { "middenmeer", "rotterdam", "brussels", "paris" };
