@@ -683,6 +683,15 @@ Alles wordt elke speldag bewaard (compact, zoals de statistieken in Voortgang): 
 - **Rivaliserende hosters**: HostHamster (goedkoop), Wolkje Hosting (normaal) en Brikserve Cloud (duur) groeien mee met de markt. Elke 3 tot 5 maanden verandert er een van prijs: duurder geeft drie weken lang 40% meer aanmeldingen (bij tevredenheid vanaf 60), goedkoper drie weken 40% meer churn naar "elders goedkoper". Marktaandeel op het tabblad Klanten.
 - Saveformaat 16; oude saves krijgen het standaardbeleid, de rivalen en een melding.
 
+**Fase C (gebouwd)**: eigen hostinghal en hostinglocatie.
+
+- **Hostinghal**: een datazaal met doel Eigen cloud heet een hostinghal en krijgt de code **HH-01** in plaats van DH-01. Het team verdeelt de racks zelf over vier **racksoorten**, in verhouding tot wat de servers doen: VPS-nodes (cyaan lichtbalk), dedicated (groen, servers van verschillende merken), opslag (blauw, diskshelves) en gameservers (violet). Elke soort heeft een eigen vulling en lampjes; de lichtbalken pulseren sneller naarmate het hostingverkeer naar de dagpiek gaat. Op de deuren staat het logo van het hostingbedrijf.
+- **Burn-in ruimte** (nieuwe zone, ook burn-in racks in een magazijn): nieuwe servers draaien 48 uur proef, 12 per rack. Ongeveer 3% van de nieuwe servers is dood bij aankomst; de burn-in vangt ze voordat een klant ze krijgt. Zonder burn-in gaan ze mis bij de klant (3 tickets per server, lagere tevredenheid). De lampjes lopen per plank van rood naar groen; een enkele blijft rood knipperen.
+- **DDoS-scrubber** in de meet-me room: 100 Gbit/s per stuk. Gamers trekken aanvallen aan (kans per dag tot 3,5%). Wordt een aanval volledig gewassen, dan merkt niemand iets; anders daalt de uptime en vertrekt een deel van de gamers.
+- **Supportvloer** (nieuwe zone): richt zichzelf in met bureaus, een **hostingwand** (schermen met tickets, verkeer en het merk; mag ook in de NOC) en een **gong**. Support beantwoordt tot 25% meer tickets. De gong wordt geslagen bij een groot contract en bij elke 1.000 klanten: de schijf zwaait en je hoort hem.
+- **Hostinglocatie** (sjabloon in het locatiesysteem): klein 24 racks (€ 3,5 mln, 90 dagen), middel 96 racks (€ 11 mln, 150 dagen), groot 240 racks (€ 26 mln, 210 dagen), per open land, te bouwen vanaf Hosting › Capaciteit of Groei › Locaties. Een lokaal team draait hem; je betaalt personeel, energie voor de racks in gebruik en onderhoud. Hij vult zich met de servers die niet meer op de campus passen. Uitbreiden naar een grotere maat kan.
+- Het tabblad Capaciteit toont de racksoorten, de ruimtes rond de hal (wat ze opleveren en wat er nog ontbreekt) en de hostinglocaties. Geen nieuw saveformaat.
+
 ## Automatisering en personeel
 
 - **Geen micromanagement** (Reinder, 19 november 2026): personeel en klanten draaien autonoom op de achtergrond als levendige opvulling. De speler richt zich op ontwerpen, bouwen en uitbreiden, en kijkt daarna hoe zijn datacenter leeft.

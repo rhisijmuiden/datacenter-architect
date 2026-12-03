@@ -102,6 +102,22 @@ public class HostingCompany
     /// <summary>Proposals of the hosting director the player waved away, with the day they may come back.</summary>
     public Dictionary<string, double> Snoozed { get; set; } = new();
 
+    // ---- hosting phase C: the hall around the racks ----
+    /// <summary>Dead-on-arrival servers: the fraction carried to the next day, caught in the burn-in room, found by a customer.</summary>
+    public double DoaCarry { get; set; }
+    public int DoaCaught { get; set; }
+    public int DoaField { get; set; }
+    /// <summary>DDoS attacks seen and fully cleaned by the scrubbers; size and day of the last one.</summary>
+    public int DdosSeen { get; set; }
+    public int DdosScrubbed { get; set; }
+    public double LastDdosGbps { get; set; }
+    public double LastDdosDay { get; set; } = -1;
+    /// <summary>The gong: customer thousands already celebrated, strikes so far and what the last one was for.</summary>
+    public int GongMilestone { get; set; }
+    public int GongRings { get; set; }
+    public string GongWhy { get; set; }
+    public string GongArg { get; set; }
+
     public int Pol(HostPolicy k) => Policies != null && Policies.TryGetValue(k, out var v) ? v : HostingCatalog.PolicyDefault(k);
 
     public int Level(HostProduct p) => PriceLevel.TryGetValue(p, out var v) ? v : 1;
@@ -168,7 +184,7 @@ public partial class GameState
         }
     }
     [JsonIgnore] public int CloudRacksBuilt => Objects.Count(o => o.Kind == ObjKind.Rack && o.Status == ObjStatus.Live && HallOf(o)?.Zone == HallZone.OwnCloud);
-    [JsonIgnore] public int ServerCapacity => CloudRacks * HostingCatalog.ServersPerRack;
+    [JsonIgnore] public int ServerCapacity => (CloudRacks + RemoteCloudRacks) * HostingCatalog.ServersPerRack;
     [JsonIgnore] public double HostingKw => Hosting.Started ? Hosting.TotalServers * 0.35 : 0;
     [JsonIgnore] public int PalletRacks => Objects.Count(o => o.Kind == ObjKind.PalletRack && o.Status == ObjStatus.Live);
     [JsonIgnore] public int Workbenches => Objects.Count(o => o.Kind == ObjKind.Workbench && o.Status == ObjStatus.Live);
@@ -260,6 +276,7 @@ public partial class GameState
         if (d == null || d.Signed || !Hosting.BigDeals.Contains(d)) return "msg_nothing_changed";
         d.Signed = true; d.DeadlineDay = Day + 60; d.EndDay = Day + d.Months * 30;
         Notes.Add(("msg_host_deal_signed", d.Name));
+        RingGong("gong_deal", d.Name);
         Touch(false);
         return null;
     }
@@ -417,8 +434,9 @@ public partial class GameState
         }
         // support tickets: more customers, more tickets; hosting engineers and 24/7 support answer them
         h.Tickets = TicketCustomers / 250.0 + (h.Uptime < 0.99 ? 20 : 0);
+        var hall = HostingHallDay(day, tally);
         var answered = TicketsAnswered;
-        var target = (answered >= h.Tickets ? 85 : 85 - (h.Tickets - answered) * 4) + PolicySatisfaction();
+        var target = (answered >= h.Tickets ? 85 : 85 - (h.Tickets - answered) * 4) + PolicySatisfaction() + hall;
         // a mild abuse policy now and then lands an IP range on a blocklist: mail of the neighbours bounces for a day
         if (abuse == 0 && hosted > 500 && local.NextDouble() < 0.02) { h.Satisfaction = Math.Max(0, h.Satisfaction - 6); Notes.Add(("msg_host_blocklist", null)); }
         h.Satisfaction = Math.Clamp(h.Satisfaction + (target - h.Satisfaction) * 0.05, 0, 100);

@@ -298,6 +298,9 @@ public partial class HostingPanel
         }
         pv.AddChild(Wrapped(Loc.T("hs_nodes_help")));
         _content.AddChild(pc);
+        // hosting phase C: the own hosting hall, the rooms around it and the hosting locations
+        _content.AddChild(HallCard(s));
+        _content.AddChild(SitesCard(s));
 
         _content.AddChild(RangeBar(s));
         var st = s.HostSamplesSince(Ranges[_range]);

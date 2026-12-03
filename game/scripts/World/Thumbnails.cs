@@ -190,7 +190,7 @@ public partial class Thumbnails : Node
         ObjKind.Generator or ObjKind.Transformer or ObjKind.Switchgear or ObjKind.Ups or ObjKind.Battery or ObjKind.Pdu or ObjKind.Pdu75 or ObjKind.Pdu300 or ObjKind.DieselTank
             or ObjKind.UndergroundTank or ObjKind.SolarPanel or ObjKind.WindTurbine or ObjKind.BatteryContainer or ObjKind.EvCharger => Brand.Power,
         ObjKind.Crah or ObjKind.Chiller or ObjKind.CoolingTower or ObjKind.DryCooler => Brand.Cooling,
-        ObjKind.FiberPit or ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch or ObjKind.Spine or ObjKind.EdgeSwitch24 or ObjKind.EdgeSwitch48 or ObjKind.NocWall or ObjKind.Rack => Brand.Fiber,
+        ObjKind.FiberPit or ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch or ObjKind.Spine or ObjKind.EdgeSwitch24 or ObjKind.EdgeSwitch48 or ObjKind.NocWall or ObjKind.Rack or ObjKind.DdosScrubber => Brand.Fiber,
         ObjKind.CameraPole or ObjKind.CameraDome or ObjKind.SecurityWall or ObjKind.GlassLodge or ObjKind.GuardBooth or ObjKind.Intercom
             or ObjKind.Barrier or ObjKind.SlidingGate or ObjKind.SlidingGateLarge or ObjKind.PedGate or ObjKind.Bollard or ObjKind.SpeedGate or ObjKind.GuardPodium => Brand.Critical,
         ObjKind.ReceptionDesk or ObjKind.LogoWall or ObjKind.CheckInKiosk => Brand.Power,
@@ -362,6 +362,8 @@ public partial class Thumbnails : Node
             RoomType.Switchgear => new[] { (ObjKind.Switchgear, 0f, -0.6f, 0) },
             RoomType.Transformer => new[] { (ObjKind.Transformer, 0f, -0.3f, 0) },
             RoomType.Warehouse or RoomType.Storage => new[] { (ObjKind.PalletRack, 0f, -0.6f, 0) },
+            RoomType.BurnIn => new[] { (ObjKind.BurnInRack, 0f, -0.6f, 0), (ObjKind.Workbench, 0f, 0.5f, 2) },
+            RoomType.SupportFloor => new[] { (ObjKind.HostingWall, 0f, -0.9f, 0), (ObjKind.Desk, -0.4f, 0.4f, 2), (ObjKind.Gong, 1.6f, 0.3f, 3) },
             RoomType.LoadingDock => new[] { (ObjKind.PalletJack, 0f, 0f, 0) },
             RoomType.Security => new[] { (ObjKind.Terminal, 0f, -0.6f, 0) },
             _ => Array.Empty<(ObjKind, float, float, int)>(),

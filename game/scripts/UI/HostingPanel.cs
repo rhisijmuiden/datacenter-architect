@@ -103,7 +103,7 @@ public partial class HostingPanel : Modal
         var h = s.Hosting;
         var live = _tab == TabBandwidth ? $"|{(int)(s.Hours * 2)}" : "";
         return $"{_tab}|{_range}|{Loc.Language}|{Funny}|{(int)s.Day}|{h.Started}|{h.Samples.Count}|{h.TotalCustomers}|{h.Stock}|{h.Orders.Count}|{h.BigDeals.Count}:{h.BigDeals.Count(b => b.Signed)}|" +
-               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}|{string.Join(",", h.Policies.Select(kv => $"{kv.Key}{kv.Value}"))}|{h.Snoozed.Count}|{h.RivalWave}" + live;
+               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}|{string.Join(",", h.Policies.Select(kv => $"{kv.Key}{kv.Value}"))}|{h.Snoozed.Count}|{h.RivalWave}|{h.GongRings}|{h.DdosSeen}|{s.Sites.Count}" + live;
     }
 
     void Refresh(bool force)

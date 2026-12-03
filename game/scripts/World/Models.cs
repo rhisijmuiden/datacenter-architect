@@ -270,6 +270,7 @@ public static class Models
         [ObjKind.ReceptionDesk] = "reception_desk", [ObjKind.LogoWall] = "logo_wall", [ObjKind.SpeedGate] = "speed_gate", [ObjKind.CheckInKiosk] = "checkin_kiosk", [ObjKind.GuardPodium] = "guard_podium",
         [ObjKind.Printer] = "printer", [ObjKind.Whiteboard] = "whiteboard", [ObjKind.Armchair] = "armchair", [ObjKind.Lockers] = "lockers",
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
+        [ObjKind.BurnInRack] = "burnin_rack", [ObjKind.DdosScrubber] = "ddos_scrubber", [ObjKind.HostingWall] = "hosting_wall", [ObjKind.Gong] = "gong",
     };
 
     /// <summary>Glowing brand colours and lamp heads of the made models.</summary>
@@ -284,6 +285,7 @@ public static class Models
         "led_port" => Leds.Port,
         "led_port_amber" => Leds.PortAmber,
         "led_status" => Leds.Status,
+        "led_burnin" => Leds.BurnIn,
         "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
@@ -338,6 +340,13 @@ public static class Models
                     var flap = new Node3D { Name = name, Position = new Vector3(x, 0, 0), RotationDegrees = new Vector3(0, yaw, 0) }; n.AddChild(flap);
                     Assets.Place(flap, "made/speed_gate_flap.glb", Vector3.Zero, 1, 0, MadeMat);
                 }
+                return true;
+            case ObjKind.Gong:
+                // hosting phase C: the frame, and the disc on its own node "Disc" at the hanging point (WorldView swings it)
+                if (!Assets.Has("made/gong_disc.glb")) return false;
+                Assets.Place(n, "made/gong.glb", Vector3.Zero, 1, 0, MadeMat);
+                var disc = new Node3D { Name = "Disc", Position = new Vector3(0, 1.66f, 0) }; n.AddChild(disc);
+                Assets.Place(disc, "made/gong_disc.glb", Vector3.Zero, 1, 0, MadeMat);
                 return true;
             case ObjKind.WindTurbine:
                 if (!Assets.Has("made/wind_rotor.glb")) return false;

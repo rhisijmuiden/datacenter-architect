@@ -633,7 +633,7 @@ public partial class Main : Node3D
         if (slow) AreaSound(t, floor, zoom);
     }
 
-    static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security };
+    static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security, RoomType.SupportFloor };
 
     /// <summary>Step 11 round 3: what the area under the camera sounds like, and the music mood that goes with it.</summary>
     void AreaSound(Vector3 t, int floor, float zoom)
@@ -2000,6 +2000,8 @@ public partial class Main : Node3D
             RoomType.Noc or RoomType.Security => Cap("zone_cap_consoles", N(ObjKind.Desk)),
             RoomType.Soc => Cap("zone_cap_consoles", N(ObjKind.SocDesk)),
             RoomType.Lab => Cap("zone_cap_benches", N(ObjKind.LabBench)),
+            RoomType.SupportFloor => Cap("zone_cap_desks", N(ObjKind.Desk)),
+            RoomType.BurnIn => Cap("zone_cap_burnin", N(ObjKind.BurnInRack) * HostingCatalog.BurnInSlots),
             _ => "",
         } + " · " + Loc.T("zone_cap_area", r.Area);
     }
@@ -2722,7 +2724,7 @@ public partial class Main : Node3D
         }
         if (args.Contains("--rep-demo")) RepDemo();
         if (args.Contains("--growth-demo")) GrowthDemo();
-        if (args.Contains("--hosting-demo")) HostingDemo();
+        if (args.Contains("--hosting-demo")) HostingDemo(args.Contains("--hosting-hall"));
         if (args.Contains("--progress-demo")) await ProgressDemo();
         if (args.Contains("--photo")) StartPhoto();
         if (args.Contains("--award-demo")) AwardDemo(args.Contains("--close"));
@@ -3194,9 +3196,10 @@ public partial class Main : Node3D
     }
 
     /// <summary>Hosting phase A screenshots: a hosting company that has been running for most of a year on two cloud halls.</summary>
-    void HostingDemo()
+    void HostingDemo(bool withHall = false)
     {
         var s = _state;
+        if (withHall) HostingHallDemo(s);
         s.Options.Creative = false; s.Options.Events = false;
         s.Grandfathered = Enum.GetValues<Exec>().ToList();
         s.Money = 400_000_000;
@@ -3218,6 +3221,34 @@ public partial class Main : Node3D
         s.Hours = Math.Floor(s.Hours / 24) * 24 + 20.5;
         s.ClearNotes();
         SetState(s);
+        if (withHall)
+        {
+            // daylight, looking into the ground floor; the gongs mid-swing
+            s.Hours = Math.Floor(s.Hours / 24) * 24 + 14;
+            SetView(0, false);
+            _world.StrikeGongs(0.35f);
+        }
+    }
+
+    /// <summary>Hosting phase C screenshots (--hosting-demo --hosting-hall): the lounge becomes the support floor (wall,
+    /// desks, gong), the warehouse a burn-in room, and the meet-me room gets a DDoS scrubber.</summary>
+    static void HostingHallDemo(GameState s)
+    {
+        var lounge = s.Rooms.First(r => r.Type == RoomType.Lounge && r.Floor == 0);
+        s.SetRoomType(lounge, RoomType.SupportFloor);
+        var sf = s.Rooms.First(r => r.Type == RoomType.SupportFloor);
+        var a = s.Refurnish(sf);
+        var wh = s.Buildings.First(b => b.Kind == BuildingKind.Warehouse);
+        wh.Stage = Stage.Done;
+        var burn = s.AddRoom(RoomType.BurnIn, wh.X, wh.Z, wh.W, wh.D, 0);
+        burn.Stage = Stage.Done;
+        s.PlaceZoneDoors(burn);
+        var b2 = s.Refurnish(burn);
+        PlacedObject scrub = null;
+        foreach (var (x, z) in new[] { (33, 25), (33, 22), (30, 25), (32, 25), (31, 25) })
+            if ((scrub = s.AddObject(ObjKind.DdosScrubber, x, z, 0, 0)) != null) break;
+        foreach (var o in s.Objects) if (o.Status != ObjStatus.Live && o.Kind != ObjKind.Rack) o.Status = ObjStatus.Live;
+        GD.Print($"hosting hall demo: support floor {a} pieces, burn-in {b2} pieces, scrubber {(scrub == null ? "none" : $"{scrub.X},{scrub.Z}")}");
     }
 
     void RepDemo()

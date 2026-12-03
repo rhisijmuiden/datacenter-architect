@@ -241,7 +241,7 @@ public static class CableRoutes
                     RoomType.Corridor => 0.8f,
                     RoomType.DataHall => 1.1f,
                     RoomType.MeetMe or RoomType.UpsRoom or RoomType.Switchgear or RoomType.Transformer or RoomType.Battery => 1.5f,
-                    RoomType.Storage or RoomType.LoadingDock or RoomType.Warehouse => 1.6f,
+                    RoomType.Storage or RoomType.LoadingDock or RoomType.Warehouse or RoomType.BurnIn => 1.6f,
                     _ => 3f,
                 };
                 foreach (var (x, z) in r.CellList()) if (In(x, z)) _cost[I(x, z)] = c;

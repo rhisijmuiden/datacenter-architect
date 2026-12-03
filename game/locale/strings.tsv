@@ -2226,3 +2226,18 @@ zone_cap_benches_one	{0} lab bench	{0} labtafel
 zone_cap_area	{0} m²	{0} m²
 hud_door_offer	Click to place this door · Esc to skip	Klik om deze deur te plaatsen · Esc slaat over
 hud_wall_box	Box: all four sides	Blok: alle vier de kanten
+room_burnin	Burn-in room	Inbrandruimte
+room_support_floor	Support floor	Supportvloer
+obj_burnin_rack	Burn-in shelf	Inbrandrek
+obj_ddos_scrubber	DDoS scrubber	DDoS-scrubber
+obj_gong	Gong	Gong
+obj_hosting_wall	Hosting wall	Hostingwand
+zone_cap_burnin	{0} burn-in slots	{0} inbrandplekken
+zone_cap_burnin_one	{0} burn-in slot	{0} inbrandplek
+msg_host_ddos_scrubbed	DDoS attack of {0} Gbit/s on a gameserver, cleaned by the scrubber. Nobody noticed.	DDoS-aanval van {0} Gbit/s op een gameserver, opgeschoond door de scrubber. Niemand merkte iets.
+msg_host_ddos_partly	DDoS attack of {0} Gbit/s: too big for the scrubbers, part of it got through.	DDoS-aanval van {0} Gbit/s: te groot voor de scrubbers, een deel kwam erdoor.
+msg_host_ddos_down	DDoS attack of {0} Gbit/s on a gameserver. Without a scrubber the hosting hall choked for a while.	DDoS-aanval van {0} Gbit/s op een gameserver. Zonder scrubber liep de hostinghal een tijd vast.
+msg_host_gong_customers	GONG! {0} hosting customers.	GONG! {0} hostingklanten.
+msg_host_gong_deal	GONG! Big hosting contract: {0}.	GONG! Groot hostingcontract: {0}.
+msg_host_site_started	Hosting location {0}: the build has started.	Hostinglocatie {0}: de bouw is begonnen.
+news_you_host_site	{0} builds its own hosting location in {1}.	{0} bouwt een eigen hostinglocatie in {1}.

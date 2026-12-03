@@ -284,6 +284,24 @@ public partial class GrowthPanel : Modal
                 flow.AddChild(card);
             }
             cv.AddChild(flow);
+            // hosting phase C: the template "hosting location" for the own hosting company
+            cv.AddChild(Ui.Heading("hsite_template", 12, Brand.InkDim));
+            if (!s.Hosting.Started) cv.AddChild(Plain(Loc.T("msg_needs_hosting"), 12, Brand.InkDim));
+            else
+            {
+                var hf = Stats();
+                foreach (var size in HostingCatalog.SiteSizes)
+                {
+                    var card = Card(Brand.Fiber, out var v, 200);
+                    v.AddChild(Title(Loc.T(size.Key), 15));
+                    v.AddChild(Plain(Loc.T("hsite_size_line", size.Racks, N(size.Racks * HostingCatalog.ServersPerRack)), 12, Brand.InkDim));
+                    v.AddChild(Plain(Loc.T("loc_size_days", N(s.HostSiteDays(_country, size.Size))), 12, Brand.InkDim));
+                    var sz = size.Size;
+                    v.AddChild(Act(Ui.Money(s.HostSiteCost(_country, sz)), st => st.BuildHostSite(_country, sz), s.CanBuildHostSite(_country, sz) == null));
+                    hf.AddChild(card);
+                }
+                cv.AddChild(hf);
+            }
             cv.AddChild(Ui.Heading("loc_buy_office", 12, Brand.InkDim));
             var of = Row();
             foreach (var m2 in Countries.OfficeSizes)
@@ -303,7 +321,7 @@ public partial class GrowthPanel : Modal
         foreach (var site in s.Sites)
         {
             var c = Countries.Get(site.Country);
-            var card = Card(site.Kind == SiteKind.Office ? Brand.Cooling : !site.Built ? Brand.Amber : s.Day < site.OfflineUntil ? Brand.Critical : Brand.Ok, out var v);
+            var card = Card(site.Kind == SiteKind.Office ? Brand.Cooling : site.Kind == SiteKind.Hosting && site.Built ? Brand.Fiber : !site.Built ? Brand.Amber : s.Day < site.OfflineUntil ? Brand.Critical : Brand.Ok, out var v);
             var head = Row();
             head.AddChild(Title(site.Kind == SiteKind.Office ? Loc.T("loc_office_name", site.City) : site.Name, 16));
             head.AddChild(Plain(Loc.T(c.Key), 13, Brand.InkDim));
@@ -312,6 +330,14 @@ public partial class GrowthPanel : Modal
             if (site.Kind == SiteKind.Office)
             {
                 v.AddChild(Plain(Loc.T("loc_office_line", N(site.M2), Pct(site.Let), Ui.Money((long)Math.Round((inc - cost) * 30))), 13, Brand.Ink));
+            }
+            else if (site.Kind == SiteKind.Hosting)
+            {
+                // hosting phase C: a hosting location of the own hosting company; it fills as the company grows (Hosting › Capacity)
+                var size = Loc.T(HostingCatalog.SiteSizes[site.Size].Key);
+                v.AddChild(Plain(!site.Built ? Loc.T("loc_building", size, N(Math.Ceiling(site.BuildDaysLeft)))
+                    : Loc.T("hsite_growth_line", s.Hosting.Name, N(site.Occupied), N(site.Racks), Ui.Money((long)Math.Round(-cost * 30))), 13, !site.Built ? Brand.Amber : Brand.Ink));
+                if (site.Built && !site.Linked) { var target = site; v.AddChild(Act(Loc.T("loc_link", Ui.Money(Countries.LinkCost)), st => st.LinkSite(target), s.CanLinkSite(site) == null)); }
             }
             else if (!site.Built)
             {
