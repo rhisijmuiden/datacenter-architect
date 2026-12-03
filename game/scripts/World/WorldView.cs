@@ -2014,7 +2014,7 @@ public partial class WorldView : Node3D
         CullMode = BaseMaterial3D.CullModeEnum.Disabled, NoDepthTest = false,
     };
 
-    public void ShowGhostDoor(Door d, bool ok)
+    public void ShowGhostDoor(Door d, bool ok, string text = null)
     {
         ClearGhost();
         var w = Catalog.Doors[d.Type].Width;
@@ -2022,6 +2022,13 @@ public partial class WorldView : Node3D
         var pos = d.Dir == 0 ? new Vector3(d.X, y + 1.1f, d.Z + w / 2f) : new Vector3(d.X + w / 2f, y + 1.1f, d.Z);
         var size = d.Dir == 0 ? new Vector3(0.4f, 2.2f, w) : new Vector3(w, 2.2f, 0.4f);
         _ghost.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, Position = pos, MaterialOverride = GhostMat(ok ? Brand.Ok : Brand.Critical) });
+        if (text != null)
+            _ghost.AddChild(new Label3D
+            {
+                Text = text, Font = _font, FontSize = 64, PixelSize = 0.014f, OutlineSize = 14, OutlineModulate = new Color("#111D2B"),
+                Modulate = Brand.Ink, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true,
+                Position = pos + new Vector3(0, 1.9f, 0),
+            });
     }
 
     /// <summary>Wall being dragged: a see-through wall on each edge, green where it goes up, red where it cannot.</summary>

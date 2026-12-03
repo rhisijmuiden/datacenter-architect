@@ -257,6 +257,7 @@ public partial class Main : Node3D
     void OnTool(BuildItem item)
     {
         _item = item; _rot = 0; _bpMirror = false; _dragStart = null; _curveA = _curveB = null; _world.ClearGhost();
+        if (item.Mode != Mode.Door) _offer = null;
         if (item.Mode == Mode.Curve) _curveWidth = CurvePath.DefaultWidth[(Surface)item.Arg];
         var inside = item.Mode is Mode.Room or Mode.Door or Mode.Row or Mode.Blueprint ||
             (item.Mode == Mode.Object && Catalog.Objects[(ObjKind)item.Arg].Where is Where.Room or Where.Hall or Where.Building);
@@ -877,6 +878,8 @@ public partial class Main : Node3D
         {
             if (_curveA != null) { _curveA = _curveB = null; UpdateGhost(); }
             else if (_dragStart != null) { _dragStart = null; UpdateGhost(); }
+            else if (_wallStart != null) { _wallStart = null; UpdateGhost(); }
+            else if (_offer != null) EndOffer();
             else if (_item.Mode != Mode.Select) _hud.Pick(BuildItem.Select);
             else OpenPause();
             GetViewport().SetInputAsHandled(); return;
@@ -913,6 +916,7 @@ public partial class Main : Node3D
         {
             var p = WallTool ? WallPoint(mm.Position) : PointAt(mm.Position);
             if (p == null) return;
+            if (_offer != null && !_offerLeft && p.Value.DistanceTo(_offerAnchor) >= 1.5f) _offerLeft = true;
             var cell = RoofItem ? RoofCell(mm.Position) ?? CellOf(p.Value) : CellOf(p.Value);
             var doorMoved = _item.Mode == Mode.Door && SnappedDoor(p.Value) is var a && SnappedDoor(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
             _hoverPoint = p.Value;
@@ -944,8 +948,8 @@ public partial class Main : Node3D
             }
             else if (_wallStart != null)
             {
-                var (ja, jb) = JoinedWall(_wallStart.Value, Corner(p.Value));
-                PlaceWall(ja, jb);
+                var end = Corner(p.Value);
+                PlaceWall(_wallStart.Value, end, p.Value);
                 _wallStart = null; UpdateGhost();
             }
             else if (_dragStart != null)
@@ -1028,7 +1032,7 @@ public partial class Main : Node3D
     /// <summary>The edges of the wall being dragged, or the one edge under the mouse before the drag starts.</summary>
     List<(int x, int z, int dir)> WallDrag()
     {
-        if (_wallStart is { } s) { var (a, b) = JoinedWall(s, Corner(_hoverPoint)); return GameState.WallLine(a.X, a.Y, b.X, b.Y); }
+        if (_wallStart is { } s) return DragEdges(s, Corner(_hoverPoint));
         var d = DoorAt(_hoverPoint);
         return new List<(int x, int z, int dir)> { (d.X, d.Z, d.Dir) };
     }
@@ -1040,6 +1044,17 @@ public partial class Main : Node3D
     /// </summary>
     Door SnappedDoor(Vector2 p)
     {
+        // a box of walls just drawn: its door stays on offer until the mouse moves off, then follows it near other walls
+        if (OfferedDoor() is { } offer)
+        {
+            if (!_offerLeft || p.DistanceTo(_offerAnchor) < 1.5f) return offer;
+            return SnapOnly(p) ?? offer;
+        }
+        return SnapOnly(p) ?? DoorAt(p);
+    }
+
+    Door SnapOnly(Vector2 p)
+    {
         var raw = DoorAt(p);
         var walls = ViewWalls();
         var doorEdges = _state.Doors.Where(o => o.Floor == raw.Floor).SelectMany(o => o.Edges()).ToHashSet();
@@ -1049,24 +1064,75 @@ public partial class Main : Node3D
             if (WallSnap.Fits(d, walls, doorEdges)) return _state.CanDoor(d) is null or "msg_no_money" or "msg_needs_research";
             return SwapTarget(d) != null;
         }
-        return WallSnap.SnapDoor(raw.Type, w, raw.Floor, p.X, p.Y, Good) ?? raw;
+        return WallSnap.SnapDoor(raw.Type, w, raw.Floor, p.X, p.Y, Good);
     }
 
-    void PlaceWall(Vector2I a, Vector2I b)
+    /// <summary>
+    /// The new wall edges of a drag from corner a to corner b: the sides of a box when the drag is at least
+    /// <see cref="GameState.BoxFrom"/> metres both ways (like the fence tool), else a straight wall joined to the walls it
+    /// stops just short of. Edges that already have a wall (or the facade) are left out.
+    /// </summary>
+    List<(int x, int z, int dir)> DragEdges(Vector2I a, Vector2I b)
+    {
+        var walls = ViewWalls();
+        List<(int x, int z, int dir)> edges;
+        if (GameState.WallBox(a.X, a.Y, b.X, b.Y) != null) edges = GameState.WallDragEdges(a.X, a.Y, b.X, b.Y);
+        else { var (ja, jb) = JoinedWall(a, b); edges = GameState.WallLine(ja.X, ja.Y, jb.X, jb.Y); }
+        return edges.Where(e => !walls.Contains(e)).ToList();
+    }
+
+    void PlaceWall(Vector2I a, Vector2I b, Vector2 mouse)
     {
         var glass = _item.Arg == 1;
-        var line = GameState.WallLine(a.X, a.Y, b.X, b.Y);
+        var line = DragEdges(a, b);
         if (line.Count == 0) return;
+        var floor = _world.ViewFloor;
         _state.Planning = _planMode;
-        var why = _state.CanWalls(_world.ViewFloor, line, out _, glass);
+        var why = _state.CanWalls(floor, line, out _, glass);
         _state.Planning = false;
         if (why != null) { if (why != "msg_nothing_changed") Fail(why); return; }
         var before = UndoHistory.Take(_state);
         PlanBegin(true);
-        _state.AddWalls(_world.ViewFloor, a.X, a.Y, b.X, b.Y, glass);
+        _state.AddWallEdges(floor, line, glass);
         PlanEnd();
         Record(before, _item.NameKey);
         _hud.UpdateStats(_state);
+        // a box of walls straight away offers its door: the door tool opens with the door on the best spot
+        if (GameState.WallBox(a.X, a.Y, b.X, b.Y) is { } box) OfferDoor(floor, box, mouse);
+    }
+
+    // ---------------- door offer after a box of walls ----------------
+    /// <summary>The box whose door is on offer (floor, cell rectangle), or null.</summary>
+    (int floor, (int x, int z, int w, int d) box)? _offer;
+    /// <summary>Where the mouse was when the box was drawn; the offer stays put until it moves away from there.</summary>
+    Vector2 _offerAnchor;
+    bool _offerLeft;
+    /// <summary>The wall tool to go back to once the door is in (or skipped).</summary>
+    BuildItem _offerReturn;
+
+    void OfferDoor(int floor, (int x, int z, int w, int d) box, Vector2 mouse)
+    {
+        var type = _state.BoxDoorType(box.x, box.z);
+        if (_state.SuggestDoor(floor, box.x, box.z, box.w, box.d, type) == null) return;
+        var back = _item;
+        _hud.Pick(new BuildItem(Mode.Door, (int)type));
+        _offer = (floor, box); _offerAnchor = mouse; _offerLeft = false; _offerReturn = back;
+        UpdateGhost();
+    }
+
+    /// <summary>The offered door in the door type picked now (the player may pick another type in the tray), or null.</summary>
+    Door OfferedDoor()
+    {
+        if (_offer is not { } o || _item.Mode != Mode.Door || o.floor != _world.ViewFloor) return null;
+        return _state.SuggestDoor(o.floor, o.box.x, o.box.z, o.box.w, o.box.d, (DoorType)_item.Arg);
+    }
+
+    /// <summary>Door placed or skipped: back to the wall tool.</summary>
+    void EndOffer()
+    {
+        if (_offer == null) return;
+        _offer = null;
+        _hud.Pick(_offerReturn);
     }
 
     /// <summary>The cells the paint tool would colour now: the drag, or with "whole space" every cell of the spaces under it.</summary>
@@ -1178,7 +1244,8 @@ public partial class Main : Node3D
                 var line = WallDrag();
                 var glass = _item.Arg == 1;
                 var wwhy = _state.CanWalls(_world.ViewFloor, line, out var free, glass);
-                var wtext = _wallStart == null ? null : $"{Loc.T(_item.NameKey)} · {free.Count} m · {Ui.Money(GameState.WallCost(free.Count, glass))}" + (wwhy != null && wwhy != "msg_nothing_changed" ? "\n" + Loc.T(wwhy) : "");
+                var boxed = _wallStart is { } ws && Corner(_hoverPoint) is var we && GameState.WallBox(ws.X, ws.Y, we.X, we.Y) != null;
+                var wtext = _wallStart == null ? null : (boxed ? Loc.T("hud_wall_box") + "\n" : "") + $"{Loc.T(_item.NameKey)} · {free.Count} m · {Ui.Money(GameState.WallCost(free.Count, glass))}" + (wwhy != null && wwhy != "msg_nothing_changed" ? "\n" + Loc.T(wwhy) : "");
                 _world.ShowGhostWalls(line, free.ToHashSet(), _world.ViewFloor, wtext, glass);
                 break;
             }
@@ -1194,7 +1261,8 @@ public partial class Main : Node3D
                 var door = SnappedDoor(_hoverPoint);
                 if (SwapTarget(door) is { } swap)
                     _world.ShowGhostDoor(new Door { Type = door.Type, X = swap.X, Z = swap.Z, Dir = swap.Dir, Floor = swap.Floor }, _state.CanSwapDoor(swap, door.Type) == null);
-                else _world.ShowGhostDoor(door, _state.CanDoor(door) == null);
+                else _world.ShowGhostDoor(door, _state.CanDoor(door) == null,
+                    OfferedDoor() is { } od && od.X == door.X && od.Z == door.Z && od.Dir == door.Dir ? Loc.T("hud_door_offer") : null);
                 break;
             case Mode.Object:
                 var gk = (ObjKind)_item.Arg;
@@ -1433,6 +1501,7 @@ public partial class Main : Node3D
         PlanEnd();
         Record(before, Catalog.Doors[d.Type].NameKey);
         _hud.UpdateStats(_state);
+        EndOffer();
     }
 
     bool RoofItem => _item.Mode == Mode.Object && Catalog.Objects[(ObjKind)_item.Arg].Where == Where.OutsideOrRoof;
@@ -2143,6 +2212,22 @@ public partial class Main : Node3D
                     _hud.Pick(new BuildItem(Mode.Wall, 0));
                     _wallStart = new Vector2I(5, 15); _hoverPoint = new Vector2(15.1f, 15.3f);
                     UpdateGhost();
+                    break;
+                case "box":
+                    // walls as a box: corner to corner in the hall's corner, only the two missing sides go up
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Wall, 0));
+                    _wallStart = new Vector2I(4, 4); _hoverPoint = new Vector2(10.1f, 7.1f);
+                    UpdateGhost();
+                    break;
+                case "offer":
+                    // the box is up and its door is on offer
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Wall, 0));
+                    PlaceWall(new Vector2I(4, 4), new Vector2I(10, 7), new Vector2(10.1f, 7.1f));
+                    _hoverPoint = new Vector2(10.1f, 7.1f);
+                    UpdateGhost();
+                    _cam.SetView(0.4f, 0.95f, 15, new Vector3(9, 0, 7));
                     break;
                 case "door":
                     // forgiving doors: the cursor is half a metre off the wall, the door slides onto it and shows green

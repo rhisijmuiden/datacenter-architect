@@ -55,5 +55,55 @@ public static partial class TestRunner
         var d3 = WallSnap.SnapDoor(DoorType.Single, 1, 0, 16.2f, 13.4f, Fits);
         Check(d3 != null && d3.X == 16 && (d3.Z == 12 || d3.Z == 14), "a taken spot slides the door to the free spot next to it");
         Check(s.CanDoor(d3) == null, "and the game agrees it can go there");
+
+        WallBoxTests();
+    }
+
+    /// <summary>Walls as a box (Reinder, 2026-12-03): corner to corner gives every missing side and a door on offer.</summary>
+    static void WallBoxTests()
+    {
+        Check(GameState.WallBox(5, 5, 6, 12) == null, "a drag one metre wide stays a straight wall");
+        Check(GameState.WallBox(9, 12, 5, 5) == (5, 5, 4, 7), "corner to corner (any direction) is a box");
+        Check(GameState.WallDragEdges(5, 5, 9, 12).Count == 2 * (4 + 7), "a box has all four sides");
+
+        var s = GameState.New(new NewGameOptions { Difficulty = 0, AiCompetitors = false, Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+        s.AddBuilding(BuildingKind.Office, 4, 4, 20, 12, 1);
+        s.AddRoom(RoomType.Corridor, 4, 9, 20, 2, 0);
+        s.AddDoor(DoorType.Double, 10, 16, 1, 0);
+        // a box against the corridor wall: only three new sides, the corridor side already stands
+        var walls = s.WallEdges(0, false);
+        var box = GameState.WallDragEdges(8, 4, 13, 9).Where(e => !walls.Contains(e)).ToList();
+        Check(box.Count == 5 + 5, "against the corridor and the facade only two sides are new: " + box.Count);
+        var box2 = GameState.WallDragEdges(8, 11, 14, 14).Where(e => !walls.Contains(e)).ToList();
+        Check(box2.Count == 6 + 3 + 3, "a box off the facade against the corridor gets its three missing sides: " + box2.Count);
+        Check(s.AddWallEdges(0, box2).Count == 3, "three new walls go up");
+        Check(s.BoxDoorType(9, 12) == DoorType.Single, "an office box gets a single door");
+        var door = s.SuggestDoor(0, 8, 11, 6, 3, DoorType.Single);
+        Check(door != null && door.Dir == 1 && door.Z == 11 && door.X >= 9 && door.X <= 12, $"the door opens onto the corridor, in the middle of that side ({door?.X},{door?.Z},{door?.Dir})");
+        Check(s.CanDoor(door) == null, "the offered door can be placed");
+        s.AddDoor(door.Type, door.X, door.Z, door.Dir, 0);
+        Check(s.SuggestDoor(0, 8, 11, 6, 3, DoorType.Single) == null, "a box that has its door gets no second offer");
+
+        // in a datacenter the box offers a double door; a box in the open hall opens onto the open floor
+        var t = GameState.New(new NewGameOptions { Difficulty = 0, AiCompetitors = false, Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+        t.AddBuilding(BuildingKind.Datacenter, 4, 4, 24, 14, 1);
+        Check(t.BoxDoorType(10, 10) == DoorType.Double, "a datacenter box gets a double door (racks go through)");
+        var edges = GameState.WallDragEdges(10, 8, 16, 13);
+        Check(t.AddWallEdges(0, edges).Count == 4, "a box in the open hall puts up four walls");
+        var dd = t.SuggestDoor(0, 10, 8, 6, 5, DoorType.Double);
+        Check(dd != null && t.CanDoor(dd) == null && dd.Edges().All(e => edges.Contains(e)), "and offers a double door in one of them");
+
+        // the corner of a painted hall with rows of racks next to it (the screenshot demo)
+        var g = GameState.New(new NewGameOptions { Difficulty = 0, AiCompetitors = false, Creative = true, CreativeOptions = new CreativeOptions { UnlimitedMoney = true, AllUnlocks = true, InstantBuild = true } });
+        g.AddBuilding(BuildingKind.Datacenter, 4, 4, 24, 14, 1);
+        g.AddWalls(0, 16, 4, 16, 18);
+        g.PaintRoom(RoomType.DataHall, 4, 4, 12, 14, 0, fill: true);
+        g.Touch(); g.RefreshRooms();
+        for (var x = 6; x <= 13; x++) { g.AddObject(ObjKind.Rack, x, 8, 0, 0); g.AddObject(ObjKind.Rack, x, 12, 2, 0); }
+        g.AddObject(ObjKind.Crah, 5, 16, 0, 0);
+        var corner = GameState.WallDragEdges(4, 13, 10, 18).Where(e => !g.WallEdges(0, false).Contains(e)).ToList();
+        Check(g.AddWallEdges(0, corner).Count == 2, "a box in the hall's corner adds two walls");
+        var cd = g.SuggestDoor(0, 4, 13, 6, 5, g.BoxDoorType(4, 13));
+        Check(cd != null && g.CanDoor(cd) == null, $"the corner box gets a door offer ({cd?.X},{cd?.Z},{cd?.Dir})");
     }
 }

@@ -108,10 +108,13 @@ public partial class GameState
 
     /// <summary>Put up a wall along a drag. Edges that already have a wall or door are skipped; each straight
     /// stretch becomes one wall. Returns the new walls (empty when nothing could be placed).</summary>
-    public List<Wall> AddWalls(int floor, int ax, int az, int bx, int bz, bool glass = false)
+    public List<Wall> AddWalls(int floor, int ax, int az, int bx, int bz, bool glass = false) => AddWallEdges(floor, WallLine(ax, az, bx, bz), glass);
+
+    /// <summary>Put up walls on any set of edges (a line or the sides of a box): the same rules as <see cref="AddWalls"/>.</summary>
+    public List<Wall> AddWallEdges(int floor, IEnumerable<(int x, int z, int dir)> edges, bool glass = false)
     {
         var added = new List<Wall>();
-        if (CanWalls(floor, WallLine(ax, az, bx, bz), out var free, glass) != null) return added;
+        if (CanWalls(floor, edges, out var free, glass) != null) return added;
         Spend(WallCost(free.Count, glass));
         foreach (var run in Runs(free))
         {
