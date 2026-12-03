@@ -2086,7 +2086,7 @@ sec_doors_ok	All hall and MMR doors have a badge reader.	Alle hal- en MMR-deuren
 msg_doors_secured	{0} doors got a badge reader.	{0} deuren hebben een paslezer gekregen.
 wall_inner	Inner wall	Binnenmuur
 wall_glass	Glass wall	Glazen wand
-hint_wall	Drag along the grid lines inside a building to put up a wall. Close a space with walls and a door, then paint it with a room type.	Sleep langs de rasterlijnen binnen een gebouw om een muur te zetten. Sluit een ruimte af met muren en een deur en verf hem daarna met een ruimtesoort.
+hint_wall	Drag along a grid line for one wall, or drag corner to corner for a box with all its walls and a door ready to place. Then paint the space with a room type.	Sleep langs een rasterlijn voor één muur, of van hoek naar hoek voor een blok met alle muren en meteen een deur om te plaatsen. Verf de ruimte daarna met een ruimtesoort.
 msg_wall_done	Wall finished.	Muur klaar.
 msg_wall_in_building	Walls go inside a finished building.	Muren horen binnen een afgebouwd gebouw.
 msg_wall_through_object	A wall cannot go through equipment.	Een muur kan niet door apparatuur heen.
@@ -2224,3 +2224,5 @@ zone_cap_consoles_one	{0} console	{0} console
 zone_cap_benches	{0} lab benches	{0} labtafels
 zone_cap_benches_one	{0} lab bench	{0} labtafel
 zone_cap_area	{0} m²	{0} m²
+hud_door_offer	Click to place this door · Esc to skip	Klik om deze deur te plaatsen · Esc slaat over
+hud_wall_box	Box: all four sides	Blok: alle vier de kanten
