@@ -42,7 +42,7 @@ public class ServerOrder
 }
 
 /// <summary>The own hosting company (step 9): a second game in the game, without micromanagement.</summary>
-public class HostingCompany
+public partial class HostingCompany
 {
     public bool Started { get; set; }
     public string Name { get; set; } = "";
@@ -193,7 +193,7 @@ public partial class GameState
     }
     [JsonIgnore] public int CloudRacksBuilt => Objects.Count(o => o.Kind == ObjKind.Rack && o.Status == ObjStatus.Live && HallOf(o)?.Zone == HallZone.OwnCloud);
     [JsonIgnore] public int ServerCapacity => (CloudRacks + RemoteCloudRacks) * HostingCatalog.ServersPerRack;
-    [JsonIgnore] public double HostingKw => Hosting.Started ? Hosting.TotalServers * 0.35 : 0;
+    [JsonIgnore] public double HostingKw => Hosting.Started ? (Hosting.TotalServers - GpuServers) * 0.35 + GpuServers * GpuRackTier.Kw / GpuRackTier.Servers : 0;
     [JsonIgnore] public int PalletRacks => Objects.Count(o => o.Kind == ObjKind.PalletRack && o.Status == ObjStatus.Live);
     [JsonIgnore] public int Workbenches => Objects.Count(o => o.Kind == ObjKind.Workbench && o.Status == ObjStatus.Live);
     /// <summary>Room for servers in the warehouse: pallet racks hold 24 each; a little fits on the floor of a storeroom.</summary>
@@ -225,7 +225,7 @@ public partial class GameState
             if (!Hosting.Started) return 0;
             long sum = 0;
             double v = 0;
-            foreach (var d in HostingCatalog.Products) v += Hosting.Count(Hosting.Customers, d.Product) * HostPrice(d.Product) * BurstFactor(d.Product);
+            foreach (var d in HostingCatalog.Products) v += d.Product == HostProduct.Gpu ? GpuMonthly : Hosting.Count(Hosting.Customers, d.Product) * HostPrice(d.Product) * BurstFactor(d.Product);
             sum = (long)Math.Round(v);
             sum += Hosting.BigDeals.Where(b => b.Signed).Sum(b => b.Servers <= 0 ? 0 : b.Monthly * b.Delivered / b.Servers);
             return (long)Math.Round(sum * Hosting.Uptime);
@@ -363,6 +363,12 @@ public partial class GameState
                 var blocked = Math.Min(cust, (int)Math.Floor(cust * HostingCatalog.StrictBlockPerDay + local.NextDouble()));
                 cust -= blocked; h.Churned += blocked; tally.Churn[(int)ChurnReason.Blocked] += blocked;
             }
+            if (p == HostProduct.Gpu)
+            {
+                // phase E: GPU customers are accounts that rent GPU-hours; the GPU cloud day hands out the GPUs
+                h.Customers[p] = cust + add + ladderIn[(int)p];
+                continue;
+            }
             if (def.Dedicated)
             {
                 // every dedicated customer gets a server from the warehouse, prepared by the team and installed by a hosting engineer
@@ -371,7 +377,7 @@ public partial class GameState
                 // servers freed by customers that left are reused first
                 var reuse = Math.Min(Math.Max(0, servers - cust), wait);
                 cust += reuse; wait -= reuse;
-                var free = Math.Max(0, capacity - h.TotalServers);
+                var free = Math.Max(0, capacity - HostSlotsUsed);
                 var install = Math.Min(wait, Math.Min(h.Stock, Math.Min(free, engineers > 0 ? engineers * 15 : 2)));
                 h.Stock -= install; servers += install; cust += install; wait -= install; h.InstalledToday += install;
                 // customers that wait too long go elsewhere
@@ -395,7 +401,7 @@ public partial class GameState
             h.Customers[p] = cust;
         }
         // the team adds a server from stock to a shared product when its servers are 80% full, the fullest first
-        while (h.Stock > 0 && h.TotalServers < capacity)
+        while (h.Stock > 0 && HostSlotsUsed < capacity)
         {
             HostProduct? pick = null; var worst = 0.0;
             foreach (var (p, _, want) in pending)
@@ -415,7 +421,7 @@ public partial class GameState
         {
             if (b.Delivered < b.Servers)
             {
-                var n = Math.Min(b.Servers - b.Delivered, Math.Min(h.Stock, Math.Max(0, capacity - h.TotalServers)));
+                var n = Math.Min(b.Servers - b.Delivered, Math.Min(h.Stock, Math.Max(0, capacity - HostSlotsUsed)));
                 b.Delivered += n; h.Stock -= n; h.InstalledToday += n;
                 if (b.Delivered < b.Servers && day >= b.DeadlineDay && day < b.DeadlineDay + 1)
                 {
@@ -440,6 +446,8 @@ public partial class GameState
             });
             Notes.Add(("msg_host_deal_new", servers.ToString()));
         }
+        // phase E: the GPU cloud
+        GpuCloudDay(day, tally);
         // support tickets: more customers, more tickets; hosting engineers and 24/7 support answer them
         h.Tickets = TicketCustomers / 250.0 + (h.Uptime < 0.99 ? 20 : 0);
         var hall = HostingHallDay(day, tally) + HostingLifeDay(day, tally);
@@ -454,7 +462,7 @@ public partial class GameState
         if (h.Stock + onOrder < h.MinStock) OrderServers(Math.Max(10, h.MinStock - h.Stock - onOrder));
         HostingStatsDay(day, tally);
         if (day % 30 == 0) { h.Revenue.Add(HostingMonthly); if (h.Revenue.Count > 24) h.Revenue.RemoveAt(0); }
-        if (h.TotalServers >= capacity && capacity > 0 && day % 7 == 0) Notes.Add(("msg_hosting_full", null));
+        if (HostSlotsUsed >= capacity && capacity > 0 && day % 7 == 0) Notes.Add(("msg_hosting_full", null));
         if (capacity == 0 && day % 10 == 0) Notes.Add(("msg_hosting_no_racks", null));
     }
 }

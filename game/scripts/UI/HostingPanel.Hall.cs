@@ -14,8 +14,8 @@ namespace DatacenterArchitect.UI;
 public partial class HostingPanel
 {
     /// <summary>Colours of the rack kinds, like the lights the racks carry.</summary>
-    public static readonly Color[] RackColors = { Brand.Cooling, Brand.Ok, new("6f8fd8"), new("b49cff") };
-    static readonly string[] RackKeys = { "hrack_node", "hrack_dedicated", "hrack_storage", "hrack_game" };
+    public static readonly Color[] RackColors = { Brand.Cooling, Brand.Ok, new("6f8fd8"), new("b49cff"), new("ff5fa2") };
+    static readonly string[] RackKeys = { "hrack_node", "hrack_dedicated", "hrack_storage", "hrack_game", "hrack_gpu" };
 
     static PanelContainer HallCard(GameState s)
     {
@@ -27,9 +27,10 @@ public partial class HostingPanel
         var halls = s.Rooms.Where(GameState.IsHostingHall).ToList();
         v.AddChild(Plain(halls.Count == 0 ? Loc.T("hh_no_hall") : Loc.T("hh_halls", string.Join(", ", halls.Select(s.HallCode)), N(roles.Count)), 13, halls.Count == 0 ? Brand.Warning : Brand.InkDim));
         var servers = s.ServersByRack();
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 5; i++)
         {
             var n = roles.Values.Count(r => (int)r == i);
+            if (i == 4 && n == 0) continue;
             var r = Row(10);
             var dot = new ColorRect { Color = RackColors[i], CustomMinimumSize = new Vector2(10, 10), SizeFlagsVertical = SizeFlags.ShrinkCenter };
             r.AddChild(dot);

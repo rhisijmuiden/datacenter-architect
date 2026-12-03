@@ -7,7 +7,7 @@ namespace DatacenterArchitect.Sim;
 public enum PowerNodeKind { Msb, Ups, Pdu, Busbar, Mech }
 
 /// <summary>Why a rack is off. The hall inspector and tips use it to say what to build.</summary>
-public enum DownReason { None, NoHall, NoPdu, PduFull, Chain, Heat, Suppressed }
+public enum DownReason { None, NoHall, NoPdu, PduFull, Chain, Heat, Suppressed, NoLiquid }
 
 /// <summary>
 /// One device in the power distribution tree: a main switchboard (MSB), a UPS, a PDU or a busbar run.
@@ -101,6 +101,8 @@ public class PowerTree
     public static PowerTree Build(GameState s, List<PlacedObject> live, IReadOnlyList<Room> halls, Dictionary<Room, List<PlacedObject>> byHall)
     {
         var t = new PowerTree();
+        var roles = s.GpuRoles();
+        t._kw = o => s.RackKwOf(o, roles);
         var counters = new Dictionary<(string, FeedSide), int>();
         string Name(string prefix, FeedSide side)
         {
@@ -159,6 +161,9 @@ public class PowerTree
     /// Give every rack in a hall a feed: first one feed per rack (so as many racks as possible run), then a second
     /// feed from the other side for A/B. A connection needs a free outlet and room for the rack's full load.
     /// </summary>
+    /// <summary>Power a rack draws (GPU racks in the hosting hall draw their design's 40-100 kW).</summary>
+    Func<PlacedObject, double> _kw = o => o.Def.PowerKw;
+
     void Connect(List<PowerNode> sources, List<PlacedObject> racks)
     {
         if (sources.Count == 0) return;
@@ -177,7 +182,7 @@ public class PowerTree
         void Take(PowerNode n, double kw) { n.UsedOutlets++; n.FailoverKw += kw; n.Racks++; }
         foreach (var o in racks)
         {
-            var kw = o.Def.PowerKw;
+            var kw = _kw(o);
             var n = Best(kw, null);
             if (n == null) continue;
             Take(n, kw);
@@ -186,7 +191,7 @@ public class PowerTree
         foreach (var o in racks)
         {
             if (!RackFeeds.TryGetValue(o.Id, out var f)) continue;
-            var kw = o.Def.PowerKw;
+            var kw = _kw(o);
             var n = Best(kw, f.a.Side);
             if (n == null) continue;
             Take(n, kw);
@@ -197,7 +202,7 @@ public class PowerTree
         foreach (var o in racks)
         {
             if (!RackFeeds.TryGetValue(o.Id, out var f)) continue;
-            var kw = o.Def.PowerKw;
+            var kw = _kw(o);
             if (f.b == null) f.a.LoadKw += kw;
             else { f.a.LoadKw += kw / 2; f.b.LoadKw += kw / 2; }
         }

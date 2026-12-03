@@ -9,7 +9,7 @@ namespace DatacenterArchitect.Sim;
 /// Hosting phase B: the knobs the player turns instead of micromanaging. Each has a clear trade-off that shows up in the dashboards.
 /// New ones go at the end (saves store them by name, but defaults and option counts are indexed).
 /// </summary>
-public enum HostPolicy { Oversub, Support, Abuse, Stock, Peak, Backup, Marketing }
+public enum HostPolicy { Oversub, Support, Abuse, Stock, Peak, Backup, Marketing, GpuRack, GpuSales }
 
 /// <summary>A rival hosting company in the market (fictional), with its own price level.</summary>
 public class HostRival
@@ -34,10 +34,13 @@ public static partial class HostingCatalog
         [HostPolicy.Peak] = new[] { "hpol_peak_0", "hpol_peak_1" },
         [HostPolicy.Backup] = new[] { "hpol_backup_0", "hpol_backup_1" },
         [HostPolicy.Marketing] = new[] { "hpol_marketing_0", "hpol_marketing_1", "hpol_marketing_2" },
+        // phase E: GPU rack design (rear door 40 kW, liquid 70 kW, rack-scale 100 kW) and how much sales may reserve
+        [HostPolicy.GpuRack] = new[] { "hpol_gpurack_0", "hpol_gpurack_1", "hpol_gpurack_2" },
+        [HostPolicy.GpuSales] = new[] { "hpol_gpusales_0", "hpol_gpusales_1", "hpol_gpusales_2" },
     };
 
     /// <summary>Defaults from the sketch: 1:4, mail + chat, normal, normal stock, scale up at a peak, backup on, normal marketing.</summary>
-    public static int PolicyDefault(HostPolicy k) => 1;
+    public static int PolicyDefault(HostPolicy k) => k == HostPolicy.GpuRack ? 0 : 1;
 
     /// <summary>Customers per VPS node and how much more the neighbours notice each other: 1:2, 1:4, 1:8.</summary>
     public static readonly double[] OversubShare = { 0.5, 1, 2 };
@@ -256,6 +259,18 @@ public partial class GameState
         if (ServerCapacity > 0 && h.TotalServers < ServerCapacity * 0.5 && P(HostPolicy.Marketing) == 0 && h.Samples.Count >= 30 && HostingResult > 0)
             list.Add(new("hp_marketing_up", Array.Empty<object>(), HostPolicy.Marketing, 1));
         if (vpsNodes >= 4 && fill < 0.5 && P(HostPolicy.Oversub) == 0) list.Add(new("hp_oversub_up", new object[] { Math.Round(fill * 100) }, HostPolicy.Oversub, 1));
+        // phase E: the GPU cloud
+        if (GpuServers > 0)
+        {
+            var cduHave = Rooms.Where(IsHostingHall).Sum(CduKwIn);
+            var liquid = HostingCatalog.GpuTiers[1];
+            var liquidNeed = (int)Math.Ceiling(GpuServers / (double)liquid.Servers) * liquid.Kw * liquid.Liquid;
+            if (P(HostPolicy.GpuRack) == 0 && cduHave >= liquidNeed) list.Add(new("hp_gpu_liquid", new object[] { Math.Round(cduHave) }, HostPolicy.GpuRack, 1));
+            var noLiquid = Infra.Why.Count(kv => kv.Value == DownReason.NoLiquid);
+            if (P(HostPolicy.GpuRack) > 0 && noLiquid > 0 && cduHave <= 0) list.Add(new("hp_gpu_reardoor", new object[] { noLiquid }, HostPolicy.GpuRack, 0));
+            var soldOut = h.GpuLog.Where(x => x.Day > Day - 30).Count(x => x.Demand > x.Busy + 0.5);
+            if (soldOut >= 5 && P(HostPolicy.GpuSales) == 2) list.Add(new("hp_gpu_sales_down", new object[] { soldOut }, HostPolicy.GpuSales, 1));
+        }
         return list.FirstOrDefault(p => !(h.Snoozed != null && h.Snoozed.TryGetValue(p.Key, out var until) && Day < until));
     }
 

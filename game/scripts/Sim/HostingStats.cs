@@ -142,13 +142,15 @@ public partial class GameState
     {
         var h = Hosting;
         if (!h.Started) return 0;
-        double v = h.Count(h.Customers, p) * HostPrice(p) * BurstFactor(p);
+        double v = p == HostProduct.Gpu ? GpuMonthly : h.Count(h.Customers, p) * HostPrice(p) * BurstFactor(p);
         if (p == HostProduct.Dedicated) v += h.BigDeals.Where(b => b.Signed).Sum(b => b.Servers <= 0 ? 0 : b.Monthly * b.Delivered / b.Servers);
         return (long)Math.Round(v * h.Uptime);
     }
 
     /// <summary>Internal rack rent per month: every live rack in an own-cloud hall at the list price.</summary>
-    [JsonIgnore] public long InternalRackRent => Hosting.Started ? CloudRacksBuilt * InternalRackPrice : 0;
+    [JsonIgnore] public long InternalRackRent => Hosting.Started ? CloudRacksBuilt * InternalRackPrice + GpuRackRentExtra : 0;
+    /// <summary>Phase E: a GPU rack pays for its power like a 16 A rack does for 3.7 kW.</summary>
+    [JsonIgnore] long GpuRackRentExtra => GpuServers == 0 ? 0 : (long)Math.Round(GpuRacks.Count(o => o.Status == ObjStatus.Live) * InternalRackPrice * (GpuRackTier.Kw / 3.7 - 1));
 
     /// <summary>Internal bandwidth per month: the 95th percentile of the last 30 days in Mbit times the internal price.</summary>
     [JsonIgnore] public long InternalBandwidth => Hosting.Started ? (long)Math.Round(HostingP95 * 1000 * InternalMbitPrice) : 0;

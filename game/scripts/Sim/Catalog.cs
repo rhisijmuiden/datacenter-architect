@@ -54,6 +54,8 @@ public enum ObjKind
     Printer = DistSwitch + 60, Whiteboard, Armchair, Lockers,
     // hosting phase C: burn-in shelves, the DDoS scrubber in the meet-me room, the gong and the hosting wall on the support floor
     BurnInRack = DistSwitch + 80, DdosScrubber, Gong, HostingWall,
+    // hosting phase E: the coolant distribution unit for direct liquid cooling of GPU racks
+    Cdu = DistSwitch + 90,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -227,6 +229,7 @@ public static class Catalog
         [ObjKind.BurnInRack] = new(ObjKind.BurnInRack, "obj_burnin_rack", 2, 1, 7500, Where.Room, true, PowerKw: 3, Rooms: new[] { RoomType.BurnIn, RoomType.Warehouse }),
         [ObjKind.DdosScrubber] = new(ObjKind.DdosScrubber, "obj_ddos_scrubber", 1, 1, 160000, Where.Room, true, PowerKw: 2.5, Chain: true, Rooms: new[] { RoomType.MeetMe }),
         [ObjKind.Gong] = new(ObjKind.Gong, "obj_gong", 1, 1, 1800, Where.Room, true, Rooms: new[] { RoomType.SupportFloor }),
+        [ObjKind.Cdu] = new(ObjKind.Cdu, "obj_cdu", 1, 2, 220000, Where.Hall, true, PowerKw: 6, Chain: true),
         [ObjKind.HostingWall] = new(ObjKind.HostingWall, "obj_hosting_wall", 3, 1, 38000, Where.Room, true, PowerKw: 1.2, Rooms: new[] { RoomType.SupportFloor, RoomType.Noc }),
     };
 

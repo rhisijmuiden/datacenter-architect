@@ -2241,3 +2241,16 @@ msg_host_gong_customers	GONG! {0} hosting customers.	GONG! {0} hostingklanten.
 msg_host_gong_deal	GONG! Big hosting contract: {0}.	GONG! Groot hostingcontract: {0}.
 msg_host_site_started	Hosting location {0}: the build has started.	Hostinglocatie {0}: de bouw is begonnen.
 news_you_host_site	{0} builds its own hosting location in {1}.	{0} bouwt een eigen hostinglocatie in {1}.
+obj_cdu	CDU (liquid cooling)	CDU (vloeistofkoeling)
+inspect_gpu_rack	GPU rack of the GPU cloud · {0} · {1} kW · {2} GPUs	GPU-rack van de GPU-cloud · {0} · {1} kW · {2} GPU's
+inspect_cdu	Coolant distribution unit: {0} kW to the facility water · GPU racks in this hall need {1} kW of {2} kW	Coolant distribution unit: {0} kW naar het gebouwwater · GPU-racks in deze hal vragen {1} kW van {2} kW
+inspect_down_liquid	Off: no room on the CDUs for liquid cooling	Uit: geen ruimte op de CDU's voor vloeistofkoeling
+msg_gpu_deal_new	AI start-up {0} wants {1} GPUs. See Hosting › GPU cloud.	AI-startup {0} wil {1} GPU's. Zie Hosting › GPU-cloud.
+msg_gpu_deal_new_fun	AI start-up {0} wants {1} GPUs. For yesterday. See Hosting › GPU cloud.	AI-startup {0} wil {1} GPU's. Voor gisteren. Zie Hosting › GPU-cloud.
+msg_gpu_deal_signed	Signed: {1} GPUs for {0}.	Getekend: {1} GPU's voor {0}.
+msg_gpu_deal_done	{0} has all {1} GPUs.	{0} heeft alle {1} GPU's.
+msg_gpu_deal_late	{0} is still waiting for {1} GPUs: penalty paid.	{0} wacht nog op {1} GPU's: boete betaald.
+msg_gpu_deal_end	The GPU contract with {0} has ended.	Het GPU-contract met {0} is afgelopen.
+msg_gpu_no_money	The GPU team wants to order {0} GPU servers but there is not enough money.	Het GPU-team wil {0} GPU-servers bestellen maar er is niet genoeg geld.
+msg_gpu_no_room	The GPU cloud is full: add racks to the hosting hall.	De GPU-cloud zit vol: zet meer racks in de hostinghal.
+msg_gpu_cloud_open	New: the GPU cloud has its own tab under Hosting, with GPU racks, CDUs and AI start-ups.	Nieuw: de GPU-cloud heeft een eigen tabblad onder Hosting, met GPU-racks, CDU's en AI-startups.

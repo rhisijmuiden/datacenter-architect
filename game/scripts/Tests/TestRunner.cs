@@ -73,6 +73,7 @@ public static partial class TestRunner
             ("build input", BuildInputTests),
             ("hosting hall", HostingHallTests),
             ("hosting life", HostingLifeTests),
+            ("gpu cloud", GpuCloudTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -1291,7 +1292,7 @@ public static partial class TestRunner
         for (var id = 1; id <= 340; id++)
         {
             // the last 40 are hosting racks: VPS nodes, dedicated, storage and gameservers in turn
-            var units = id <= 300 ? World.ServerFill.For(id) : World.ServerFill.ForHost(id, id % 4);
+            var units = id <= 300 ? World.ServerFill.For(id) : World.ServerFill.ForHost(id, id % 7);
             var used = new bool[World.ServerFill.RackUnits];
             foreach (var u in units)
             {

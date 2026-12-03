@@ -1750,6 +1750,7 @@ public partial class Main : Node3D
                 {
                     DownReason.Heat or DownReason.Suppressed => "⚠ " + Loc.T("inspect_down_heat"),
                     DownReason.NoPdu => "⚠ " + Loc.T("inspect_down_nopdu"),
+                    DownReason.NoLiquid => "⚠ " + Loc.T("inspect_down_liquid"),
                     DownReason.PduFull => "⚠ " + Loc.T("inspect_down_pdufull"),
                     DownReason.NoHall => "⚠ " + Loc.T("inspect_down_nohall"),
                     DownReason.Chain => "⚠ " + Loc.T("inspect_down_chain"),
@@ -1760,6 +1761,12 @@ public partial class Main : Node3D
                     : Loc.T("inspect_rack_feed_one", fa.Kind == PowerNodeKind.Busbar ? PowerPanel.NodeName(fa) : fa.Name, fa.Side == FeedSide.A ? "B" : "A"));
                 if (!infra.Down.Contains(o.Id)) lines.Add(_state.Net.Offline.Contains(o.Id) ? "⚠ " + Loc.T("inspect_offline") : Loc.T("inspect_online"));
                 if (hall?.Type == RoomType.DataHall) lines.Add(Loc.T("inspect_hall_code", _state.HallCode(hall)));
+                if (_state.HostRackOf(o) == HostRack.Gpu)
+                {
+                    // phase E: a GPU rack of the hosting company's AI cloud
+                    var t = _state.GpuRackTier;
+                    lines.Add(Loc.T("inspect_gpu_rack", Loc.T(t.Key), t.Kw.ToString("0"), t.Gpus));
+                }
                 var outage = OutageFor(o, infra);
                 if (outage != null)
                 {
@@ -1768,6 +1775,11 @@ public partial class Main : Node3D
                 }
                 var owner = _state.RackOwners().TryGetValue(o.Id, out var dealId) ? _state.DealById(dealId) : null;
                 lines.Add(owner != null ? Loc.T("inspect_rented", CompanyPanel.DealName(owner)) : hall?.Zone == HallZone.PerU ? Loc.T("inspect_peru") : Loc.T("inspect_for_sale"));
+            }
+            if (o.Kind == ObjKind.Cdu && _state.RoomAt(o.X, o.Z, o.Floor) is { } cduHall)
+            {
+                var hi = infra.Halls.FirstOrDefault(h => h.Room == cduHall);
+                lines.Add(Loc.T("inspect_cdu", HostingCatalog.CduKw.ToString("0"), Math.Round(hi?.CduNeedKw ?? 0).ToString("0"), Math.Round(hi?.CduKw ?? 0).ToString("0")));
             }
             if (d.Ports > 0) lines.Add(Loc.T("inspect_ports", d.Ports) + (d.Gbps > 0 ? $" · {d.Gbps:0} Gbit/s" : ""));
             if (o.Kind == ObjKind.FiberPit)

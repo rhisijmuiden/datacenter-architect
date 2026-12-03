@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace DatacenterArchitect.Sim;
 
 /// <summary>What a rack in a hosting hall holds (hosting phase C). Saved nowhere: the hosting team works it out every day.</summary>
-public enum HostRack { Node, Dedicated, Storage, Game }
+public enum HostRack { Node, Dedicated, Storage, Game, Gpu }
 
 /// <summary>A hosting location template: racks for the hosting company, price, build time and the local team per month.</summary>
 public record HostSiteDef(int Size, string Key, int Racks, long Cost, int Days, long StaffPerMonth);
@@ -25,7 +25,8 @@ public static partial class HostingCatalog
     public static HostRack RackFor(HostProduct p) => p switch
     {
         HostProduct.Vps or HostProduct.Web => HostRack.Node,
-        HostProduct.Dedicated or HostProduct.Gpu => HostRack.Dedicated,
+        HostProduct.Dedicated => HostRack.Dedicated,
+        HostProduct.Gpu => HostRack.Gpu,
         HostProduct.Storage or HostProduct.Backup => HostRack.Storage,
         HostProduct.Game => HostRack.Game,
         _ => HostRack.Node,
@@ -64,7 +65,7 @@ public partial class GameState
     /// <summary>Servers per rack kind (campus and locations together), from what the customers run.</summary>
     public int[] ServersByRack()
     {
-        var n = new int[4];
+        var n = new int[5];
         foreach (var d in HostingCatalog.Products) n[(int)HostingCatalog.RackFor(d.Product)] += Hosting.Count(Hosting.Servers, d.Product);
         n[(int)HostRack.Dedicated] += Hosting.BigDeals.Where(b => b.Signed).Sum(b => b.Delivered);
         return n;
@@ -78,11 +79,15 @@ public partial class GameState
     {
         var servers = ServersByRack();
         // the mix in steps of 5%, so a single server more does not repaint the hall
-        var total = servers.Sum();
-        var mix = total == 0 ? HostingCatalog.StartMix : servers.Select(v => v / (double)total).ToArray();
-        var sig = HashCode.Combine((int)(mix[0] * 20), (int)(mix[1] * 20), (int)(mix[2] * 20), (int)(mix[3] * 20));
+        var total = servers.Take(4).Sum();
+        var mix = total == 0 ? HostingCatalog.StartMix : servers.Take(4).Select(v => v / (double)total).ToArray();
+        // phase E: GPU racks are whole racks of GPU servers at the end of the hall, in the design the policy picked
+        var gpu = servers[(int)HostRack.Gpu] == 0 ? 0 : GpuRacksNeeded;
+        var sig = HashCode.Combine((int)(mix[0] * 20), (int)(mix[1] * 20), (int)(mix[2] * 20), (int)(mix[3] * 20), gpu);
         if (_roleKey == (LayoutRevision, sig)) return _roles;
-        var racks = HostRacks;
+        var all = HostRacks;
+        gpu = Math.Min(gpu, all.Count);
+        var racks = all.Take(all.Count - gpu).ToList();
         var want = new int[4];
         var rest = new (double frac, int i)[4];
         for (var i = 0; i < 4; i++) { var x = mix[i] * racks.Count; want[i] = (int)Math.Floor(x); rest[i] = (x - want[i], i); }
@@ -91,6 +96,7 @@ public partial class GameState
         var k = 0;
         for (var i = 0; i < 4; i++)
             for (var j = 0; j < want[i] && k < racks.Count; j++) map[racks[k++].Id] = (HostRack)i;
+        for (var j = all.Count - gpu; j < all.Count; j++) map[all[j].Id] = HostRack.Gpu;
         _roles = map; _roleKey = (LayoutRevision, sig);
         return map;
     }
@@ -194,7 +200,7 @@ public partial class GameState
     void HostSitesDay()
     {
         var campus = CloudRacks * HostingCatalog.ServersPerRack;
-        var left = Math.Max(0, Hosting.TotalServers - campus);
+        var left = Math.Max(0, HostSlotsUsed - campus);
         foreach (var s in HostingSites.Where(x => x.Built && Day >= x.OfflineUntil).OrderBy(x => x.Id))
         {
             var racks = Math.Min(s.Racks, (int)Math.Ceiling(left / (double)HostingCatalog.ServersPerRack));

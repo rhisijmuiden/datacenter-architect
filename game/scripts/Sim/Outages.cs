@@ -10,7 +10,7 @@ public enum OutageCause
     // power
     NoHall, NoPdu, PduUnfed, PduFull, Chain, Blackout,
     // cooling
-    NoCrah, NoReject, Suppressed,
+    NoCrah, NoReject, Suppressed, NoCdu,
     // network
     NoCarrier, NoMmr, NoCore, NoEdge, NoUplink, EdgeFull,
 }
@@ -142,7 +142,7 @@ public static class Outages
                     break;
                 case DownReason.Heat:
                 {
-                    var it = hi?.ItKw ?? 0; var crah = hi?.CrahKw ?? 0;
+                    var it = hi?.AirKw ?? 0; var crah = hi?.CrahKw ?? 0;
                     if (crah < it)
                     {
                         var per = Catalog.Objects[ObjKind.Crah].CoolingKw * (1 + Catalog.Containments[hall.Containment].CoolingBonus) * s.CrahFactor;
@@ -155,6 +155,15 @@ public static class Outages
                         o.Cause = OutageCause.NoReject; o.Key = "outage_heat_reject"; o.Args = new object[] { code, n, Kw(inf.RejectKw), Kw(inf.HeatKw) };
                         o.Fix = FixKind.Place; o.Place = ObjKind.Chiller; o.FixKey = "fix_place_chiller";
                     }
+                    break;
+                }
+                case DownReason.NoLiquid:
+                {
+                    // GPU racks on direct liquid cooling: not enough CDU capacity in the hall
+                    var need = hi?.CduNeedKw ?? 0; var have = hi?.CduKw ?? 0;
+                    var more = Math.Max(1, (int)Math.Ceiling((need - have) / HostingCatalog.CduKw - 1e-9));
+                    o.Cause = OutageCause.NoCdu; o.Key = "outage_liquid"; o.Args = new object[] { code, n, Kw(have), Kw(need) };
+                    o.Fix = FixKind.Place; o.Place = ObjKind.Cdu; o.FixKey = "fix_place_cdu"; o.FixArgs = new object[] { more, code };
                     break;
                 }
                 case DownReason.Suppressed:

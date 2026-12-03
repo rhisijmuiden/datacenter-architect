@@ -227,7 +227,7 @@ public class NewGameOptions
 /// <summary>All state that goes into a savegame. Workers and trucks are not saved; they restart from this state.</summary>
 public partial class GameState
 {
-    public const int CurrentFormat = 17;
+    public const int CurrentFormat = 18;
     /// <summary>Floor value for objects that stand on the roof of a building.</summary>
     public const int RoofFloor = -1;
     /// <summary>Floor id of a basement. Kept apart from the storey numbers so roof (-1) and storeys (0..) stay as they were.</summary>
@@ -431,6 +431,8 @@ public partial class GameState
         if (SaveFormat < 16) MigrateHostingPhaseB();
         // hosting phase D: reviews, status page and events
         if (SaveFormat < 17) MigrateHostingLife();
+        // hosting phase E: the GPU cloud
+        if (SaveFormat < 18) MigrateGpuCloud();
         EnsureCompetitors();
         SaveFormat = CurrentFormat;
         Touch();
@@ -815,6 +817,7 @@ public partial class GameState
                 else if (room0 != room) return "msg_one_room";
             }
         }
+        if (o.Kind == ObjKind.Cdu && !Creative.AllUnlocks && !Done("cool_liquid")) return "msg_needs_research";
         if (o.Kind == ObjKind.Rack && RackAccess(o) is { } access) return access;
         if (o.Kind == ObjKind.FiberPit && !OnBorder(o.X, o.Z)) return "msg_entry_border";
         if (def.Blocks && o.Floor >= 0 && BlocksRack(o)) return "msg_blocks_rack";

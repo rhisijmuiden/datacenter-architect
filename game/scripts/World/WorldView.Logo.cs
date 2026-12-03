@@ -35,7 +35,7 @@ public partial class WorldView
     /// <summary>Hosting phase C: hosting racks know their kind, and carry the hosting brand's logo on their doors.</summary>
     void SyncHostLogo()
     {
-        RackRenderer.HostRole ??= o => _state?.HostRackOf(o) is { } r ? (int)r : -1;
+        RackRenderer.HostRole ??= o => _state?.HostRackOf(o) is { } r ? (r == HostRack.Gpu ? 4 + _state.Hosting.Pol(HostPolicy.GpuRack) : (int)r) : -1;
         var name = _state.Hosting.Started ? _state.Hosting.Name : null;
         if (name == _hostLogoName) return;
         _hostLogoName = name;

@@ -25,7 +25,7 @@ public static partial class TestRunner
         var other = s.Objects.FirstOrDefault(o => o.Kind == ObjKind.Rack && s.HallOf(o) is { } r && !GameState.IsHostingHall(r));
         Check(other == null || s.HostRackOf(other) == null, "racks in colocation halls have no hosting kind");
         Check(s.ServersByRack().Sum() == h.TotalServers, "the servers per rack kind add up");
-        Check(Enum.GetValues<HostProduct>().Where(p => !HostingCatalog.Def(p).NoServers).All(p => (int)HostingCatalog.RackFor(p) < 4), "every server product lives in a rack kind");
+        Check(Enum.GetValues<HostProduct>().Where(p => !HostingCatalog.Def(p).NoServers).All(p => (int)HostingCatalog.RackFor(p) < 5), "every server product lives in a rack kind");
 
         // burn-in: without a burn-in room dead servers reach customers, with one they are caught
         var noBurn = h.DoaField + h.DoaCaught;

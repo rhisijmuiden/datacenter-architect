@@ -58,7 +58,7 @@ public static partial class TestRunner
 
         // policies: defaults from the sketch, and each one has its trade-off
         var fresh = new HostingCompany();
-        Check(Enum.GetValues<HostPolicy>().All(k => fresh.Pol(k) == 1), "every policy starts at its default (1:4, chat, normal, scale up, backup on)");
+        Check(Enum.GetValues<HostPolicy>().Where(k => k < HostPolicy.GpuRack).All(k => fresh.Pol(k) == 1) && fresh.Pol(HostPolicy.GpuRack) == 0, "every policy starts at its default (1:4, chat, normal, scale up, backup on, rear-door GPU racks)");
         foreach (var k in Enum.GetValues<HostPolicy>())
         {
             var key = "hpol_" + k.ToString().ToLowerInvariant();

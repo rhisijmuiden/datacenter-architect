@@ -15,9 +15,9 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class HostingPanel : Modal
 {
-    public const int TabOverview = 0, TabBandwidth = 1, TabCustomers = 2, TabCapacity = 3, TabSupport = 4, TabProducts = 5, TabPolicy = 6, TabStatus = 7;
-    public static readonly string[] Tabs = { "hs_tab_overview", "hs_tab_bandwidth", "hs_tab_customers", "hs_tab_capacity", "hs_tab_support", "hs_tab_products", "hs_tab_policy", "hs_tab_status" };
-    public static readonly string[] TabIcons = { "dashboard", "fiber_in", "cat_customers", "cat_halls", "crew", "cloud", "settings", "star" };
+    public const int TabOverview = 0, TabBandwidth = 1, TabCustomers = 2, TabCapacity = 3, TabSupport = 4, TabProducts = 5, TabPolicy = 6, TabStatus = 7, TabGpu = 8;
+    public static readonly string[] Tabs = { "hs_tab_overview", "hs_tab_bandwidth", "hs_tab_customers", "hs_tab_capacity", "hs_tab_support", "hs_tab_products", "hs_tab_policy", "hs_tab_status", "hs_tab_gpu" };
+    public static readonly string[] TabIcons = { "dashboard", "fiber_in", "cat_customers", "cat_halls", "crew", "cloud", "settings", "star", "chip" };
     static readonly int[] Ranges = { 30, 365, 0 };
     static readonly string[] RangeKeys = { "pg_range_30", "pg_range_365", "pg_range_all" };
 
@@ -103,7 +103,7 @@ public partial class HostingPanel : Modal
         var h = s.Hosting;
         var live = _tab == TabBandwidth ? $"|{(int)(s.Hours * 2)}" : "";
         return $"{_tab}|{_range}|{Loc.Language}|{Funny}|{(int)s.Day}|{h.Started}|{h.Samples.Count}|{h.TotalCustomers}|{h.Stock}|{h.Orders.Count}|{h.BigDeals.Count}:{h.BigDeals.Count(b => b.Signed)}|" +
-               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}|{string.Join(",", h.Policies.Select(kv => $"{kv.Key}{kv.Value}"))}|{h.Snoozed.Count}|{h.RivalWave}|{h.GongRings}|{h.DdosSeen}|{s.Sites.Count}|{h.Reviews.Count}:{h.Reviews.FirstOrDefault()?.Day}|{h.Incidents.Count}:{h.Incidents.FirstOrDefault()?.Day}|{h.Event?.Kind}{h.Event?.Day}" + live;
+               $"{h.Campaign}|{string.Join(",", h.PriceLevel.Values)}|{h.MinStock}|{s.Money / 10000}|{s.Revision / 50}|{string.Join(",", h.Policies.Select(kv => $"{kv.Key}{kv.Value}"))}|{h.Snoozed.Count}|{h.RivalWave}|{h.GongRings}|{h.DdosSeen}|{s.Sites.Count}|{h.Reviews.Count}:{h.Reviews.FirstOrDefault()?.Day}|{h.Incidents.Count}:{h.Incidents.FirstOrDefault()?.Day}|{h.Event?.Kind}{h.Event?.Day}|{h.GpuDeals.Count}:{h.GpuDeals.Count(d => d.Signed)}:{h.GpuLog.Count}:{h.GpuStock}" + live;
     }
 
     void Refresh(bool force)
@@ -125,6 +125,7 @@ public partial class HostingPanel : Modal
             case TabSupport: SupportTab(s); break;
             case TabPolicy: PolicyTab(s); break;
             case TabStatus: StatusTab(s); break;
+            case TabGpu: GpuTab(s); break;
             default: ProductsTab(s); break;
         }
     }
