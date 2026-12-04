@@ -20,6 +20,8 @@ Tijdens het slepen toont de geest het aantal racks, rijen, de afmeting, de kW en
 > **Elk rack heeft een vrije cel voor en achter zich nodig, binnen de hal.** Engineers werken aan beide kanten. Daar mag niets staan, ook geen ander rack. Laat ook langs de muren een gang vrij.
 {: .warn}
 
+{% include shot.html src="hd-racks" caption="Een koude gang: geperforeerde deuren, serverfronten met knipperende lampjes en glasvezelgoten erboven." %}
+
 ## Van bestelling tot live
 
 Een geplaatst rack is een bestelling. Je kunt het volgen in de wereld:

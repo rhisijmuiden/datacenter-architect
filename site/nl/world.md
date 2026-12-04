@@ -21,6 +21,10 @@ De knoppen met de **zon** en de **wolk** rechtsboven zetten dag/nacht en weer op
 
 {% include shot.html src="snow" nl=true caption="Een heldere winterdag in december: een lage zon, lange schaduwen, kale bomen en rijp op het gras." %}
 
+{% include shot.html src="rain-night" caption="Een regenachtige nacht: natte bestrating, straatlantaarns langs de weg en verlichte kantoorramen." %}
+
+{% include shot.html src="snow-hd" caption="Sneeuw op de daken, de bestrating en de bomen." %}
+
 ## Zelf rondlopen
 
 Druk op <kbd>F</kbd> (of de wandelaarknop rechtsboven) om zelf door je datacenter te lopen. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> lopen, <kbd>Shift</kbd> rent, de muis kijkt rond, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> nemen de trap of een lift en <kbd>Esc</kbd> of <kbd>F</kbd> brengt je terug. Deuren gaan open als je erop afloopt. Deuren met een badgelezer (datahallen, MMR, sluisdeuren) blijven dicht tot je op <kbd>E</kbd> drukt om je pasje bij de lezer te houden: hij piept, het lampje wordt groen en de deur gaat open. Je pasje werkt altijd. Door muren, hekken of racks loop je niet, en de servers klinken harder naarmate je dichterbij komt. Kom je uit het daglicht, dan moeten je ogen even wennen aan de hal (Opties › Graphics › Oogaanpassing).
@@ -36,6 +40,8 @@ Loop naar een rack en druk op <kbd>E</kbd>: de geperforeerde voordeur zwaait ope
 {% include shot.html src="walk-hall" caption="In first person door een datahal lopen op Ultra-graphics: verlichte plafonds, kabelgoten, de verhoogde vloer en rijen racks." %}
 
 {% include shot.html src="badge" caption="First person bij een badgedeur: laat met E je pasje zien, de lezer springt op groen en de deur gaat open." %}
+
+{% include shot.html src="walk-outside" caption="In first person buiten lopen, langs de ingang van de datahal." %}
 
 ## Fotomodus en timelapse
 

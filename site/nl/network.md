@@ -75,6 +75,8 @@ Verkeer gaat eerst naar de IX en de peers, de rest over transit. Elk online rack
 
 {% include shot.html src="network-panel" caption="Infrastructuur › Netwerk: carriers, poorten en commits, de IX, peeringverzoeken en waarschuwingen voor enkele punten van falen." %}
 
+{% include shot.html src="mmr" caption="De meet-me room: frames vol patchkabels onder de gele glasvezelgoot." %}
+
 ## Netwerkredundantie
 
 Het netwerkscherm toont per schakel N, N+1 of 2N en waarschuwt voor **enkele punten van falen**:

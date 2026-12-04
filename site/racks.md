@@ -20,6 +20,8 @@ While you drag, the ghost shows the number of racks, rows, the size, the kW and 
 > **Every rack needs a free cell in front and behind it, inside the hall.** Engineers work on both sides. Nothing may stand in those cells, not even another rack. Leave aisles along the walls too.
 {: .warn}
 
+{% include shot.html src="hd-racks" caption="A cold aisle: perforated doors, server fronts with blinking LEDs and fiber trays overhead." %}
+
 ## From order to live
 
 A placed rack is an order. You can follow it in the world:
