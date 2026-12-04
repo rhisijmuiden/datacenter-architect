@@ -102,6 +102,7 @@ Options open from the main menu, the pause menu and the gear at the bottom of th
 | <kbd>B</kbd> | Plan mode |
 | <kbd>M</kbd> | Region map |
 | <kbd>F</kbd> | Walk around (first person) |
+| <kbd>E</kbd> / <kbd>T</kbd> / <kbd>R</kbd> (walking) | Badge in or open a rack / thermal camera / report a failed disk |
 | <kbd>F9</kbd> | Photo mode |
 | <kbd>F1</kbd> – <kbd>F8</kbd> | Overview, Company, Customers, Infrastructure, Staff, Reputation and research, Growth, Progress |
 | <kbd>Space</kbd> | Pause / play |

@@ -69,7 +69,7 @@ public partial class Main : Node3D
         _fp = new FirstPerson { Name = "Walker" }; AddChild(_fp);
         _fp.Exit = StopWalk; _fp.Moved = WalkView;
         _fp.Shut = (cx, cz, tx, tz, f) => _world.DoorShut(cx, cz, tx, tz, f);
-        _fp.BadgeIn = () => _world.Badge(_fp.Feet, _fp.Floor);
+        _fp.BadgeIn = UseKey;
         _sound = new Ambience(); AddChild(_sound);
         _music = new Music(); AddChild(_music);
         AddChild(new LogoArt());
@@ -567,6 +567,7 @@ public partial class Main : Node3D
         _world.GameRate = delta > 0 ? hours / Math.Min(delta, 0.1) : 0;
         _world.Sync(delta);
         if (_walking && _walkHint?.GetMeta("badge").AsGodotObject() is Control bh) bh.Visible = _world.CanBadge(_fp.Feet, _fp.Floor);
+        UpdateInspect(delta);
         _swWorld.Stop();
         _benchSample?.Add(delta, Bench.Ms(_swSim), Bench.Ms(_swWorld));
         UpdateSound(delta);
@@ -730,6 +731,7 @@ public partial class Main : Node3D
         badge.AddChild(Ui.Pad(bt, 12, 5, 12, 5));
         _walkHint.SetMeta("badge", badge);
         _ui.AddChild(badge);
+        InspectStart();
         WalkView();
     }
 
@@ -795,6 +797,7 @@ public partial class Main : Node3D
     {
         if (!_walking) return;
         _walking = false;
+        InspectStop();
         _fp.End();
         _world.Walker = null;
         _world.Indoor = false;
@@ -2739,6 +2742,8 @@ public partial class Main : Node3D
             _fp.Yaw = v[3]; _fp.Pitch = v.Length > 4 ? v[4] : -0.1f;
             if (args.Contains("--badged")) { _world.Sync(0); _world.Badge(_fp.Feet, _fp.Floor); }
         }
+        // --inspect-demo [card|fault|thermal|locked]: round Z3, rack inspection in first person
+        if (args.Contains("--inspect-demo") && _state != null) InspectDemo(args);
         if (args.Contains("--rack-closeup") && _state != null)
         {
             // first person in front of a rack that stands with its front door open (cold aisle side), looking at the servers

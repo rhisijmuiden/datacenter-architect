@@ -1,0 +1,39 @@
+key	en	nl
+# round Z3: rack inspection in first person (open a rack, server card, thermal camera)
+insp_hint_open	E  Open rack {0}	E  Rack {0} openen
+insp_hint_open_locked	E  Badge in and open rack {0} (locked cage)	E  Pasje en rack {0} openen (kooi op slot)
+insp_hint_close	E  Close rack {0}	E  Rack {0} sluiten
+insp_hint_report	R  Report the fault	R  Storing melden
+insp_customer	Customer	Klant
+insp_power	Power	Stroom
+insp_temp	Temp in / out	Temp in / uit
+insp_network	Network	Netwerk
+insp_status	Status	Status
+insp_no_customer	Free rack	Vrij rack
+insp_power_off	No power	Geen stroom
+insp_no_uplink	no uplink	geen uplink
+insp_status_off	Not live yet	Nog niet live
+insp_status_ok	All fine	Alles in orde
+insp_status_failed	Disk {0} failed	Schijf {0} defect
+insp_status_reported	Disk {0} failed, reported	Schijf {0} defect, gemeld
+insp_status_repairing	Disk {0} failed, engineer on the way	Schijf {0} defect, engineer onderweg
+insp_status_predicted	Disk {0} wearing out (warning)	Schijf {0} slijt (waarschuwing)
+insp_card_report	R  Report it: an engineer comes with the crash cart	R  Melden: een engineer komt met de crashkar
+insp_card_swap	R  Swap the disk before it fails ({0})	R  Schijf wisselen voor hij stukgaat ({0})
+insp_thermal	Thermal camera	Warmtecamera
+insp_thermal_hint	T  off	T  uit
+msg_inspect_reported	Reported. The repair starts now.	Gemeld. De reparatie begint nu.
+msg_inspect_swapped	Disk swapped before it failed ({0}).	Schijf gewisseld voor hij stukging ({0}).
+msg_inspect_already	Already reported.	Al gemeld.
+msg_inspect_healthy	Nothing wrong with this rack.	Niets mis met dit rack.
+insp_model_gpu3u	GPU tray 3U	GPU-tray 3U
+insp_model_gpu8u	GPU server 8U	GPU-server 8U
+insp_model_storage4u	Storage array 4U	Storage-array 4U
+insp_model_jbod4u	Disk shelf (JBOD) 4U	Schijvenlade (JBOD) 4U
+insp_model_blade7u	Blade chassis 7U	Bladechassis 7U
+insp_model_switch1u	Top-of-rack switch	Top-of-rack switch
+insp_model_patch1u	Patch panel	Patchpaneel
+insp_model_cablemgr1u	Cable manager	Kabelgoot
+insp_model_blank	Blanking panel	Afdekplaat
+insp_model_ups2u	Rack UPS 2U	Rack-UPS 2U
+insp_model_kvm1u	KVM drawer	KVM-lade

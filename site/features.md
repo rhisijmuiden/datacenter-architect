@@ -109,6 +109,7 @@ More: [Staff and incidents]({{ '/staff/' | relative_url }}).
 - **Day and night, four seasons and weather**: rain, snow, fog, storms and lightning.
 - **HD graphics** up to **Ultra**: 2K photo textures, FSR 2 upscaling, volumetric haze, reflections, weathered facades and vapour plumes over the cooling towers.
 - **Walk around in first person** (<kbd>F</kbd>) through your halls and offices; hold your badge to the reader (<kbd>E</kbd>) to open secure doors. The servers get louder as you come closer.
+- **Look inside a rack** (<kbd>E</kbd>): point at a server for its card (customer, generation, power A/B, air in and out, ports and switch), report a blinking failed disk (<kbd>R</kbd>), and a **thermal camera** (<kbd>T</kbd>) with blue cold aisles and red hot aisles.
 - **Photo mode** (<kbd>F9</kbd>), an automatic **timelapse** of your campus, generative music and ambient sound.
 - Your own **company logo** on the facade, the trucks, the staff and the rack doors.
 

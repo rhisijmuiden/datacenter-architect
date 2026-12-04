@@ -363,6 +363,7 @@ public partial class WorldView : Node3D
         SyncDisasters(delta);
         SyncTours(delta);
         SyncLifecycle(delta);
+        SyncInspect(delta);
         IndoorLights(delta);
         WindowDaylight(delta);
         Overlay.Sync(_state, delta);
@@ -1469,6 +1470,7 @@ public partial class WorldView : Node3D
         CoolPipes();
         HeatPipes();
         DockStaging();
+        _rackList = racks;
         _racks.Update(racks);
     }
 

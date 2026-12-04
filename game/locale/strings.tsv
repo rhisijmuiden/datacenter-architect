@@ -1759,7 +1759,7 @@ news_disaster_fire	Fire in a building of {0}.	Brand in een gebouw van {0}.
 news_disaster_site	Disaster at the datacenter in {0}.	Ramp bij het datacenter in {0}.
 hud_walk	Walk around in first person (F)	Rondlopen in first-person (F)
 hud_weather	Weather, temperature and season. Only for looks: the weather never changes how your datacenter works.	Weer, temperatuur en seizoen. Alleen voor de sfeer: het weer verandert niets aan je datacenter.
-walk_hint	WASD walk · Shift run · mouse look · E badge in · Page Up/Down stairs or lift · Esc or F back	WASD lopen · Shift rennen · muis kijken · E pasje · Page Up/Down trap of lift · Esc of F terug
+walk_hint	WASD walk · Shift run · mouse look · E badge in or open a rack · T thermal camera · Page Up/Down stairs or lift · Esc or F back	WASD lopen · Shift rennen · muis kijken · E pasje of rack openen · T warmtecamera · Page Up/Down trap of lift · Esc of F terug
 walk_badge	E  Hold your badge to the reader	E  Houd je pasje bij de lezer
 wx_clear	Sunny	Zonnig
 wx_clear_night	Clear	Helder

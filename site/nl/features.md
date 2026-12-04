@@ -109,6 +109,7 @@ Meer: [Personeel en storingen]({{ '/nl/staff/' | relative_url }}).
 - **Dag en nacht, vier seizoenen en weer**: regen, sneeuw, mist, storm en onweer.
 - **HD-graphics** tot en met **Ultra**: 2K-fototexturen, FSR 2-upscaling, volumetrische nevel, reflecties, verweerde gevels en dampwolken boven de koeltorens.
 - **Loop zelf rond in first person** (<kbd>F</kbd>) door je hallen en kantoren; houd je pasje bij de lezer (<kbd>E</kbd>) om beveiligde deuren te openen. De servers klinken harder naarmate je dichterbij komt.
+- **Kijk in een rack** (<kbd>E</kbd>): wijs een server aan voor zijn kaartje (klant, generatie, stroom A/B, lucht in en uit, poorten en switch), meld een knipperende defecte schijf (<kbd>R</kbd>), en een **warmtecamera** (<kbd>T</kbd>) met blauwe koude gangen en rode warme gangen.
 - **Fotomodus** (<kbd>F9</kbd>), een automatische **timelapse** van je campus, generatieve muziek en omgevingsgeluid.
 - Je eigen **bedrijfslogo** op de gevel, de vrachtwagens, het personeel en de rackdeuren.
 

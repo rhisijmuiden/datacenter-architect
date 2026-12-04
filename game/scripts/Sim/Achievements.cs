@@ -14,7 +14,7 @@ public record AchievementDef(string Id, string Icon, Func<GameState, bool> Check
 /// <summary>Step 11: achievements. Checked once a game day; also remembered over all savegames (Core.Profile).</summary>
 public static class Achievements
 {
-    public const string Photo = "photographer", Walk = "tourist", Timelapse = "director_cut";
+    public const string Photo = "photographer", Walk = "tourist", Timelapse = "director_cut", Inspect = "look_inside";
 
     public static readonly AchievementDef[] All =
     {
@@ -60,6 +60,7 @@ public static class Achievements
         new(Photo, "camera", null),
         new(Walk, "walk", null),
         new(Timelapse, "film", null),
+        new(Inspect, "walk", null),
     };
 
     public static readonly Dictionary<string, AchievementDef> ById = All.ToDictionary(a => a.Id);

@@ -180,6 +180,8 @@ ach_tourist	Tourist	Toerist
 ach_tourist_desc	Walk around your own datacenter	Loop rond in je eigen datacenter
 ach_director_cut	Director's cut	Director's cut
 ach_director_cut_desc	Watch the timelapse of your campus to the end	Kijk de timelapse van je campus helemaal af
+ach_look_inside	Look inside	Kijkje in de kast
+ach_look_inside_desc	Open a rack in first person or look through the thermal camera	Open in first person een rack of kijk door de warmtecamera
 grid_queue_place	queue place {0}	wachtrij plek {0}
 grid_queue_running	In the grid operator's queue for {0} MVA: place {1}, about {2} days until connected	In de wachtrij van de netbeheerder voor {0} MVA: plek {1}, nog ongeveer {2} dagen tot aansluiting
 grid_queue_help	The grid is congested: a heavier connection first waits in the operator's queue, about a month per place, then the works start. Battery containers on your site help the grid and move you up one place.	Het net is vol: een zwaardere aansluiting wacht eerst in de wachtrij van de netbeheerder, ongeveer een maand per plek, daarna begint het werk. Batterijcontainers op je terrein helpen het net en schuiven je één plek op.
