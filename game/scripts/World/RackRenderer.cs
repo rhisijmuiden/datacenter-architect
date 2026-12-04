@@ -60,6 +60,10 @@ public partial class RackRenderer : Node3D
     public static Material HostLogo;
     public static int HostLogoKey;
     static readonly QuadMesh LogoMesh = new() { Size = new Vector2(0.17f, 0.17f) };
+    /// <summary>Round Z3: racks the first-person walker has opened. Their front door (with its handle, label and logo) is left
+    /// out of the chunk and drawn swinging by the world view instead. Part of the chunk signature.</summary>
+    public static readonly HashSet<int> Opened = new();
+    public static readonly QuadMesh Door = DoorMesh;
 
     /// <summary>Own palette materials of the rack models, with the shader for the mounting rails.</summary>
     internal static Material RackMat(string name, Material m) => name == "rack_rail" ? ServerFill.RailMaterial : Models.MadeMat(name, m);
@@ -122,7 +126,7 @@ public partial class RackRenderer : Node3D
         var h = new HashCode();
         h.Add(list.Count);
         h.Add(LogoKey); h.Add(CabinetRange); h.Add(CordRange); h.Add(ServerRange);
-        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); h.Add(HostRole?.Invoke(o) ?? -1); h.Add(o.Gen); }
+        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); h.Add(HostRole?.Invoke(o) ?? -1); h.Add(o.Gen); h.Add(Opened.Contains(o.Id)); }
         h.Add(HostLogoKey);
         return h.ToHashCode();
     }
@@ -154,21 +158,24 @@ public partial class RackRenderer : Node3D
                 doors.Add(front * new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(0, 0, -0.002f)));
             }
             var rear = new Transform3D(back, pos + basis * new Vector3(0, 1.05f, -0.477f));
-            doors.Add(front); doors.Add(rear);
-            handles.Add(front * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
+            // a rack the walker opened: its front door swings in the world view, so leave it out here
+            var walkerOpen = Opened.Contains(o.Id);
+            if (!walkerOpen) { doors.Add(front); handles.Add(front * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f))); }
+            doors.Add(rear);
             handles.Add(rear * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
             caps.Add(new Transform3D(basis, pos + new Vector3(0, 2.115f, 0)));
             // the rack's printed label high on both doors, and the company logo on the front one
             var chars = ServerFill.LabelChars(o.X, o.Z, o.Rot);
             // both ride on their door, so they swing open with it
-            foreach (var door in new[] { front, rear })
+            foreach (var door in walkerOpen ? new[] { rear } : new[] { front, rear })
             {
                 Append(labels, door * new Transform3D(Basis.Identity, new Vector3(-0.3f, 0.935f, 0.006f)));
                 labels.Add(chars.R); labels.Add(chars.G); labels.Add(chars.B); labels.Add(chars.A);
                 labelCount++;
             }
             var role = HostRole?.Invoke(o) ?? -1;
-            if (role >= 0 && HostLogo != null) hostLogos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
+            if (walkerOpen) { }
+            else if (role >= 0 && HostLogo != null) hostLogos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
             else if (LogoKey != 0) logos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
             // servers go in once a fitter has installed the rack; their LEDs light up when it is live
             if (o.Status < ObjStatus.Placed) continue;

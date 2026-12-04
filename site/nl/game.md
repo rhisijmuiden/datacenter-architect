@@ -102,6 +102,7 @@ Opties open je vanuit het hoofdmenu, het pauzemenu en het tandwiel onderaan de b
 | <kbd>B</kbd> | Planmodus |
 | <kbd>M</kbd> | Regiokaart |
 | <kbd>F</kbd> | Zelf rondlopen |
+| <kbd>E</kbd> / <kbd>T</kbd> / <kbd>R</kbd> (rondlopen) | Pasje of rack openen / warmtecamera / defecte schijf melden |
 | <kbd>F9</kbd> | Fotomodus |
 | <kbd>F1</kbd> – <kbd>F8</kbd> | Overzicht, Bedrijf, Klanten, Infrastructuur, Personeel, Reputatie en onderzoek, Groei, Voortgang |
 | <kbd>Spatie</kbd> | Pauze / spelen |

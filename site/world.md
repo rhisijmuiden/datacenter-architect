@@ -25,6 +25,14 @@ The **sun** and **cloud** buttons top right switch day/night and weather on or o
 
 Press <kbd>F</kbd> (or the walker button top right) to walk through your datacenter yourself. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> runs, the mouse looks around, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> take the stairs or a lift and <kbd>Esc</kbd> or <kbd>F</kbd> brings you back. Doors open as you walk up to them. Doors with a badge reader (data halls, MMR, mantraps) stay shut until you press <kbd>E</kbd> to hold your badge to the reader: it beeps, turns green and the door opens. Your badge always works. You cannot walk through walls, fences or racks, and the servers get louder as you come closer. Coming in from daylight, your eyes need a moment to adjust to the hall (Options › Graphics › Eye adaptation).
 
+### Look inside a rack
+
+Walk up to a rack and press <kbd>E</kbd>: its perforated front door swings open (racks in a locked cage beep your badge first). Point the crosshair at a server and a small card shows what it is: the unit, the model and server generation, the customer, power on the A and B feed, air in and out, its ports and the hall switch they go to, and its status. Every number comes from the simulation. A failed disk blinks amber: press <kbd>R</kbd> to report it and an engineer comes for the repair; a worn disk with a warning can be swapped before it fails. <kbd>T</kbd> switches on a **thermal camera**: cold aisles show blue, hot aisles red, and a rack that runs too hot stands out. Press <kbd>E</kbd> again or walk away to close the rack.
+
+{% include shot.html src="rack-card" caption="An open rack in first person: the crosshair on a server shows its card." %}
+
+{% include shot.html src="thermal" caption="The thermal camera: blue cold aisle, red hot aisle." %}
+
 {% include shot.html src="walk-hall" caption="Walking through a data hall in first person on Ultra graphics: lit ceilings, cable trays, the raised floor and rows of racks." %}
 
 {% include shot.html src="badge" caption="First person at a badge door: hold up your pass with E, the reader turns green and the door opens." %}
