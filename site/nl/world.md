@@ -50,10 +50,13 @@ Alles wat je bereikt wordt bijgehouden onder **Voortgang** (<kbd>F8</kbd>):
 
 - **Statistieken**: geld, inkomsten en kosten, contractwaarde, stroomverbruik, PUE, uptime, racks, klanten, verkeer, reputatie, ESG en personeel, in grafieken over 30 dagen, een jaar of alles.
 - **Scenario's met medailles**: kies er een bij Nieuw spel. *Snelle start* (racks in gebruik binnen een jaar), *Red een failliet datacenter*, *10 MW in 5 jaar*, *Groene reus* (ESG) en *Elke watt telt* (PUE). Brons, zilver en goud; goud wint het scenario meteen, en daarna speel je gewoon door.
+- **Weekuitdaging**: elke week een nieuwe uitdaging met voor iedereen dezelfde start (het weeknummer is de seed: hetzelfde weer, dezelfde klanten, gebeurtenissen en concurrenten). Vier soorten wisselen elkaar af: *Stormseizoen* (drie stormen halen het net onderuit; racks die blijven draaien tellen), *Laagste PUE met een klein budget*, *Stadskavel: de hoogte in* (een kavel dat je niet kunt uitbreiden, zoveel mogelijk MW) en *Twee steden, één bank* (geo-contracten binnen 18 maanden). Start hem bij Nieuw spel of vanuit Voortgang › Weekuitdaging. Je beste waarde telt, niet de laatste, en komt in de ranglijst van de week met vijf AI-spelers die dezelfde start spelen. Eerdere weken blijven in de lijst met je medaille en plaats. De game is offline, dus je resultaten blijven op je computer; een online ranglijst komt later met Steam.
 - **Prestaties**: bijna veertig, van racks en megawatts tot N+1, PUE, certificaten, uptime-reeksen en de leuke (fotograaf, toerist). Ze blijven bewaard in een profiel over al je savegames.
 - **Datacenter van het jaar**: op nieuwjaarsdag kiest een jury het beste datacenter van het afgelopen jaar op reputatie, uptime, PUE, ESG, groei en omvang, tegen je concurrenten. Een top-drieplek zet een gouden, zilveren of bronzen beeldje op het bureau in de directiekamer.
 
 {% include shot.html src="progress" caption="Voortgang › Statistieken: twee jaar aan cijfers in grafieken." %}
+
+{% include shot.html src="weekly" nl=true caption="Voortgang › Weekuitdaging: de regels van deze week, de medailles en de ranglijst met de AI-spelers." %}
 
 {% include shot.html src="award" caption="Het prijzenbureau in de directiekamer met de gewonnen beeldjes." %}
 

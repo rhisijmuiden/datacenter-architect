@@ -124,7 +124,7 @@ More: [World and progress]({{ '/world/' | relative_url }}).
 
 ## Progress and play styles
 
-- A **career** with goals, a **tutorial** coach, **scenarios** with medals and **creative mode** with unlimited money and instant build.
+- A **career** with goals, a **tutorial** coach, **scenarios** with medals, a **weekly challenge** with the same start for everybody and a ranking with AI players, and **creative mode** with unlimited money and instant build.
 - **Statistics** over the years, **achievements** across all your saves and the yearly **Datacenter of the year** award with statuettes on your desk.
 - **Windows 11, macOS and Linux**, English and Dutch, local saves with three rotating autosaves, and updates from the in-game Info screen with a stable and a test channel.
 

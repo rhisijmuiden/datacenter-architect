@@ -222,6 +222,8 @@ public class NewGameOptions
     public bool WeatherEffects { get; set; }
     /// <summary>Step 11: the scenario chosen in the new-game dialog (null = free play).</summary>
     public string Scenario { get; set; }
+    /// <summary>Round Z4: the week of the weekly challenge ("2026-W49"), or null.</summary>
+    public string Weekly { get; set; }
     /// <summary>Step 11: grid congestion. A bigger grid connection waits in the operator's queue first. On in the new-game dialog, off for older saves.</summary>
     public bool GridQueue { get; set; }
     /// <summary>Step 11: the tutorial coach guides the first site.</summary>
@@ -1273,6 +1275,7 @@ public partial class GameState
         UpdateInfra(hours);
         UpdateNetwork(hours, hourBefore);
         StatsTick(hours);
+        WeeklyTick();
         VisitsTick();
         var days = (int)(Hours / 24) - before;
         for (var i = 0; i < days; i++)

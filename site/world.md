@@ -50,10 +50,13 @@ Everything you achieve is tracked under **Progress** (<kbd>F8</kbd>):
 
 - **Statistics**: money, income and costs, contract value, power use, PUE, uptime, racks, customers, traffic, reputation, ESG and staff, in charts over 30 days, a year or everything.
 - **Scenarios with medals**: pick one at New game. *Quick start* (racks in use within a year), *Rescue a bankrupt datacenter*, *10 MW in 5 years*, *Green giant* (ESG) and *Every watt counts* (PUE). Bronze, silver and gold; gold wins the scenario at once, and you keep playing after.
+- **Weekly challenge**: every week a new challenge with the same start for everybody (the week number is the seed: same weather, customers, events and rivals). Four kinds take turns: *Storm season* (three storms take the grid down; racks that stay up count), *Lowest PUE on a budget*, *City plot: build up* (a plot you cannot extend, as many MW as you can) and *Two cities, one bank* (geo contracts within 18 months). Start it at New game or from Progress › Weekly challenge. Your best value counts, not the last one, and goes in the week's ranking with five AI players who play the same start. Earlier weeks stay in the list with your medal and place. The game is offline, so your results stay on your computer; an online ranking comes later with Steam.
 - **Achievements**: close to forty, from racks and megawatts to N+1, PUE, certificates, uptime streaks and the fun ones (photographer, tourist). They are kept in a profile over all your savegames.
 - **Datacenter of the year**: on New Year's Day a jury picks the best datacenter of the past year on reputation, uptime, PUE, ESG, growth and size, against your rivals. A top-three place puts a gold, silver or bronze statuette on the desk in the director's office.
 
 {% include shot.html src="progress" caption="Progress › Statistics: two years of figures in charts." %}
+
+{% include shot.html src="weekly" nl=true caption="Progress › Weekly challenge: this week's rules, the medals and the ranking with the AI players." %}
 
 {% include shot.html src="award" caption="The trophy desk in the director's office with the statuettes you won." %}
 

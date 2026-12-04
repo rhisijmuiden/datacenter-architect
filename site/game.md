@@ -74,7 +74,7 @@ You can switch back from test to stable at any time; the next update takes you t
 - A save is a folder with one file for the company and one per campus (`site-1.json` is the head office). Saves from before multiple campuses load as campus 1 and are written as a folder the next time.
 - Older saves keep working after an update; new features that would change an old game (like weather effects) stay off for it.
 
-Achievements and your best scenario medals are kept in a profile over all saves. Timelapse pictures are stored per game.
+Achievements, your best scenario medals and your weekly challenge results are kept in a profile over all saves. Timelapse pictures are stored per game.
 
 ## Options
 

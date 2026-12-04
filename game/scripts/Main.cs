@@ -127,6 +127,8 @@ public partial class Main : Node3D
 
     void StartNew(NewGameOptions o)
     {
+        if (o.Weekly != null && Sim.Weekly.TryParse(o.Weekly, out var wy, out var ww)) { StartGame(Sim.Weekly.Start(Sim.Weekly.For(wy, ww), o), true); return; }
+        o.Weekly = null;
         var sc = o.Scenario != null && Scenarios.ById.TryGetValue(o.Scenario, out var d) ? d : null;
         StartGame(sc != null ? Scenarios.Start(sc, o) : GameState.New(o), true);
     }
@@ -375,7 +377,7 @@ public partial class Main : Node3D
             PanelKind.Growth => new GrowthPanel(() => _state.Head, Fail, want) { ConvertSite = ConvertSite, GoToCampus = GoToCampus, NewCampus = OpenNewCampus, Campuses = () => _company, RenameCampus = RenameCampus, ViewCampus = () => _state,
                 ShowHall = id => { if (_state.Rooms.FirstOrDefault(r => r.Id == id) is { } hall) { CloseDrawer(); ShowRoom(hall); } } },
             PanelKind.Power => new PowerPanel(() => _state, Fail, want),
-            PanelKind.Progress => new ProgressPanel(() => _state.Head, StartPhoto, want),
+            PanelKind.Progress => new ProgressPanel(() => _state.Head, StartPhoto, want) { StartWeekly = OpenWeeklyDialog },
             PanelKind.Hosting => new HostingPanel(() => _state.Head, Fail, want),
             PanelKind.Map => new RegionMapPanel(() => _company, BuyPlot, GoToCampus),
             PanelKind.Building => new BuildingPanel(() => _state, Fail, r => { CloseDrawer(); ShowRoom(r); }, LevelUpHalls),
@@ -529,6 +531,7 @@ public partial class Main : Node3D
         if (!_playing || _state == null) return;
         SyncCamera();
         SaveSystem.Autosave(_state);
+        Profile.Instance.SaveIfChanged();
     }
 
     async System.Threading.Tasks.Task BackgroundUpdateCheck()
@@ -590,7 +593,7 @@ public partial class Main : Node3D
         _hudTimer -= delta;
         if (_hudTimer <= 0) { _hudTimer = 0.1; _hud.UpdateStats(_state); }
         _goalTimer -= delta;
-        if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); RefreshCampuses(); }
+        if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); WeeklyRecord(false); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); RefreshCampuses(); }
         _autosaveTimer += delta;
         if (_autosaveTimer > AppSettings.Instance.AutosaveMinutes * 60) { _autosaveTimer = 0; Autosave(); _hud.Notify(Loc.T("msg_autosaved"), Brand.Ok); }
     }
@@ -790,6 +793,7 @@ public partial class Main : Node3D
     {
         if (_state == null || arg == null) return;
         if (key == "msg_achievement" && arg.StartsWith("ach_")) Profile.Instance.Earn(arg[4..], _state.Date.ToString("yyyy-MM-dd"));
+        if (key is "msg_medal" or "msg_wk_over" && _state.Head.Weekly != null) { WeeklyRecord(true); return; }
         if (key is "msg_medal" or "msg_scenario_won" or "msg_scenario_over" && _state.ScenarioId != null) Profile.Instance.Medal(_state.ScenarioId, _state.ScenarioMedal);
     }
 
@@ -2791,6 +2795,8 @@ public partial class Main : Node3D
             }
         }
         if (args.Contains("--progress-demo")) await ProgressDemo();
+        var wdi = Array.IndexOf(args, "--weekly-demo");
+        if (wdi >= 0 && _state != null) WeeklyDemo(wdi + 1 < args.Length ? args[wdi + 1] : "panel");
         if (args.Contains("--photo")) StartPhoto();
         if (args.Contains("--award-demo")) AwardDemo(args.Contains("--close"));
         if (args.Contains("--plan-demo")) PlanDemo();

@@ -86,6 +86,7 @@ public static class Sections
             new("pg_tab_achievements", "trophy", PanelKind.Progress, ProgressPanel.TabAchievements),
             new("pg_tab_timelapse", "film", PanelKind.Progress, ProgressPanel.TabTimelapse),
             new("pg_tab_awards", "trophy", PanelKind.Progress, ProgressPanel.TabAwards),
+            new("pg_tab_weekly", "calendar", PanelKind.Progress, ProgressPanel.TabWeekly),
         }),
         // hosting phase A: the own hosting company has its own section with dashboards (F10; F9 is photo mode)
         new("nav_hosting", "nav_hosting_short", "cloud", Brand.Cooling, Key.F10, new SectionTab[]

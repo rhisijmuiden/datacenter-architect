@@ -15,7 +15,7 @@ public static class Loc
     public static readonly Dictionary<string, Dictionary<string, string>> Table = new();
 
     /// <summary>Extra string tables next to strings.tsv (same columns), so a step can keep its own texts.</summary>
-    public static readonly string[] ExtraFiles = { "res://locale/progress.tsv", "res://locale/outages.tsv", "res://locale/hall.tsv", "res://locale/energy.tsv", "res://locale/blueprints.tsv", "res://locale/bms.tsv", "res://locale/help.tsv", "res://locale/hosting.tsv", "res://locale/campus.tsv", "res://locale/map.tsv", "res://locale/backbone.tsv", "res://locale/disasters.tsv", "res://locale/tours.tsv", "res://locale/lifecycle.tsv", "res://locale/inspect.tsv" };
+    public static readonly string[] ExtraFiles = { "res://locale/progress.tsv", "res://locale/outages.tsv", "res://locale/hall.tsv", "res://locale/energy.tsv", "res://locale/blueprints.tsv", "res://locale/bms.tsv", "res://locale/help.tsv", "res://locale/hosting.tsv", "res://locale/campus.tsv", "res://locale/map.tsv", "res://locale/backbone.tsv", "res://locale/disasters.tsv", "res://locale/tours.tsv", "res://locale/lifecycle.tsv", "res://locale/inspect.tsv", "res://locale/weekly.tsv" };
 
     public static void Load()
     {
