@@ -229,5 +229,4 @@ public partial class GameState
     [JsonIgnore] public int MaxRowLength => Done("bld_rows") ? 48 : Catalog.MaxRow;
     /// <summary>Waste heat sold to the district heating: euros per month per kW of IT load.</summary>
     public const double HeatPerKwMonth = 4;
-    [JsonIgnore] public long HeatIncomePerMonth => Done("cool_heat") ? (long)Math.Round(Infra.ItRunningKw * HeatPerKwMonth) : 0;
 }

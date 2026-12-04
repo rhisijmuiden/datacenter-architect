@@ -1294,7 +1294,7 @@ rs_cool_ecfans_desc	CRAH units cool 10% more.	CRAH-units koelen 10% meer.
 rs_cool_free	Free cooling	Vrije koeling
 rs_cool_free_desc	Outside air cools when it is cold enough: PUE 0.08 lower in every hall.	Buitenlucht koelt als het koud genoeg is: PUE 0,08 lager in elke hal.
 rs_cool_heat	Sell waste heat	Restwarmte verkopen
-rs_cool_heat_desc	A heat exchanger to the district heating: € 4 per kW of IT load per month.	Een warmtewisselaar naar de stadsverwarming: € 4 per kW IT-last per maand.
+rs_cool_heat_desc	Unlocks the heat exchanger: sell waste heat to the neighbours (greenhouses, district heating or a pool), paid per MWh, most in winter.	Ontgrendelt de warmtewisselaar: verkoop restwarmte aan de buren (kassen, stadsverwarming of een zwembad), betaald per MWh, het meest in de winter.
 rs_cool_liquid	Liquid cooling	Vloeistofkoeling
 rs_cool_liquid_desc	Direct-to-chip cooling for dense racks: AI and GPU companies start asking for space.	Direct-to-chip-koeling voor dichte racks: AI- en GPU-bedrijven gaan om ruimte vragen.
 rs_net_optics	Coherent optics	Coherente optiek
@@ -1642,7 +1642,7 @@ esg_pue_tip	Containment, free cooling and EC fans lower the PUE.	Containment, fr
 esg_water	Water use	Waterverbruik
 esg_water_tip	Cooling towers evaporate water; chillers and dry coolers use none.	Koeltorens verdampen water; chillers en dry coolers gebruiken niets.
 esg_heat	Waste heat reused	Restwarmte hergebruikt
-esg_heat_tip	Sell waste heat to the district heating (research).	Verkoop restwarmte aan de stadsverwarming (research).
+esg_heat_tip	Place heat exchangers and sell your waste heat to the neighbours: the more of the IT heat you reuse, the more points.	Zet warmtewisselaars neer en verkoop je restwarmte aan de buren: hoe meer IT-warmte je hergebruikt, hoe meer punten.
 esg_waste	Data-safe recycling	Dataveilig recyclen
 esg_waste_tip	A disk shredder in the warehouse destroys old disks with a certificate.	Een schijvenvernietiger in het warehouse vernietigt oude schijven met certificaat.
 esg_team	Sustainability team	Duurzaamheidsteam

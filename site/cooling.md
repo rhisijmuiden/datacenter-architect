@@ -60,6 +60,18 @@ With **weather plays along** switched on at the start of a game:
 - On cold days you get **free cooling**: the PUE drops.
 - A **heatwave** in summer takes 20% off your heat rejection, and cooling equipment wears 50% faster. Keep some spare capacity before summer.
 
+## Selling waste heat
+
+After the research **Sell waste heat** you can place a **heat exchanger** (Cooling, 3 x 2 outside). The pipes lay themselves: to the building like the other cooling units, and red and blue pipes to the neighbour in the clearing east of your plot. Who that is depends on the plot (you see it on the region map):
+
+- **Greenhouses**: up to 4.2 MW, € 19 per MWh, also some heat in summer. They glow pink at night, and once a year the grower brings a crate of tomatoes for the canteen.
+- **District heating**: up to 9 MW, € 24 per MWh, almost nothing in summer.
+- **Swimming pool**: small (1.4 MW) but warm water all year at € 27 per MWh.
+
+Each exchanger moves up to 1.5 MW, and never more than 85% of the IT load that runs. Liquid-cooled AI racks give water of 45 °C instead of 30 °C, which pays up to half more. Reused heat gives up to 10 ESG points. Everything is under **Infrastructure › Waste heat**, with the season and a monthly statement.
+
+{% include shot.html src="heat-night" caption="Heat exchangers at the fence send waste heat to the greenhouses next door, which glow pink at night." %}
+
 ## Cooling checklist
 
 1. At least one CRAH unit per 20 racks (120 kW), plus one spare per hall.

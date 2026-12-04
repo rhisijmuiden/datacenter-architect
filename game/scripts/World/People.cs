@@ -263,6 +263,8 @@ public enum Gear
     Clipboard = 512,
     TourFlag = 1024,
     Camera = 2048,
+    /// <summary>Round Z2: the grower's crate of tomatoes for the canteen.</summary>
+    Crate = 4096,
 }
 
 public static class People
@@ -461,6 +463,11 @@ public static class People
                     case GuestKind.Vip:
                         Suit(BoardSuits[v % BoardSuits.Length], Ties[v % Ties.Length]);
                         l.Gear |= Gear.Lanyard | Gear.Visitor;
+                        break;
+                    case GuestKind.Grower:
+                        // the grower next door: work shirt, jeans, a green body warmer look, and the crate
+                        Casual(new Color("#5d7d4a"), Jeans[v % Jeans.Length]);
+                        l.Gear |= Gear.Visitor | Gear.Crate;
                         break;
                     case GuestKind.Press:
                         Casual();
@@ -832,6 +839,20 @@ public static class People
             Part(tool, BoxM(new Vector3(0.006f, 0.17f, 0.25f)), new Vector3(0, -0.62f, 0.15f), Models.Mat(CompanyColor ?? Brand.Cooling, 0.7f), range: 40);
             Part(tool, BallM(0.016f), new Vector3(0, -0.73f, 0.02f), Models.Mat(new Color("#d9dce0"), 0.3f, 0.7f), range: 30);
         }
+        else if (look.Gear.HasFlag(Gear.Crate))
+        {
+            // a wooden crate full of tomatoes, carried at the side by its handle
+            var wood = Models.Mat(new Color("#b88a55"), 0.75f);
+            Part(tool, BoxM(new Vector3(0.3f, 0.018f, 0.42f)), new Vector3(0.05f, -0.06f, 0.06f), wood, range: 30);
+            for (var side = -1; side <= 1; side += 2)
+            {
+                Part(tool, BoxM(new Vector3(0.012f, 0.14f, 0.42f)), new Vector3(0.05f + side * 0.145f, 0.01f, 0.06f), wood, range: 30);
+                Part(tool, BoxM(new Vector3(0.3f, 0.14f, 0.012f)), new Vector3(0.05f, 0.01f, 0.06f + side * 0.205f), wood, range: 30);
+            }
+            var red = Models.Mat(new Color("#d8321f"), 0.35f);
+            for (var i = 0; i < 12; i++)
+                Part(tool, BallM(0.042f), new Vector3(0.05f + ((i % 3) - 1) * 0.09f, 0.04f + (i % 2) * 0.02f, 0.06f + ((i / 3) - 1.5f) * 0.1f), red, range: 20);
+        }
         else if (look.Gear.HasFlag(Gear.Camera))
         {
             Part(tool, BoxM(new Vector3(0.09f, 0.085f, 0.14f)), new Vector3(0, 0.08f, 0.03f), Models.Mat(new Color("#1b1d20"), 0.45f), range: 30);
@@ -842,7 +863,7 @@ public static class People
             Box(tool, new Vector3(0, 0.17f, 0), new Vector3(0.12f, 0.16f, 0.3f), role == Role.Engineer ? Brand.Fiber : new Color("#c23b2f"));
             Box(tool, new Vector3(0, 0.07f, 0), new Vector3(0.03f, 0.05f, 0.14f), new Color("#2b3036"));
         }
-        tool.Visible = look.Gear.HasFlag(Gear.Bucket) || look.Gear.HasFlag(Gear.Clipboard) || look.Gear.HasFlag(Gear.TourFlag) || look.Gear.HasFlag(Gear.Camera) || role is Role.Builder or Role.Engineer
+        tool.Visible = look.Gear.HasFlag(Gear.Bucket) || look.Gear.HasFlag(Gear.Clipboard) || look.Gear.HasFlag(Gear.TourFlag) || look.Gear.HasFlag(Gear.Camera) || look.Gear.HasFlag(Gear.Crate) || role is Role.Builder or Role.Engineer
             || role == Role.Staff && id >= 0 && id < Simulation.ExecEmpBase && staff is StaffRole.Electrical or StaffRole.Cooling or StaffRole.GeneratorTech or StaffRole.NetworkEng or StaffRole.RemoteHands;
     }
 }

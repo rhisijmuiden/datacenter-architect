@@ -205,8 +205,19 @@ public static class ServerFill
     }
 
     /// <summary>Per-instance custom data: model, height in U, a random seed and whether the rack is live.</summary>
-    public static Color Custom(Unit unit, int rackId, bool live) =>
-        new((float)unit.Model, unit.Height, (rackId * 0.6180339f + unit.U * 0.137f) % 1f, live ? 1 : 0);
+    /// <summary>Per-plate shader data: model, height in U, a stable random value, and lit (0 = off, 1 + server generation when live).</summary>
+    public static Color Custom(Unit unit, int rackId, bool live, int gen = 0) =>
+        new((float)unit.Model, unit.Height, (rackId * 0.6180339f + unit.U * 0.137f) % 1f, live ? 1 + Math.Clamp(gen, 0, 5) : 0);
+
+    /// <summary>Round Z2: the bezel colour shifts with the server generation (old beige-grey kit, dark Gen 4, light Gen 5).</summary>
+    public static Color GenTint(Color c, int gen) => gen switch
+    {
+        1 => c.Lerp(new Color("#8c8472"), 0.35f),
+        2 => c.Lerp(new Color("#7d7b74"), 0.2f),
+        4 => c.Lerp(new Color("#1d232b"), 0.35f),
+        5 => c.Lerp(new Color("#d5dade"), 0.4f),
+        _ => c,
+    };
 
     const string Glyphs = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-";
 
@@ -251,6 +262,15 @@ void vertex() {
 }
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+// round Z2: status LEDs take the colour of the server generation (w = 1 + generation when lit; 0 or 3 = the usual green)
+vec3 gen_led() {
+    float g = v_custom.w - 1.0;
+    if (g > 4.5) return vec3(0.72, 0.55, 1.0);
+    if (g > 3.5) return vec3(0.25, 0.8, 1.0);
+    if (g > 1.5 || g < 0.5) return vec3(0.25, 1.0, 0.4);
+    return vec3(0.95, 0.9, 0.2);
+}
 
 float rect(vec2 p, vec2 lo, vec2 hi, vec2 aa) {
     vec2 a = smoothstep(lo - aa, lo + aa, p) * (1.0 - smoothstep(hi - aa, hi + aa, p));
@@ -339,7 +359,7 @@ void fragment() {
     vec3 emit = vec3(0.0);
     float h = 0.0;
     float rough = 0.55, metal = 0.35;
-    vec3 green = vec3(0.25, 1.0, 0.4);
+    vec3 green = gen_led();
     vec3 blue = vec3(0.3, 0.6, 1.0);
     vec3 amber = vec3(1.0, 0.62, 0.12);
 

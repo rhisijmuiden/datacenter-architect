@@ -126,8 +126,10 @@ public partial class GameState
             new("esg_renewable", Math.Round(30 * EsgRenewable), 30),
             new("esg_pue", Math.Round(Math.Clamp((2.0 - pue) / 0.8, 0, 1) * 25), 25),
             new("esg_water", Math.Round(Math.Clamp(1 - Wue / 1.8, 0, 1) * 15), 15),
-            new("esg_heat", Done("cool_heat") ? 10 : 0, 10),
-            new("esg_waste", Objects.Any(o => o.Kind == ObjKind.Shredder && o.Status == ObjStatus.Live) ? 5 : 0, 5),
+            // round Z2: heat that really goes to the buyer; half the heat reused or more gives full marks
+            new("esg_heat", HeatLegacy && Done("cool_heat") ? 5 : Math.Round(10 * Math.Clamp(HeatReuseShare * 2, 0, 1)), 10),
+            new("esg_waste", Objects.Any(o => o.Kind == ObjKind.Shredder && o.Status == ObjStatus.Live) ? 3 : 0, 3),
+            new("esg_circular", (RefurbBenches > 0 ? 1 : 0) + (HasEwasteBin ? 1 : 0), 2),
             new("esg_team", (Has(Exec.Sustainability) ? 6 + 2 * Training(Exec.Sustainability) : 0) + (Done("biz_esg") ? 3 : 0), 13),
             new("esg_lead", Has(KeyRole.Sustainability) ? 2 : 0, 2),
         };

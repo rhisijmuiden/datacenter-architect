@@ -28,6 +28,7 @@ public partial class WorldView
         ObjKind.Chiller => 1.45f + 0.18f,
         ObjKind.DryCooler => 0.95f + 0.18f,
         ObjKind.CoolingTower => 0.975f + 0.18f,
+        ObjKind.HeatExchanger => 1.68f,
         _ => -1,
     };
 
@@ -136,7 +137,9 @@ public partial class WorldView
     bool Open(Vector3 p, PlacedObject self)
     {
         int x = (int)Math.Floor(p.X), z = (int)Math.Floor(p.Z);
-        if (!_state.InPlot(x, z) || _state.BuildingAt(x, z) != null) return false;
+        // east of the plot only the heat pipes to the buyer run (World/WorldView.Heat.cs), over open ground
+        if (!_state.InPlot(x, z)) return x >= _state.PlotSize && z < _state.PlotSize;
+        if (_state.BuildingAt(x, z) != null) return false;
         if (_state.SurfaceAt(x, z) is Surface.Asphalt or Surface.Parking or Surface.Footpath or Surface.BikePath) return false;
         var o = _state.ObjectAt(x, z, 0);
         return o == null || o == self;

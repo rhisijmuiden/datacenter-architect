@@ -180,6 +180,8 @@ public class PlacedObject
     public double Installed { get; set; }
     /// <summary>Main switchboards, UPS units and PDUs belong to the A or the B side of the power distribution.</summary>
     public FeedSide Feed { get; set; }
+    /// <summary>Round Z2: the server generation of the customer renting this rack (0 = none); sets its power.</summary>
+    public int Gen { get; set; }
     [JsonIgnore] public ObjDef Def => Catalog.Objects[Kind];
 }
 
@@ -232,7 +234,7 @@ public class NewGameOptions
 /// <summary>All state that goes into a savegame. Workers and trucks are not saved; they restart from this state.</summary>
 public partial class GameState
 {
-    public const int CurrentFormat = 18;
+    public const int CurrentFormat = 19;
     /// <summary>Floor value for objects that stand on the roof of a building.</summary>
     public const int RoofFloor = -1;
     /// <summary>Floor id of a basement. Kept apart from the storey numbers so roof (-1) and storeys (0..) stay as they were.</summary>
@@ -440,6 +442,8 @@ public partial class GameState
         if (SaveFormat < 17) MigrateHostingLife();
         // hosting phase E: the GPU cloud
         if (SaveFormat < 18) MigrateGpuCloud();
+        // round Z2: waste heat exchangers and the hardware lifecycle
+        if (SaveFormat < 19) { MigrateHeat(); MigrateLifecycle(); }
         EnsureCompetitors();
         SaveFormat = CurrentFormat;
         Touch();
@@ -825,6 +829,7 @@ public partial class GameState
             }
         }
         if (o.Kind == ObjKind.Cdu && !Creative.AllUnlocks && !Done("cool_liquid")) return "msg_needs_research";
+        if (o.Kind == ObjKind.HeatExchanger && !Creative.AllUnlocks && !Done("cool_heat")) return "msg_needs_research";
         if (o.Kind == ObjKind.Rack && RackAccess(o) is { } access) return access;
         if (o.Kind == ObjKind.FiberPit && !OnBorder(o.X, o.Z)) return "msg_entry_border";
         if (def.Blocks && o.Floor >= 0 && BlocksRack(o)) return "msg_blocks_rack";
@@ -875,6 +880,7 @@ public partial class GameState
         RoomType.Security => "msg_needs_security_room",
         RoomType.Reception => "msg_needs_reception",
         RoomType.DataHall => "msg_needs_hall",
+        RoomType.Refurbish => "msg_needs_refurb",
         _ => "msg_needs_upsroom",
     };
 
@@ -1283,6 +1289,8 @@ public partial class GameState
             PlanTours(day);
             ReputationDay(day, rng);
             GrowthDay(day);
+            HeatDay(day);
+            LifecycleDay(day);
             MoneyDay(day);
             if (Branch) RecordStats(day); else ProgressDay(day);
         }

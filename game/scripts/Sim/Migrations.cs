@@ -21,6 +21,7 @@ public partial class Simulation
     public readonly List<MoveJob> MoveQueue = new();
     readonly Dictionary<int, List<int>> _dealRacks = new();
     readonly HashSet<int> _convoyed = new();
+    readonly HashSet<int> _refreshed = new();
     bool _movesPrimed;
 
     /// <summary>Trucks for a migration of this many racks: one per ten racks, up to four.</summary>
@@ -47,6 +48,13 @@ public partial class Simulation
             var n = ConvoySize(racks.Count);
             for (var i = 0; i < n; i++) MoveQueue.Add(new MoveJob(id, true, racks));
             if (d != null) Say("msg_moving_out", GameState.DisplayArg(d), 1);
+        }
+        // round Z2: a server refresh brings new servers in and takes the old ones out (to the refurbish room)
+        foreach (var d in S.Deals.Where(d => d.State == DealState.Active && d.Refresh == RefreshState.Underway && d.RackIds.Count > 0))
+        {
+            if (!_refreshed.Add(d.Id * 1000 + d.Refreshes) || S.Day - (d.RefreshUntil - 6) > 8) continue;
+            var n = Math.Max(1, ConvoySize(d.RackIds.Count) / 2 + (d.RackIds.Count >= ConvoyFrom ? 1 : 0));
+            for (var i = 0; i < n; i++) { MoveQueue.Add(new MoveJob(d.Id, false, null)); MoveQueue.Add(new MoveJob(d.Id, true, d.RackIds.ToList())); }
         }
         foreach (var d in active)
         {

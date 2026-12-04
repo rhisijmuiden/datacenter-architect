@@ -123,7 +123,7 @@ public partial class GameState
 
     /// <summary>Power a rack draws: a GPU rack in the hosting hall the power of its design, any other rack its normal 6 kW.</summary>
     public double RackKwOf(PlacedObject o, Dictionary<int, HostRack> roles) =>
-        o.Kind == ObjKind.Rack && roles != null && roles.Count > 0 && roles.TryGetValue(o.Id, out var r) && r == HostRack.Gpu ? GpuRackTier.Kw : o.Def.PowerKw;
+        o.Kind == ObjKind.Rack && roles != null && roles.Count > 0 && roles.TryGetValue(o.Id, out var r) && r == HostRack.Gpu ? GpuRackTier.Kw : o.Def.PowerKw * (o.Kind == ObjKind.Rack ? ServerGens.Factor(o.Gen) : 1);
     public double RackKwOf(PlacedObject o) => RackKwOf(o, GpuServers > 0 ? HostRackRoles() : null);
 
     /// <summary>Roles only when there are GPU racks (the only kind that changes power or cooling), else null.</summary>

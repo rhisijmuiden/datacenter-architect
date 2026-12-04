@@ -54,6 +54,8 @@ public static class Sections
             new("gr_tab_energy", "chart", PanelKind.Growth, GrowthPanel.TabEnergy),
             new("nav_tab_bms", "cat_halls", PanelKind.Building, 0),
             new("nav_tab_resilience", "alert", PanelKind.Growth, GrowthPanel.TabResilience),
+            new("nav_tab_heat", "sun", PanelKind.Growth, GrowthPanel.TabHeat),
+            new("nav_tab_lifecycle", "rotate_right", PanelKind.Growth, GrowthPanel.TabLifecycle),
         }),
         new("nav_staff", "nav_staff_short", "crew", Brand.Cooling, Key.F5, new SectionTab[]
         {

@@ -190,7 +190,13 @@ public partial class WorldView : Node3D
 
         // forest to the north and east: CC0 tree models, instanced per model so it stays light
         var spots = new List<(float x, float z, float size)>();
-        void Tree(float x, float z) => spots.Add((x, z, 0.75f + (float)rng.NextDouble() * 0.45f));
+        // the clearing of the heat buyer stays open (the random draw is still taken, so the rest of the forest stays put)
+        var buyer = BuyerArea(s).Grow(2);
+        void Tree(float x, float z)
+        {
+            var size = 0.75f + (float)rng.NextDouble() * 0.45f;
+            if (!buyer.HasPoint(new Vector2(x, z)) && !(x > s && z > BuyerInlet(s).Z - 3 && z < BuyerInlet(s).Z + 6 && x < s + 16)) spots.Add((x, z, size));
+        }
         for (var i = 0; i < 1400; i++)
         {
             var x = -120 + (float)rng.NextDouble() * (s + 240);
@@ -234,8 +240,11 @@ public partial class WorldView : Node3D
             var x = north ? -60 + (float)rng.NextDouble() * (s + 120) : s + 6 + (float)rng.NextDouble() * 6;
             var z = north ? -8 - (float)rng.NextDouble() * 6 : -8 + (float)rng.NextDouble() * (s + 8);
             var k = rng.Next(Shrubs.Length); var sc = 0.8f + (float)rng.NextDouble() * 0.6f;
-            bushXf[k].Add(new Transform3D(new Basis(Vector3.Up, (float)rng.NextDouble() * Mathf.Tau).Scaled(Vector3.One * sc), new Vector3(x, 0, z)));
-            bushCol[k].Add(Shade(rng));
+            var bush = new Transform3D(new Basis(Vector3.Up, (float)rng.NextDouble() * Mathf.Tau).Scaled(Vector3.One * sc), new Vector3(x, 0, z));
+            var shade = Shade(rng);
+            if (!north && z > BuyerInlet(s).Z - 3 && z < BuyerInlet(s).Z + 6) continue;   // the heat pipes to the buyer pass here
+            bushXf[k].Add(bush);
+            bushCol[k].Add(shade);
         }
         for (var i = 0; i < Shrubs.Length; i++) Lodded(root, Shrubs[i].file, Shrubs[i].mats, bushXf[i], bushCol[i]);
         var fieldMat = Textured(new StandardMaterial3D { AlbedoColor = new Color("#b5a35a"), Roughness = 1f }, "raked_dirt", 3.5f, 30);
@@ -251,6 +260,8 @@ public partial class WorldView : Node3D
         _lastSeason = (Season)(-1);
         // neighbours along the road: an office park, a few houses and an industrial estate (CC0 Kenney city kits)
         Neighbours(root, s, rng);
+        // the buyer of the waste heat in its clearing east of the plot (World/WorldView.Heat.cs)
+        HeatBuyerComplex(root, s);
         // hills on the horizon and the details of the public roads (World/WorldView.Land.cs)
         Hills(root, s);
         RoadDetail(root, s);
@@ -351,6 +362,7 @@ public partial class WorldView : Node3D
         UpdateSmoke(delta);
         SyncDisasters(delta);
         SyncTours(delta);
+        SyncLifecycle(delta);
         IndoorLights(delta);
         WindowDaylight(delta);
         Overlay.Sync(_state, delta);
@@ -1403,7 +1415,7 @@ public partial class WorldView : Node3D
     void RebuildObjects()
     {
         foreach (var c in _objects.GetChildren()) c.QueueFree();
-        _fans.Clear(); _gates.Clear(); _markers.Clear(); _speedGates.Clear(); _gongs.Clear(); _hostWalls.Clear();
+        _fans.Clear(); _gates.Clear(); _markers.Clear(); _speedGates.Clear(); _gongs.Clear(); _hostWalls.Clear(); _binNodes.Clear(); _lifeSig = "";
         if (_state == null) { _racks.Clear(); DrawCabling(new CableRuns()); return; }
         if (!Underground) GridStationModel();
         HallDecor();
@@ -1443,6 +1455,7 @@ public partial class WorldView : Node3D
             if (o.Kind == ObjKind.SpeedGate) AddSpeedGate(n, o, pos);
             if (o.Kind == ObjKind.Gong) AddGong(n, o, pos);
             if (o.Kind == ObjKind.HostingWall) AddHostingWall(n);
+            if (o.Kind == ObjKind.EwasteBin) _binNodes[o.Id] = n;
             if (_state.IsPlanned(o)) { Tint(n, PlanColor); _objects.AddChild(n); continue; }
             if (o.Def.Chain && o.Status <= ObjStatus.Delivered) Tint(n, Brand.Ink);
             else if (o.Def.Chain && o.Status != ObjStatus.Live) AddMarker(o, pos);
@@ -1454,6 +1467,7 @@ public partial class WorldView : Node3D
         ToursKit();
         GenCables();
         CoolPipes();
+        HeatPipes();
         DockStaging();
         _racks.Update(racks);
     }

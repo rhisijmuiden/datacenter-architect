@@ -5,7 +5,7 @@ using System.Linq;
 namespace DatacenterArchitect.Sim;
 
 /// <summary>People who come by for an audit or a tour (round Z1), told apart by their employee id range.</summary>
-public enum GuestKind { Inspector, Compliance, Guide, Pupil, Teacher, Vip, Press, Carrier }
+public enum GuestKind { Inspector, Compliance, Guide, Pupil, Teacher, Vip, Press, Carrier, Grower }
 
 /// <summary>A stop of a group's route: where the leader stands, which way to look, how long, and the audit stop it checks.</summary>
 public readonly record struct GroupStop(int X, int Z, int F, double Face, double Hours, int VisitStop, bool Glass = false, bool Drink = false);
@@ -41,7 +41,7 @@ public partial class Simulation
     public const int GuestEmpBase = 800000;
     public static int GuestId(GuestKind k, int serial) => GuestEmpBase + (int)k * 10000 + Math.Abs(serial) % 10000;
     public static bool IsGuest(int empId) => empId >= GuestEmpBase;
-    public static GuestKind GuestKindOf(int empId) => (GuestKind)Math.Clamp((empId - GuestEmpBase) / 10000, 0, 7);
+    public static GuestKind GuestKindOf(int empId) => (GuestKind)Math.Clamp((empId - GuestEmpBase) / 10000, 0, (int)GuestKind.Grower);
 
     /// <summary>Groups walk a little slower than people on their own; followers catch up a little faster.</summary>
     public const double GroupPace = 0.8, FollowPace = 1.05;
@@ -61,6 +61,8 @@ public partial class Simulation
         foreach (var t in S.Tours)
             if (t.Applied && !t.Done && t.Result != "tour_cancelled" && S.Hours < t.Hour + 0.5 && _grouped.Add("t" + t.Id))
                 StartTourGroup(t);
+        // round Z2: the grower next door brings a crate of tomatoes for the canteen once a year
+        if (S.GrowerHour > 0 && S.Hours >= S.GrowerHour && S.Hours < S.GrowerHour + 1 && _grouped.Add("g" + (int)S.GrowerHour)) StartGrowerGroup();
         for (var i = 0; i < _groups.Count; i++) RunGroup(_groups[i], dt);
         _groups.RemoveAll(g => g.Phase == 9);
     }
@@ -239,6 +241,26 @@ public partial class Simulation
             g.Members.Add(m);
         }
         if (g.Members.Count == 0) { guide.Gone = true; return false; }
+        _groups.Add(g);
+        return true;
+    }
+
+    /// <summary>The grower walks in from the car park with a crate of tomatoes; a colleague takes him from the lobby to the canteen.</summary>
+    bool StartGrowerGroup()
+    {
+        if (LobbySpot() is not { } lobby) return false;
+        var canteen = RoomStop(S.Rooms.FirstOrDefault(r => r.Type == RoomType.Canteen && r.Stage == Stage.Done), 0.5, -1, true);
+        if (canteen == null) return false;
+        var g = new Group { Id = _nextGroup++, Lobby = lobby };
+        g.Stops.Add(new GroupStop(lobby.x, lobby.z, lobby.f, 0, 0.1, -1));
+        g.Stops.Add(canteen.Value);
+        var host = Guest(GuestKind.Compliance, (int)S.GrowerHour, lobby.x + 0.5, lobby.z + 0.5, lobby.f);
+        g.Lead = host;
+        var from = ParkingCell();
+        g.Exit = from;
+        var grower = Guest(GuestKind.Grower, (int)S.GrowerHour, from.x + 0.5, from.z + 0.5, 0);
+        if (!GoTo(grower, lobby.f, lobby.x, lobby.z, NavMode.Walk)) { grower.Gone = true; host.Gone = true; return false; }
+        g.Members.Add(grower);
         _groups.Add(g);
         return true;
     }

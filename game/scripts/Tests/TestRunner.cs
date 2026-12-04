@@ -79,6 +79,7 @@ public static partial class TestRunner
             ("backbone", BackboneTests),
             ("disasters", DisasterTests),
             ("audits and tours", AuditTourTests),
+            ("heat and lifecycle", HeatLifecycleTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -219,7 +220,7 @@ public static partial class TestRunner
         used.AddRange(Org.Customers.Values.Select(c => c.Key));
         used.AddRange(Enum.GetNames<HallZone>().Select(n => "zone_" + n.ToLowerInvariant()));
         used.AddRange(new[] { "inc_contracts", "inc_network", "cost_energy", "cost_network", "cost_crew", "cost_salaries", "cost_site", "cost_sla", "cost_interest", "cost_build", "fin_loans", "fin_investors", "fin_repay", "fin_dividend",
-            "inc_heat", "inc_office_rent", "cost_compliance", "cost_proposals", "cost_research" }.Select(k => "book_" + k));
+            "inc_heat", "inc_office_rent", "cost_compliance", "cost_proposals", "cost_research", "inc_refurb", "cost_ewaste" }.Select(k => "book_" + k));
         // step 8: research, certificates, reviews, proposals and policies build keys from the catalogue
         foreach (var r in ResearchTree.All) used.AddRange(new[] { "rs_" + r.Id, "rs_" + r.Id + "_desc" });
         used.AddRange(Enum.GetNames<Branch>().Select(n => "branch_" + n.ToLowerInvariant()));
@@ -1782,7 +1783,9 @@ public static partial class TestRunner
         Check(Enumerable.Range(0, 300).Any(_ => s.MakeLead(1, rng).Type == CustomerType.Ai), "liquid cooling brings AI customers");
         // waste heat is sold
         s.Researched.Add("cool_heat");
-        Check(s.HeatIncomePerMonth > 0, "waste heat earns money");
+        s.HeatLegacy = true;
+        Check(s.HeatIncomePerMonth > 0, "an old waste-heat contract earns money");
+        s.HeatLegacy = false;
         // office rental with an office manager
         Check(s.CanResearch("biz_office_rent") is "msg_needs_office_mgr" or "msg_research_needs", "office rental needs an office manager");
         s.Researched.AddRange(new[] { "biz_crm", "biz_office_rent" });

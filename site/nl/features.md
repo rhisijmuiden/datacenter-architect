@@ -46,6 +46,7 @@ Meer: [Ruimtes]({{ '/nl/rooms/' | relative_url }}).
 - De **halkaart** zet stroom, netwerk en koeling tegenover wat de racks nodig hebben, met redundantie per systeem en de beste upgrades bovenaan.
 - **Blauwdrukken**: bewaar een hal die je mooi vindt en plaats kopieën in elk spel, gedraaid (<kbd>R</kbd>) en gespiegeld (<kbd>M</kbd>).
 - **Gebouwbeheer**: elke hal in één tabel, trek ze allemaal in één keer gelijk.
+- **Servergeneraties**: klanten vervangen hun servers elke 4 tot 6 jaar, en elke generatie gebruikt meer stroom per rack (met een eigen ledkleur). Geen ruimte in de hal? Na 90 dagen vertrekt de klant naar een concurrent. Oude servers gaan door een **refurbish-ruimte** (doorverkopen, schenken aan scholen, recyclen of hergebruiken in je hosting) en een gele **e-wastecontainer**, met een maandelijks e-wasterapport.
 - **Racks uit?** Een melding noemt de hal en de oorzaak, en een knop **Oplossen** brengt je meteen naar de oplossing.
 
 <div class="shots">
@@ -61,7 +62,7 @@ Meer: [Racks online krijgen]({{ '/nl/racks/' | relative_url }}).
 
 - **Stroom**: netaansluitingen van 2 tot 50 MVA (met levertijden en een wachtrij op het net), transformatoren, schakelkasten met ATS, UPS met accu's, PDU's van 75, 150 en 300 kW of een busbar, **A/B-voeding**, generatoren **N+1** met dieseltanks. De **stroomboom** toont elke schakel van hoofdverdeler tot rack en de route naar **N+1 en 2N**.
 - **Eigen energie**: zonnevelden, windturbines en batterijen, een energiebalans per uur, een batterijbeleid en het keurmerk **groen datacenter**.
-- **Koeling**: CRAH-units in de hallen, koelmachines, koeltorens en droge koelers buiten of op het dak, warme/koude gangen en een cold corridor voor een lagere **PUE**. Het weer telt mee.
+- **Koeling**: CRAH-units in de hallen, koelmachines, koeltorens en droge koelers buiten of op het dak, warme/koude gangen en een cold corridor voor een lagere **PUE**. Het weer telt mee. Een **warmtewisselaar** verkoopt restwarmte aan de buren naast het kavel (kassen, stadsverwarming of een zwembad), betaald per MWh en het meest in de winter.
 - **Netwerk**: je eigen **kabelinvoeren** en **hoofdducts**, carriers, een **internet exchange**, **peering** met concurrenten, core-routers, distributieswitches en edge-switches per hal, allemaal in de **netwerkboom**.
 - Weergaven voor stroom (<kbd>P</kbd>), koeling (<kbd>H</kbd>) en netwerk (<kbd>N</kbd>) met bewegende bolletjes.
 

@@ -1,0 +1,123 @@
+key	en	nl
+# round Z2: waste heat to a neighbour and the hardware lifecycle (server generations, refresh waves, refurbish, e-waste)
+obj_heat_exchanger	Heat exchanger	Warmtewisselaar
+obj_refurb_bench	Refurbish bench	Refurbish-werkbank
+obj_ewaste_bin	E-waste container	E-wastecontainer
+room_refurbish	Refurbish room	Refurbish-ruimte
+zone_cap_refurb	{0} servers a day	{0} servers per dag
+zone_cap_refurb_one	{0} server a day	{0} server per dag
+msg_needs_refurb	Place this in a refurbish room.	Zet dit in een refurbish-ruimte.
+heat_buyer_greenhouse	Greenhouses	Kassen
+heat_buyer_greenhouse_desc	A tomato grower next door. Takes heat all year round, most in winter, and grows under pink lamps at night.	Een tomatenkweker naast de deur. Neemt het hele jaar warmte af, het meest in de winter, en kweekt 's nachts onder roze lampen.
+heat_buyer_district	District heating	Stadsverwarming
+heat_buyer_district_desc	The heat network of the town. A big buyer in winter that warms homes; in summer it only needs hot tap water.	Het warmtenet van de stad. Een grote afnemer in de winter die huizen verwarmt; in de zomer alleen nog warm tapwater.
+heat_buyer_pool	Swimming pool	Zwembad
+heat_buyer_pool_desc	The local pool. Small, but it wants warm water every day of the year and pays the best price.	Het zwembad om de hoek. Klein, maar wil elke dag van het jaar warm water en betaalt de beste prijs.
+msg_heat_started	Heat flows to {0}: your waste heat now earns money.	Warmte stroomt naar {0}: je restwarmte levert nu geld op.
+msg_heat_tomatoes	The grower of {0} brought a crate of tomatoes: tomato soup in the canteen all week.	De kweker van {0} kwam een krat tomaten brengen: de hele week tomatensoep in de kantine.
+msg_heat_homes	{0}: your waste heat warmed about {1} homes this year.	{0}: je restwarmte verwarmde dit jaar zo'n {1} huizen.
+msg_heat_pool	{0} sends a thank-you card: the water was never this warm.	{0} stuurt een bedankkaart: het water was nog nooit zo warm.
+msg_refresh_start	{0} replaces its servers with {1} ({2} racks): the trucks are on their way.	{0} vervangt zijn servers door {1} ({2} racks): de vrachtwagens zijn onderweg.
+msg_refresh_wave	{0} is out: {1} customers want to refresh early.	{0} is uit: {1} klanten willen eerder vervangen.
+msg_refresh_done	{0} runs on {1} now; {2} old servers go to the refurbish room.	{0} draait nu op {1}; {2} oude servers gaan naar de refurbish-ruimte.
+msg_refresh_room	{0} wants {3}, but hall {1} needs {2} kW more power or cooling.	{0} wil {3}, maar hal {1} heeft {2} kW meer stroom of koeling nodig.
+msg_refresh_soon	{0} leaves in {2} days if hall {1} gets no room for its new servers.	{0} vertrekt over {2} dagen als hal {1} geen ruimte krijgt voor de nieuwe servers.
+msg_refresh_left	{0} left for {1}: its new servers did not fit.	{0} is vertrokken naar {1}: de nieuwe servers pasten niet.
+msg_ewaste_pickup	The e-waste container was collected ({0} kg).	De e-wastecontainer is opgehaald ({0} kg).
+news_gen_launch	{0} is out: more power per rack, customers start to plan their refresh	{0} is uit: meer vermogen per rack, klanten plannen hun vervanging
+esg_circular	Circular hardware	Circulaire hardware
+esg_circular_tip	A refurbish room with a bench and a yellow e-waste container give old servers a second life.	Een refurbish-ruimte met werkbank en een gele e-wastecontainer geven oude servers een tweede leven.
+find_datawipe	Disks leave without a shredder	Schijven gaan weg zonder vernietiger
+book_inc_refurb	Refurbished servers sold	Refurbished servers verkocht
+book_cost_ewaste	E-waste and disposal	E-waste en afvoer
+gr_tab_heat	Waste heat	Restwarmte
+gr_tab_lifecycle	Server lifecycle	Levenscyclus servers
+nav_tab_heat	Waste heat	Restwarmte
+nav_tab_lifecycle	Server lifecycle	Levenscyclus servers
+heat_help	Place a heat exchanger outside (Cooling, after the research "Sell waste heat"). The pipes to the neighbour lay themselves; you get paid for every MWh it takes. Winter pays the most.	Zet een warmtewisselaar buiten neer (Koeling, na de research "Restwarmte verkopen"). De leidingen naar de buren leggen zichzelf; je krijgt betaald voor elke MWh die ze afnemen. De winter levert het meest op.
+heat_contract	Up to {0} MW in winter · € {1} per MWh, up to € {2} for hot water	Tot {0} MW in de winter · € {1} per MWh, tot € {2} voor heet water
+heat_legacy	Your old heat contract still pays {0} a month. Place a heat exchanger to switch to the neighbour (pays per MWh, in winter more).	Je oude warmtecontract levert nog {0} per maand. Zet een warmtewisselaar neer om over te gaan naar de buren (betaalt per MWh, in de winter meer).
+heat_now	Today	Vandaag
+heat_none	No heat exchanger yet. Place one in Cooling, next to the other cooling units.	Nog geen warmtewisselaar. Zet er een neer bij Koeling, naast de andere koelunits.
+heat_research	Research "Sell waste heat" first (Reputation › Research).	Onderzoek eerst "Restwarmte verkopen" (Reputatie › Research).
+heat_exchangers	Heat exchangers	Warmtewisselaars
+heat_exchangers_val	{0} · up to {1} MW	{0} · tot {1} MW
+heat_demand	The neighbour wants	De buren willen
+heat_delivered	We deliver	Wij leveren
+heat_share	Share of IT heat reused	Deel IT-warmte hergebruikt
+heat_temp	Water temperature	Watertemperatuur
+heat_temp_val	{0} °C · {1} of the heat from liquid-cooled racks	{0} °C · {1} van de warmte uit vloeistofgekoelde racks
+heat_income	Income	Opbrengst
+heat_day	day	dag
+heat_month	month	maand
+heat_tip_liquid	Liquid-cooled AI racks give water of about 45 °C instead of 30 °C: worth up to half more.	Vloeistofgekoelde AI-racks geven water van zo'n 45 °C in plaats van 30 °C: tot de helft meer waard.
+heat_season	The season	Het seizoen
+heat_season_help	What the neighbour takes per month at most, and what your exchangers and IT load can give.	Wat de buren per maand hooguit afnemen, en wat jouw wisselaars en IT-last kunnen geven.
+heat_we	we {0}	wij {0}
+heat_year	The last twelve months	De afgelopen twaalf maanden
+heat_year_line	{0} MWh delivered for {1}.	{0} MWh geleverd voor {1}.
+heat_homes	That is about {0} homes kept warm for a year.	Dat zijn zo'n {0} huizen een jaar lang warm.
+heat_pool_line	Enough for about {0} pool days of warm water.	Genoeg voor zo'n {0} zwembaddagen warm water.
+heat_greenhouse_line	The grower picked about {0} tonnes of tomatoes with your heat.	De kweker plukte zo'n {0} ton tomaten met jouw warmte.
+heat_tomato_week	Tomato soup week: the grower's crate is on the canteen counter.	Tomatensoepweek: het krat van de kweker staat op het aanrecht in de kantine.
+heat_grower_visit	The grower comes by once a year after the summer with a crate of tomatoes.	De kweker komt één keer per jaar na de zomer langs met een krat tomaten.
+heat_statement	Monthly statement	Maandoverzicht
+heat_col_month	Month	Maand
+heat_col_demand	Wanted (MWh)	Gevraagd (MWh)
+heat_col_mwh	Delivered (MWh)	Geleverd (MWh)
+heat_col_temp	Water	Water
+heat_col_eur	Income	Opbrengst
+heat_esg	Waste heat gives {0} of 10 ESG points; it also counts toward the green label.	Restwarmte geeft {0} van de 10 ESG-punten; het telt ook mee voor het groene label.
+life_help	Customers replace their servers every 4 to 6 years. Each new generation uses more power per rack: the hall must have room for it, or the customer moves to a rival. The old servers come back to you.	Klanten vervangen hun servers elke 4 tot 6 jaar. Elke nieuwe generatie gebruikt meer stroom per rack: de hal moet daar ruimte voor hebben, anders verhuist de klant naar een concurrent. De oude servers komen bij jou terug.
+life_gens	Server generations	Servergeneraties
+life_expected	expected	verwacht
+life_kw	{0} kW per rack	{0} kW per rack
+life_racks	{0} racks	{0} racks
+life_current	on sale now	nu te koop
+life_gens_tip	Each generation has its own LED colour on the rack fronts: yellow, green, ice blue, violet.	Elke generatie heeft zijn eigen ledkleur op de rackfronten: geel, groen, ijsblauw, violet.
+life_noroom	Waiting for room	Wachten op ruimte
+life_noroom_help	These customers want new servers that use more power than their hall has spare. Add power or cooling to the hall (hall card › Upgrades) before the time runs out.	Deze klanten willen nieuwe servers die meer stroom gebruiken dan hun hal over heeft. Geef de hal meer stroom of koeling (halkaart › Upgrades) voordat de tijd om is.
+life_noroom_line	{0} · hall {1} · {2} kW short · {3} days left	{0} · hal {1} · {2} kW tekort · nog {3} dagen
+life_goto	Go to hall	Naar hal
+life_customers	Customer servers	Servers van klanten
+life_no_customers	No customer racks yet.	Nog geen klantracks.
+life_underway	refresh to {0} under way	vervanging naar {0} bezig
+life_waiting	waiting for room	wacht op ruimte
+life_age	{0} years old · {1}	{0} jaar oud · {1}
+life_due	refresh due	vervanging nodig
+life_in_years	refresh in {0} years	vervanging over {0} jaar
+life_more	and {0} more	en nog {0}
+life_refurb	Refurbish room	Refurbish-ruimte
+life_refurb_line	{0} benches test and wipe {1} servers a day · {2} waiting	{0} werkbanken testen en wissen {1} servers per dag · {2} wachten
+life_refurb_none	No refurbish room: a contractor takes the old servers away for a fee.	Geen refurbish-ruimte: een afvoerbedrijf neemt de oude servers mee tegen betaling.
+refurb_resell	Resell	Doorverkopen
+refurb_resell_desc	Tested and wiped servers are sold on: money.	Geteste en gewiste servers worden doorverkocht: geld.
+refurb_donate	Donate to schools	Schenken aan scholen
+refurb_donate_desc	Tested and wiped servers go to schools: reputation.	Geteste en gewiste servers gaan naar scholen: reputatie.
+refurb_recycle	Recycle	Recyclen
+refurb_recycle_desc	Everything is taken apart for raw materials: ESG, but no money.	Alles wordt uit elkaar gehaald voor grondstoffen: ESG, maar geen geld.
+refurb_hosting	Own hosting	Eigen hosting
+refurb_hosting_desc	Your hosting company puts them in stock for a budget product: cheaper servers.	Je hostingbedrijf zet ze op voorraad voor een budgetproduct: goedkopere servers.
+life_hosting_refurb	{0} refurbished servers went to your hosting company.	{0} refurbished servers gingen naar je hostingbedrijf.
+life_ewaste	E-waste report	E-wasterapport
+life_bin	Container	Container
+life_bin_kg	{0} of {1} kg	{0} van {1} kg
+life_no_bin	No e-waste container: scrap goes with the contractor (Land › E-waste container).	Geen e-wastecontainer: schroot gaat mee met het afvoerbedrijf (Terrein › E-wastecontainer).
+life_shredder	Disks are destroyed on site in the shredder.	Schijven worden ter plekke vernietigd in de shredder.
+life_no_shredder	No disk shredder: old disks leave the site whole.	Geen schijvenvernietiger: oude schijven gaan heel van het terrein af.
+life_audit_warn	{0} disks left the site whole this year: the auditor will write that down.	Dit jaar gingen {0} schijven heel van het terrein af: de auditor schrijft dat op.
+life_ewaste_none	Nothing processed yet.	Nog niets verwerkt.
+life_col_month	Month	Maand
+life_col_in	In	In
+life_col_resold	Sold	Verkocht
+life_col_donated	Schools	Scholen
+life_col_hosting	Hosting	Hosting
+life_col_recycled	Recycled	Gerecycled
+life_col_disks	Disks	Schijven
+life_col_kg	kg	kg
+life_col_eur	Result	Resultaat
+life_disks	{0} / {1} / {2}	{0} / {1} / {2}
+life_disks_key	Disks: shredded / wiped and reused / left whole.	Schijven: vernietigd / gewist en hergebruikt / heel afgevoerd.
+life_esg	Circular hardware and data-safe recycling give {0} of 5 ESG points.	Circulaire hardware en dataveilig recyclen geven {0} van de 5 ESG-punten.
+map_heat	Heat buyer	Warmte-afnemer
+map_heat_mw	up to {0} MW	tot {0} MW

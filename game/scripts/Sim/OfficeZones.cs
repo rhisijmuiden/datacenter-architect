@@ -21,7 +21,7 @@ public partial class GameState
 {
     /// <summary>Room types that are self-building office zones (the lobby has its own layout in Lobby.cs).</summary>
     public static bool IsZone(RoomType t) => t is RoomType.Office or RoomType.Executive or RoomType.Meeting or RoomType.Canteen
-        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn or RoomType.Gallery;
+        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn or RoomType.Gallery or RoomType.Refurbish;
 
     /// <summary>The door a zone puts in by itself, and where on the wall.</summary>
     public static (DoorType type, DoorSpot spot) ZoneDoor(RoomType t) => t switch
@@ -33,6 +33,7 @@ public partial class GameState
         RoomType.Lab => (DoorType.BadgeDouble, DoorSpot.Corner),
         RoomType.SupportFloor => (DoorType.Double, DoorSpot.Back),
         RoomType.BurnIn => (DoorType.BadgeDouble, DoorSpot.Corner),
+        RoomType.Refurbish => (DoorType.BadgeDouble, DoorSpot.Corner),
         _ => (DoorType.Single, DoorSpot.Corner),
     };
 
@@ -536,6 +537,17 @@ public partial class GameState
                 if (Math.Max(W, D) >= 10) Any(ObjKind.InfoStand, (W - 1, D - 1, 2), (W - 1, 0, 0));
                 Any(ObjKind.Plant, (W - 1, D - 1, 0), (0, D - 1, 0));
                 break;
+            case RoomType.Refurbish:
+                // round Z2: test and wipe benches in rows facing the walkway, pallet racks for incoming kit along the back
+                // wall, the shredder by the door (the disks of what fails go straight in)
+                for (var x = 0; x + 3 <= W && D >= 6; x += 4) Put(ObjKind.PalletRack, x, 0, 0);
+                for (var z = D >= 6 ? 2 : 0; z + 1 <= D - 2; z += 3)
+                    for (var x = 0; x + 2 <= W; x += 3)
+                        Put(ObjKind.RefurbBench, x, z, 0);
+                if (!Objects.Any(o => o.Kind == ObjKind.RefurbBench && o.Floor == r.Floor && r.Contains(o.X, o.Z)))
+                    for (var x = 0; x + 2 <= W; x += 3) Put(ObjKind.RefurbBench, x, 0, 0);
+                Any(ObjKind.Shredder, (W - 1, D - 1, 2), (0, D - 1, 2), (W - 1, 0, 0));
+                break;
             case RoomType.BurnIn:
                 // burn-in shelves back to back in rows with a walkway between, a workbench by the door to unbox and swap parts
                 for (var z = 1; z + 1 <= D - 2; z += 4)
@@ -555,7 +567,7 @@ public partial class GameState
     public static readonly ObjKind[] ZoneKinds = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable,
         ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa, ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge,
         ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers,
-        ObjKind.BurnInRack, ObjKind.Workbench, ObjKind.Gong, ObjKind.HostingWall, ObjKind.InfoStand };
+        ObjKind.BurnInRack, ObjKind.Workbench, ObjKind.Gong, ObjKind.HostingWall, ObjKind.InfoStand, ObjKind.RefurbBench, ObjKind.PalletRack, ObjKind.Shredder };
 
     /// <summary>
     /// Lay a zone out again: its loose furniture goes (half its price back) and the designer furnishes it for its current

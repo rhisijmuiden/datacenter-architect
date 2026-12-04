@@ -122,7 +122,7 @@ public partial class RackRenderer : Node3D
         var h = new HashCode();
         h.Add(list.Count);
         h.Add(LogoKey); h.Add(CabinetRange); h.Add(CordRange); h.Add(ServerRange);
-        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); h.Add(HostRole?.Invoke(o) ?? -1); }
+        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); h.Add(HostRole?.Invoke(o) ?? -1); h.Add(o.Gen); }
         h.Add(HostLogoKey);
         return h.ToHashCode();
     }
@@ -175,12 +175,13 @@ public partial class RackRenderer : Node3D
             var live = o.Status == ObjStatus.Live;
             foreach (var u in role >= 0 ? ServerFill.ForHost(o.Id, role) : ServerFill.For(o.Id))
             {
-                var c = ServerFill.Custom(u, o.Id, live);
+                var c = ServerFill.Custom(u, o.Id, live, role >= 0 ? 0 : o.Gen);
+                var tint = role >= 0 ? u.Color : ServerFill.GenTint(u.Color, o.Gen);
                 Append(plates, rack * ServerFill.Plate(u));
-                plates.Add(u.Color.R); plates.Add(u.Color.G); plates.Add(u.Color.B); plates.Add(1);
+                plates.Add(tint.R); plates.Add(tint.G); plates.Add(tint.B); plates.Add(1);
                 plates.Add(c.R); plates.Add(c.G); plates.Add(c.B); plates.Add(c.A);
                 Append(rears, rack * ServerFill.Rear(u));
-                rears.Add(u.Color.R); rears.Add(u.Color.G); rears.Add(u.Color.B); rears.Add(1);
+                rears.Add(tint.R); rears.Add(tint.G); rears.Add(tint.B); rears.Add(1);
                 rears.Add(c.R); rears.Add(c.G); rears.Add(c.B); rears.Add(c.A);
                 plateCount++;
                 if (ServerFill.Cords(u, o.Id) is { } model)
