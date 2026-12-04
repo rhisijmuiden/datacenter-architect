@@ -371,7 +371,7 @@ public partial class Main : Node3D
             PanelKind.Overview => new OverviewPanel(() => _state, () => _hud?.Goals ?? Array.Empty<(string, bool)>(), () => _hud?.History ?? new List<HudMessage>(), OpenPanel, want) { Fix = FixOutage },
             PanelKind.Company => new CompanyPanel(() => _state, Fail, want),
             PanelKind.Staff => new StaffPanel(() => _state, Fail, want),
-            PanelKind.Reputation => new ReputationPanel(() => _state, Fail, want),
+            PanelKind.Reputation => new ReputationPanel(() => _state, Fail, want) { ShowFinding = ShowFinding, FixFinding = FixFinding },
             PanelKind.Growth => new GrowthPanel(() => _state.Head, Fail, want) { ConvertSite = ConvertSite, GoToCampus = GoToCampus, NewCampus = OpenNewCampus, Campuses = () => _company, RenameCampus = RenameCampus, ViewCampus = () => _state },
             PanelKind.Power => new PowerPanel(() => _state, Fail, want),
             PanelKind.Progress => new ProgressPanel(() => _state.Head, StartPhoto, want),
@@ -642,7 +642,7 @@ public partial class Main : Node3D
         if (slow) AreaSound(t, floor, zoom);
     }
 
-    static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security, RoomType.SupportFloor };
+    static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security, RoomType.SupportFloor, RoomType.Gallery };
 
     /// <summary>Step 11 round 3: what the area under the camera sounds like, and the music mood that goes with it.</summary>
     void AreaSound(Vector3 t, int floor, float zoom)
@@ -2039,6 +2039,7 @@ public partial class Main : Node3D
             RoomType.Soc => Cap("zone_cap_consoles", N(ObjKind.SocDesk)),
             RoomType.Lab => Cap("zone_cap_benches", N(ObjKind.LabBench)),
             RoomType.SupportFloor => Cap("zone_cap_desks", N(ObjKind.Desk)),
+            RoomType.Gallery => Cap("zone_cap_view", _state.GallerySpots(r).Count),
             RoomType.BurnIn => Cap("zone_cap_burnin", N(ObjKind.BurnInRack) * HostingCatalog.BurnInSlots),
             _ => "",
         } + " · " + Loc.T("zone_cap_area", r.Area);
@@ -2198,6 +2199,7 @@ public partial class Main : Node3D
             if (args.Contains("--glass")) _cam.SetView(0.35f, 0.42f, 13, new Vector3(22, 0.8f, 15));
             if (args.Contains("--inspect")) Inspect(new Vector2I(10, 10));
         }
+        else if (args.Contains("--tour-demo")) TourDemo(args);
         else if (args.Contains("--lobby-demo"))
         {
             // the lobby at the main entrance: counter facing the doors, logo wall, kiosk, waiting corner, speed gates and a guard
@@ -2906,6 +2908,8 @@ public partial class Main : Node3D
         if (args.Contains("--backbone-demo") && _state != null) BackboneDemo(args);
         // --disaster-demo [flood|lightning|fire|gas|drill|map|panel]: multi-site M4, disasters and the DR test
         if (args.Contains("--disaster-demo") && _state != null) DisasterDemo(args);
+        // --audit-demo [card|plaque]: round Z1, the inspector's red flags and the findings card; --tour-demo is a new site (above)
+        if (args.Contains("--audit-demo") && _state != null) AuditDemo(args);
         // --bms-demo: a second datacenter with three more halls in different states, then building management (infra sketch board 9)
         if (args.Contains("--bms-demo") && _state != null)
         {

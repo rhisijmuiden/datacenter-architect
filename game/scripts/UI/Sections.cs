@@ -69,6 +69,7 @@ public static class Sections
             new("rp_tab_certs", "certificate", PanelKind.Reputation, ReputationPanel.TabCerts),
             new("rp_tab_research", "flask", PanelKind.Reputation, ReputationPanel.TabResearch),
             new("rp_tab_proposals", "bulb", PanelKind.Reputation, ReputationPanel.TabProposals),
+            new("rp_tab_visitors", "coach", PanelKind.Reputation, ReputationPanel.TabVisitors),
         }),
         new("nav_growth", "nav_growth_short", "globe", Brand.Fiber, Key.F7, new SectionTab[]
         {

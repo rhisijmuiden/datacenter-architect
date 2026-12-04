@@ -21,7 +21,7 @@ public partial class Simulation
     /// <summary>Own walking pace of a person: staff and visitors differ by up to 10 % either way; crews and vehicles keep the set speed.</summary>
     public static double Pace(Agent a)
     {
-        if (a.Role is not (Role.Staff or Role.Visitor) || a.Ride || a.Car) return 1;
+        if (a.Role is not (Role.Staff or Role.Visitor or Role.Guest) || a.Ride || a.Car) return 1;
         var pace = 0.9 + Mix(a.Id, 0x51ed) % 100 / 100.0 * 0.2;
         // office life (desk, coffee, lunch, meetings) at a stroll; the walk in from the car park stays brisk
         return a.Desk != 0 && a.Phase <= 4 ? pace * OfficePace : pace;
@@ -81,6 +81,8 @@ public partial class Simulation
     /// <summary>What a person is doing at the spot they reached: at their desk, on a chair, at the coffee machine or with a colleague.</summary>
     public Activity ActivityOf(Agent a)
     {
+        // round Z1: a group's leader talks at a stop, the others have a drink in the canteen
+        if (a.Role == Role.Guest) return a.Moving ? Activity.None : a.Working ? Activity.Chat : a.Stay > 0 ? Activity.Coffee : Activity.None;
         if (a.Role != Role.Staff || a.Moving) return Activity.None;
         var (x, z) = Cell(a);
         var here = S.ObjectAt(x, z, a.Floor);
