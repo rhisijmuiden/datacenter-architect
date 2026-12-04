@@ -116,6 +116,7 @@ public partial class GameState
 
     public string CanBuyLand()
     {
+        if (WeeklyFixedLand) return "msg_wk_no_land";
         if (NextLandSize <= 0) return "msg_max_level";
         if (!CanAfford(NextLandCost)) return "msg_no_money";
         return null;

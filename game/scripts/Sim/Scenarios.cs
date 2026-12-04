@@ -13,7 +13,11 @@ public enum GoalUnit { Megawatt, Money, Score, Count, Pue }
 /// Texts: "sc_{id}", "sc_{id}_desc", "sc_{id}_goal". <see cref="Setup"/> prepares the start (for example a site in trouble).
 /// </summary>
 public record ScenarioDef(string Id, string Icon, int Years, GoalUnit Unit, double Bronze, double Silver, double Gold, Func<GameState, double> Measure,
-    bool LowerIsBetter = false, Func<NewGameOptions, GameState> Build = null, int Difficulty = 1);
+    bool LowerIsBetter = false, Func<NewGameOptions, GameState> Build = null, int Difficulty = 1, int Days = 0)
+{
+    /// <summary>Length in days: <see cref="Days"/> when set (weekly challenges of 18 months), else whole years.</summary>
+    public int TotalDays => Days > 0 ? Days : Years * 365;
+}
 
 public static class Scenarios
 {
@@ -93,25 +97,27 @@ public partial class GameState
     public int ScenarioMedal { get; set; }
     public bool ScenarioEnded { get; set; }
 
-    [JsonIgnore] public ScenarioDef Scenario => ScenarioId != null && Scenarios.ById.TryGetValue(ScenarioId, out var d) ? d : null;
-    [JsonIgnore] public double ScenarioDaysLeft => Scenario == null ? 0 : Math.Max(0, ScenarioStartDay + Scenario.Years * 365 - Hours / 24);
-    [JsonIgnore] public double ScenarioValue => Scenario?.Measure(this) ?? 0;
+    [JsonIgnore] public ScenarioDef Scenario => Weekly != null ? Weekly.Def.Scenario : ScenarioId != null && Scenarios.ById.TryGetValue(ScenarioId, out var d) ? d : null;
+    [JsonIgnore] public double ScenarioDaysLeft => Scenario == null ? 0 : Math.Max(0, ScenarioStartDay + Scenario.TotalDays - Hours / 24);
+    /// <summary>The value the medal is judged on: today's value, or for a weekly challenge the best so far.</summary>
+    [JsonIgnore] public double ScenarioValue => Scenario is not { } d ? 0 : Weekly != null && !double.IsNaN(Weekly.Best) ? Weekly.Best : d.Measure(this);
 
     void ScenarioDay(int day)
     {
         var d = Scenario;
         if (d == null || ScenarioEnded) return;
-        var medal = Scenarios.MedalFor(d, d.Measure(this));
+        var medal = Scenarios.MedalFor(d, WeeklyValue(d, d.Measure(this)));
         if (medal > ScenarioMedal)
         {
             ScenarioMedal = medal;
             Notes.Add(("msg_medal", Scenarios.MedalKey(medal) + "¦sc_" + d.Id));
         }
-        if (ScenarioMedal == 3) { ScenarioEnded = true; Notes.Add(("msg_scenario_won", "sc_" + d.Id)); return; }
+        // a weekly challenge runs to its deadline: the record is the best value, not the first gold
+        if (ScenarioMedal == 3 && Weekly == null) { ScenarioEnded = true; Notes.Add(("msg_scenario_won", "sc_" + d.Id)); return; }
         if (ScenarioDaysLeft <= 0 || Bankrupt)
         {
             ScenarioEnded = true;
-            Notes.Add(("msg_scenario_over", Scenarios.MedalKey(ScenarioMedal) + "¦sc_" + d.Id));
+            Notes.Add((Weekly != null ? "msg_wk_over" : "msg_scenario_over", Scenarios.MedalKey(ScenarioMedal) + "¦sc_" + d.Id));
         }
     }
 }

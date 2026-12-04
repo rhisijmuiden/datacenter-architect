@@ -66,7 +66,7 @@ public partial class MainMenu : Control
 /// <summary>New game settings: company, difficulty, AI competitors and creative mode with its switches.</summary>
 public partial class NewGameDialog : Modal
 {
-    public NewGameDialog(Action<NewGameOptions> start) : base("new_title", 560)
+    public NewGameDialog(Action<NewGameOptions> start, bool weekly = false) : base("new_title", 560)
     {
         var o = new NewGameOptions();
         Body.AddChild(Ui.Heading("new_company"));
@@ -82,6 +82,10 @@ public partial class NewGameDialog : Modal
             var best = Profile.Instance.BestMedal(sc.Id);
             scenario.AddItem(Loc.T("sc_" + sc.Id) + (best > 0 ? "  ·  " + Loc.T(Scenarios.MedalKey(best)) : ""));
         }
+        // round Z4: this week's challenge, the same start for everybody this week
+        var week = Weekly.Current();
+        var weeklyItem = Scenarios.All.Length + 1;
+        scenario.AddItem(Loc.T("wk_menu_item", week.Week, Loc.T("sc_" + week.Id)));
         Body.AddChild(scenario);
         var scenarioHelp = Ui.Text("", 13, Brand.InkDim);
         scenarioHelp.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
@@ -142,12 +146,19 @@ public partial class NewGameDialog : Modal
             careerBox.Visible = free && career.ButtonPressed; creativeBox.Visible = free && creative.ButtonPressed;
             scenarioHelp.Visible = !free;
             if (free) return;
+            if (i == weeklyItem)
+            {
+                scenarioHelp.Text = Loc.T("sc_" + week.Id + "_desc") + "\n" + Loc.T("sc_" + week.Id + "_goal") + "\n" + string.Join("  ·  ", ProgressPanel.WeeklyRules(week)) + "\n" + Loc.T("wk_same_start");
+                return;
+            }
             var d = Scenarios.All[i - 1];
-            scenarioHelp.Text = Loc.T("sc_" + d.Id + "_desc") + "\n" + Loc.T("sc_" + d.Id + "_goal") + "  " + Loc.T("new_scenario_years", d.Years);
+            scenarioHelp.Text = Loc.T("sc_" + d.Id + "_desc") + "\n" + Loc.T("sc_" + d.Id + "_goal") + "  " + (d.Days > 0 ? Loc.T("wk_months", Math.Round(d.Days / 30.4)) : Loc.T("new_scenario_years", d.Years));
         }
         scenario.ItemSelected += ScenarioChanged;
-        ScenarioChanged(0);
+        if (weekly) scenario.Selected = weeklyItem;
+        ScenarioChanged(scenario.Selected);
 
+        var fixedFrom = Body.GetChildCount();
         var ai = new CheckButton { Text = "new_ai", ButtonPressed = true };
         Body.AddChild(ai);
         Body.AddChild(Ui.Text("new_ai_help", 13, Brand.InkDim));
@@ -180,6 +191,15 @@ public partial class NewGameDialog : Modal
         Body.AddChild(Ui.Heading("new_world"));
         Body.AddChild(world);
         Body.AddChild(Ui.Text("new_world_help", 13, Brand.InkDim));
+        // a weekly challenge fixes these switches (same start for everybody), so they are hidden for it
+        var fixedTo = Body.GetChildCount();
+        void WeeklySwitches(long i)
+        {
+            for (var k = fixedFrom; k < fixedTo; k++)
+                if (Body.GetChild(k) is Control ctl) ctl.Visible = i != weeklyItem && (ctl != rivalRow || ai.ButtonPressed);
+        }
+        scenario.ItemSelected += WeeklySwitches;
+        WeeklySwitches(scenario.Selected);
         Body.AddChild(new HSeparator());
         Body.AddChild(Ui.Primary("new_start", () =>
         {
@@ -189,7 +209,8 @@ public partial class NewGameDialog : Modal
             o.News = news.ButtonPressed; o.DynamicPrices = prices.ButtonPressed; o.Disasters = disasters.ButtonPressed; o.SupplyDelays = supply.ButtonPressed; o.WeatherEffects = weather.ButtonPressed; o.GridQueue = gridQueue.ButtonPressed;
             o.Tutorial = tutorial.ButtonPressed && scenario.Selected == 0 && !creative.ButtonPressed;
             o.Creative = creative.ButtonPressed;
-            o.Scenario = scenario.Selected > 0 ? Scenarios.All[scenario.Selected - 1].Id : null;
+            o.Scenario = scenario.Selected == weeklyItem ? week.Id : scenario.Selected > 0 ? Scenarios.All[scenario.Selected - 1].Id : null;
+            o.Weekly = scenario.Selected == weeklyItem ? week.Key : null;
             if (o.Scenario != null) o.Creative = false;
             o.CreativeOptions = o.Creative ? c : new CreativeOptions();
             if (o.Creative && c.UnlimitedMoney) o.Difficulty = 0;

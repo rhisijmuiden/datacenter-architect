@@ -1,0 +1,58 @@
+key	en	nl
+# round Z4: weekly challenge (seed per week, local records, AI players in the ranking)
+pg_tab_weekly	Weekly challenge	Weekuitdaging
+sc_wk_storm	Storm season	Stormseizoen
+sc_wk_storm_desc	Three storms will take the grid down this year, on days that are the same for everyone this week. Build power that keeps your racks running: generators, fuel, UPS and a team that knows what to do.	Dit jaar halen drie stormen het stroomnet onderuit, op dagen die deze week voor iedereen hetzelfde zijn. Bouw stroom die je racks laat draaien: generatoren, diesel, UPS en een team dat weet wat het moet doen.
+sc_wk_storm_goal	Racks that stay up through the three storms (added up)	Racks die de drie stormen overleven (opgeteld)
+sc_wk_pue	Lowest PUE on a budget	Laagste PUE met een klein budget
+sc_wk_pue_desc	A small budget and two years. Build an efficient site: free cooling, containment, smart power. Only counts with enough racks running.	Een klein budget en twee jaar. Bouw een zuinige campus: vrije koeling, gangafsluiting, slimme stroom. Telt alleen met genoeg draaiende racks.
+sc_wk_pue_goal	The lowest PUE you reach	De laagste PUE die je haalt
+sc_wk_city	City plot: build up	Stadskavel: de hoogte in
+sc_wk_city_desc	A small city plot you cannot extend, and no second campus. Fit as many megawatts as you can: floors, basements and dense halls.	Een klein stadskavel dat je niet kunt uitbreiden, en geen tweede campus. Krijg er zoveel mogelijk megawatt op: verdiepingen, kelders en dichte hallen.
+sc_wk_city_goal	The most IT load running at once	De meeste IT-last die tegelijk draait
+sc_wk_geo	Two cities, one bank	Twee steden, één bank
+sc_wk_geo_desc	Banks and governments only sign when they can run in two places. Buy a second plot, connect it with a backbone and sell geo products within 18 months.	Banken en overheden tekenen alleen als ze op twee plekken kunnen draaien. Koop een tweede kavel, verbind die met een backbone en verkoop geo-producten binnen 18 maanden.
+sc_wk_geo_goal	Monthly rent of geo contracts (geo-backup, DR, active-active, edge)	Maandhuur van geo-contracten (geo-backup, DR, active-active, edge)
+wk_menu_item	Weekly challenge, week {0}: {1}	Weekuitdaging, week {0}: {1}
+wk_same_start	Everybody gets the same start this week: the same seed, weather, customers and rivals. Your best result goes in the ranking.	Iedereen krijgt deze week dezelfde start: dezelfde seed, hetzelfde weer, dezelfde klanten en concurrenten. Je beste resultaat komt in de ranglijst.
+wk_months	{0} months	{0} maanden
+wk_racks	{0} racks	{0} racks
+wk_rule_money	Start money {0}	Startkapitaal {0}
+wk_rule_year	1 year	1 jaar
+wk_rule_years	{0} years	{0} jaar
+wk_rule_months	{0} months	{0} maanden
+wk_rule_fixed_land	Fixed plot {0} x {0} m	Vast kavel van {0} x {0} m
+wk_rule_one_campus	One campus	Eén campus
+wk_rule_min_racks	Counts from {0} racks	Telt vanaf {0} racks
+wk_rule_storms	{0} storms with grid failure	{0} stormen met netuitval
+wk_new_soon	New challenge within the hour	Binnen het uur een nieuwe uitdaging
+wk_new_in_days	New challenge in {0} d {1} h	Nieuwe uitdaging over {0} d {1} u
+wk_new_in_hours	New challenge in {0} h	Nieuwe uitdaging over {0} u
+wk_week	Week {0}, {1}	Week {0}, {1}
+wk_week_short	Week {0}	Week {0}
+wk_your_best	Your best: {0}	Jouw beste: {0}
+wk_start	Start this week's challenge	Weekuitdaging starten
+wk_playing_old	This game is week {0}: {1}. It keeps counting for that week.	Dit spel is week {0}: {1}. Het telt mee voor die week.
+wk_ranking	Ranking, week {0}	Ranglijst week {0}
+wk_this_game	This game	Dit spel
+wk_attempt_on	Attempt of {0}	Poging van {0}
+wk_ai_player	AI player	AI-speler
+wk_no_attempts	You have no result this week yet. Start the challenge and your best value lands here by itself.	Je hebt deze week nog geen resultaat. Start de uitdaging en je beste waarde komt hier vanzelf te staan.
+wk_best_timelapse	Timelapse of your best attempt	Timelapse van je beste poging
+wk_ranking_help	The game is offline: the AI players play along with the same start and your own results are kept on this computer. An online ranking comes later, together with Steam.	De game is offline: de AI-spelers spelen mee met dezelfde start en je eigen resultaten blijven op deze computer. Een online ranglijst komt later, samen met Steam.
+wk_history	Earlier weeks	Eerdere weken
+wk_place	place {0} of {1}	plaats {0} van {1}
+wk_storm_no	Storm {0}	Storm {0}
+wk_storm_done	{0} racks stayed up	{0} racks bleven draaien
+wk_storm_now	Grid down, {0} racks up	Net uit, {0} racks draaien
+wk_storm_due	Expected {0}	Verwacht {0}
+msg_wk_start	Weekly challenge week {0}: {1}. Same start for everyone this week; your best result counts.	Weekuitdaging week {0}: {1}. Iedereen dezelfde start deze week; je beste resultaat telt.
+msg_wk_storm	Storm {0} of {1}: the grid is down for about {2} hours. Racks that keep running count for the challenge.	Storm {0} van {1}: het net ligt er ongeveer {2} uur uit. Racks die blijven draaien tellen mee.
+msg_wk_storm_over	Storm {0} is over: {1} racks stayed up all the way.	Storm {0} is voorbij: {1} racks bleven de hele tijd draaien.
+msg_wk_over	Time is up in {1}. Your medal: {0}. Your best result is in the weekly ranking.	De tijd is om in {1}. Je medaille: {0}. Je beste resultaat staat in de ranglijst van de week.
+msg_wk_no_land	Not in this challenge: the plot stays as it is.	Niet in deze uitdaging: het kavel blijft zoals het is.
+msg_wk_one_campus	Not in this challenge: you play with one campus.	Niet in deze uitdaging: je speelt met één campus.
+ach_weekly_medal	Weekly regular	Vaste deelnemer
+ach_weekly_medal_desc	Win a medal in a weekly challenge.	Win een medaille in een weekuitdaging.
+ach_weekly_gold	Champion of the week	Kampioen van de week
+ach_weekly_gold_desc	Win gold in a weekly challenge.	Win goud in een weekuitdaging.

@@ -207,6 +207,7 @@ public class Company
     {
         if (plot == null) return "msg_nothing_changed";
         if (Taken(plot)) return "msg_plot_taken";
+        if (Hq.WeeklyOneCampus) return "msg_wk_one_campus";
         if (Campuses.Count >= MaxCampuses) return "msg_campus_max";
         if (!Hq.CanAfford(plot.Cost)) return "msg_no_money";
         return null;
@@ -228,7 +229,7 @@ public class Company
     /// <summary>Buy a plot in a city and start an empty campus there. Returns the new campus, or null with <paramref name="why"/>.</summary>
     public GameState AddCampus(CityDef city, int size, out string why, bool free = false)
     {
-        why = free ? (Campuses.Count >= MaxCampuses ? "msg_campus_max" : null) : CanAddCampus(city, size);
+        why = Hq.WeeklyOneCampus ? "msg_wk_one_campus" : free ? (Campuses.Count >= MaxCampuses ? "msg_campus_max" : null) : CanAddCampus(city, size);
         if (why != null) return null;
         var hq = Hq;
         var cost = free ? 0 : Cities.PlotCost(city, size);

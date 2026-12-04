@@ -81,6 +81,7 @@ public static partial class TestRunner
             ("audits and tours", AuditTourTests),
             ("heat and lifecycle", HeatLifecycleTests),
             ("rack inspection", RackInspectTests),
+            ("weekly challenge", WeeklyTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);

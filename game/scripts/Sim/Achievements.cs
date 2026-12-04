@@ -57,6 +57,8 @@ public static class Achievements
         new("year_10", "dashboard", s => s.Hours >= 3650 * 24),
         new("campus_256", "cat_land", s => s.PlotSize >= 256),
         new("dc_of_year", "trophy", null),
+        new("weekly_medal", "medal", s => s.Weekly != null && s.ScenarioMedal >= 1),
+        new("weekly_gold", "medal", s => s.Weekly != null && s.ScenarioMedal >= 3),
         new(Photo, "camera", null),
         new(Walk, "walk", null),
         new(Timelapse, "film", null),

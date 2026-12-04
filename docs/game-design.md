@@ -1147,7 +1147,7 @@ Schets: https://claude.ai/artifact/Xb7hcGpRuY6ygeoYZVcrRj. Reinder koos op 3 dec
 - **Locatiemanager**: neemt zelf personeel aan en mag (aan/uit per locatie) uitbreiden met hallen uit jouw blauwdrukbibliotheek; jij keurt goed of zet het automatisch aan. Per locatie kies je alleen beleid (rol, budget, serviceplan, bouwen toegestaan).
 - **Regiokaart**: echte steden met echte afstanden (Amsterdam, Middenmeer, Eemshaven, Rotterdam, Brussel, Frankfurt, Parijs, Dublin, Kopenhagen, Stockholm); kavels, carriers en netbeheerders zijn verzonnen.
 - **Backbone**: golflengte huren, dark fiber met DWDM-kasten in de MMR, of een eigen tracé graven. Latency (RTT) = 2 x tracé-km x 5 µs + 0,2 ms per knoop. Producten: geo-backup, active-passive (< 10 ms), active-active (< 3 ms, twee gescheiden routes), edge-pakket.
-- **Fases**: M1 tweede campus bouwen en wisselen, M2 regiokaart en kavels, M3 backbone en geo-producten, M4 rampen en DR zichtbaar. Daarna Z1 audits en rondleidingen, Z2 restwarmte en hardware-levenscyclus, Z3 rack-inspectie in first person, Z4 weekuitdaging (seed per week, lokale records; online ranglijst pas met Steam). Begonnen wordt met M1. M1, M2, M3, M4, Z1, Z2 en Z3 zijn gebouwd.
+- **Fases**: M1 tweede campus bouwen en wisselen, M2 regiokaart en kavels, M3 backbone en geo-producten, M4 rampen en DR zichtbaar. Daarna Z1 audits en rondleidingen, Z2 restwarmte en hardware-levenscyclus, Z3 rack-inspectie in first person, Z4 weekuitdaging (seed per week, lokale records; online ranglijst pas met Steam). Begonnen wordt met M1. Alle fases (M1 t/m M4, Z1 t/m Z4) zijn gebouwd.
 
 ### Fase M1 gebouwd (3 december 2026)
 
@@ -1224,3 +1224,16 @@ Schets: https://claude.ai/artifact/Xb7hcGpRuY6ygeoYZVcrRj. Reinder koos op 3 dec
 - **Warmtecamera** (**T**): het beeld kleurt naar temperatuur (16 tot 48 °C, blauw naar rood naar wit). De voorkant van racks krijgt de lucht van de hal, de achterkant de uitblaaslucht, de lucht ertussen mengt, dus de koude gang is blauw en de warme gang rood; warme lucht stijgt op. Een kapot rack of een rack ver boven het gemiddelde springt eruit. Buiten heeft de camera de buitentemperatuur, de lucht is koud. Schaal rechts in beeld.
 - **Prestatie** "Kijkje in de kast": open een rack of kijk door de warmtecamera.
 
+### Ronde Z4 gebouwd (4 december 2026): weekuitdaging
+
+- **Seed per week** (schets bord 12): de ISO-week van je eigen klok kiest de uitdaging en de seed. Iedereen krijgt in dezelfde week dezelfde start: hetzelfde weer, dezelfde gebeurtenissen, leads en concurrenten. Vaste opties: carrière, normaal, AI-concurrenten (3, normaal), gebeurtenissen, nieuws, dynamische prijzen, leveringsvertraging, weereffecten en netcongestie aan; rampen uit.
+- **Vier soorten**, om de beurt (weeknummer modulo 4: week 49 PUE, 50 stadskavel, 51 twee steden, 52 stormen). De seed varieert binnen een soort het startkapitaal en de grenzen:
+  - **Stormseizoen** (1 jaar, € 10-14 mln): drie stormen leggen het net 8 tot 14 uur plat (dag 160-200, 250-285 en 330-355). Per storm telt het kleinste aantal racks dat draaide en online bleef; de score is de som. Brons 60, zilver 180, goud 360. Eén campus.
+  - **Laagste PUE met een klein budget** (2 jaar, € 4-6 mln): de laagste PUE, alleen met 60 tot 100 draaiende racks. Goud 1,20-1,24, zilver +0,08, brons +0,18. Eén campus.
+  - **Stadskavel: de hoogte in** (3 jaar, € 14-20 mln): een vast kavel van 64 x 64 m (geen grond bijkopen, geen tweede campus); de meeste IT-last tegelijk. Grenzen schalen met het geld (bij € 16 mln: 1,2 / 2,5 / 4,5 MW).
+  - **Twee steden, één bank** (18 maanden, € 35-45 mln): maandhuur van actieve geo-contracten (geo-backup, DR, active-active, edge) over alle campussen. € 40.000 / 120.000 / 250.000 per maand.
+- **Beste waarde telt**: een weekspel loopt tot de deadline (goud stopt het niet); per dag wordt de beste waarde bewaard en de medaille volgt die. Aan het eind: "De tijd is om".
+- **Records** in het profiel (user://profile.cfg, sectie weekly): per week je 5 beste pogingen (één per spel, met bedrijfsnaam en datum). Een weekspel uit een vorige week telt mee voor die week.
+- **Ranglijst** (Voortgang › Weekuitdaging, F8): de regels en medailles van deze week, tijd tot de volgende, knop **Weekuitdaging starten** (bewaart het lopende spel eerst), de ranglijst met vijf AI-spelers (vaste namen per week, verspreid over de medailles zodat er altijd iemand boven of onder je staat) en je pogingen, een knop naar de timelapse van je beste poging, en eerdere weken met plaats en medaille. Online ranglijst pas later met Steam.
+- **Nieuw spel**: de weekuitdaging staat onderaan de scenariolijst met de regels en "iedereen dezelfde start".
+- **Prestaties**: "Vaste deelnemer" (medaille in een weekuitdaging) en "Kampioen van de week" (goud).

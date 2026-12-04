@@ -74,7 +74,7 @@ Je kunt altijd van test terug naar stabiel; de volgende update brengt je naar de
 - Een savegame is een map met één bestand voor het bedrijf en één per campus (`site-1.json` is het hoofdkantoor). Savegames van voor meerdere campussen laden als campus 1 en worden de volgende keer als map opgeslagen.
 - Oudere savegames blijven werken na een update; nieuwe dingen die een oud spel zouden veranderen (zoals weereffecten) blijven daarin uit.
 
-Prestaties en je beste scenariomedailles worden bewaard in een profiel over alle savegames. Timelapsefoto's worden per spel bewaard.
+Prestaties, je beste scenariomedailles en je resultaten in de weekuitdaging worden bewaard in een profiel over alle savegames. Timelapsefoto's worden per spel bewaard.
 
 ## Opties
 

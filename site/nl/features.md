@@ -124,7 +124,7 @@ Meer: [Wereld en voortgang]({{ '/nl/world/' | relative_url }}).
 
 ## Voortgang en speelstijlen
 
-- Een **carrière** met doelen, een **tutorial**-coach, **scenario's** met medailles en een **creatieve modus** met onbeperkt geld en direct bouwen.
+- Een **carrière** met doelen, een **tutorial**-coach, **scenario's** met medailles, een **weekuitdaging** met voor iedereen dezelfde start en een ranglijst met AI-spelers, en een **creatieve modus** met onbeperkt geld en direct bouwen.
 - **Statistieken** over de jaren, **prestaties** over al je saves en de jaarlijkse prijs **Datacenter van het jaar** met beeldjes op je bureau.
 - **Windows 11, macOS en Linux**, Engels en Nederlands, lokale saves met drie wisselende autosaves, en updates vanuit het Info-scherm in het spel met een stabiel en een testkanaal.
 
