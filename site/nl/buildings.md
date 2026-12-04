@@ -80,6 +80,10 @@ Datacenters en kantoren kunnen een **kelder** krijgen: vink de kelder aan als je
 
 {% include shot.html src="basement" caption="De kelderweergave: de grond is weggesneden en de omtrek van de panden erboven is getekend. Transformator-, schakel-, UPS- en accuruimtes passen hier prima." %}
 
+{% include shot.html src="building-site" caption="Een bouwplaats: bouwhekken met jouw banners, gestapelde keten met trap, toiletten en een opslag." %}
+
+{% include shot.html src="forklift" caption="De heftruck lost een rack in een kist bij het laadperron." %}
+
 ## Kantoren richten zichzelf in
 
 Is een kantoorruimte klaar, dan richt de interieurontwerper hem in een stijl in (standaard, tech of formeel): bureaus met schermen, planten, kunst of dashboards, een kleed. Het infopaneel van de ruimte toont een checklist van wat er nog mist. Je kunt altijd zelf meubels toevoegen of verplaatsen.
@@ -93,3 +97,7 @@ Op werkdagen komt het kantoor tot leven: mensen komen tussen ongeveer 7 en 9 uur
 {% include shot.html src="office-life" caption="Een drukke kantoordag: de CEO in de eigen kamer, de directiekamer, kantoortuinen vol teams en mensen op weg naar de kantine." %}
 
 {% include shot.html src="office" caption="Een ingericht kantoorpand: directiekamer, kantoren, vergaderruimte, kantine, klantruimte en receptie." %}
+
+{% include shot.html src="office-zones" caption="Kantoorzones: elke ruimte heeft zelf een deur gekregen en zich ingericht naar zijn maat." %}
+
+{% include shot.html src="lobby" caption="De lobby: balie, logowand, speedgates en bezoekers die zich aanmelden." %}

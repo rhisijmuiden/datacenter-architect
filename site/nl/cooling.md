@@ -32,6 +32,10 @@ Klik op een koelunit en druk in het infopaneel op **Upgrade** om naar niveau 2 (
 
 {% include shot.html src="cooling-overlay" caption="Koelweergave (H): koude lucht stroomt naar de rijen, warm water gaat naar de koelmachines op het dak. Racks kleuren naar de temperatuur van hun hal." %}
 
+{% include shot.html src="cooling-yard" caption="Droge koelers op het koelplein achter het datacenter." %}
+
+{% include shot.html src="cooling-pipes" caption="Geïsoleerde aanvoer- (blauw) en retourleidingen (rood) van een koeltoren naar de gevel." %}
+
 ## Temperatuur in de hal
 
 Elke hal heeft een temperatuur. Een goed gekoelde hal zit rond de 20 tot 25 °C. Met te weinig koeling warmt hij op, en vanaf **32 °C gaan racks uit** (de nieuwste eerst) tot de rest weer gekoeld kan worden. Is de koeling weer op orde, dan gaan ze vanzelf weer aan.
@@ -52,6 +56,8 @@ Een lagere PUE betekent een lagere energierekening, minder last aan de netkant v
 
 > **32 A-racks** hebben warme en koude gangen in hun hal nodig. Slim slepen zet de racks al met de voorkanten naar elkaar, dus upgraden is één klik in het infopaneel van de hal.
 {: .cooling}
+
+{% include shot.html src="cold-corridor" caption="Een cold corridor van boven: glazen dakpanelen en schuifdeuren aan de kopse kanten van de koude gang." %}
 
 ## Weer
 

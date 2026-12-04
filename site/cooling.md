@@ -32,6 +32,10 @@ Click a cooling unit and press **Upgrade** in the inspector to go to level 2 (×
 
 {% include shot.html src="cooling-overlay" caption="Cooling overlay (H): cold air flows to the rows, warm water goes to the chillers on the roof. Racks are coloured by the temperature of their hall." %}
 
+{% include shot.html src="cooling-yard" caption="Dry coolers in the cooling yard behind the datacenter." %}
+
+{% include shot.html src="cooling-pipes" caption="Insulated supply (blue) and return (red) pipes from a cooling tower to the building wall." %}
+
 ## Hall temperature
 
 Every hall has a temperature. A well cooled hall sits around 20 to 25 °C. With too little cooling it warms up, and from **32 °C racks shut down** (newest first) until the rest can be cooled again. When cooling is back in order, they switch on by themselves.
@@ -52,6 +56,8 @@ A lower PUE means a lower energy bill, a smaller load on the grid side of the po
 
 > **32 A racks** need hot and cold aisles in their hall. Smart drag already places the racks front to front, so upgrading is just a click in the hall inspector.
 {: .cooling}
+
+{% include shot.html src="cold-corridor" caption="A cold corridor from above: glass roof panels and sliding end doors over the cold aisle." %}
 
 ## Weather
 
