@@ -272,7 +272,7 @@ public static class Models
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
         [ObjKind.BurnInRack] = "burnin_rack", [ObjKind.DdosScrubber] = "ddos_scrubber", [ObjKind.HostingWall] = "hosting_wall", [ObjKind.Gong] = "gong",
         [ObjKind.Dwdm] = "dwdm",
-        [ObjKind.Wadi] = "wadi",
+        [ObjKind.Wadi] = "wadi", [ObjKind.InfoStand] = "info_stand",
     };
 
     /// <summary>Glowing brand colours and lamp heads of the made models.</summary>

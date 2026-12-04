@@ -22,6 +22,7 @@ public static class NoteStyle
         "msg_office_let_customer", "msg_office_let_other", "msg_office_bought", "msg_insurance_paid",
         "msg_host_ddos_scrubbed", "msg_host_gong_customers", "msg_host_gong_deal", "msg_geo_failover",
         "msg_dis_flood_held", "msg_dis_lightning_held", "msg_dis_fire_held", "msg_drill_clean", "msg_dis_over_flood", "msg_dis_over_lightning", "msg_dis_over_fire", "msg_dis_over_drill",
+        "msg_audit_clean", "msg_finding_fixed",
     };
 
     static readonly HashSet<string> BadKeys = new()
@@ -29,7 +30,7 @@ public static class NoteStyle
         "msg_ev_outage_dark", "msg_ev_outage_gen", "msg_ev_fire_gas", "msg_ev_press_bad", "msg_ev_cable_cut", "msg_ev_bankrupt",
         "msg_contract_ended", "msg_customer_left", "msg_bankrupt", "msg_in_red", "msg_scenario_over", "msg_key_poach",
         "msg_moving_out", "msg_host_deal_end", "msg_host_ddos_partly", "msg_host_ddos_down", "msg_geo_broken",
-        "msg_dis_flood", "msg_dis_lightning", "msg_dis_fire",
+        "msg_dis_flood", "msg_dis_lightning", "msg_dis_fire", "msg_audit_findings_major",
     };
 
     /// <summary>Words that mark trouble. "not" alone is no trouble: "not finished yet" is a plain notice.</summary>

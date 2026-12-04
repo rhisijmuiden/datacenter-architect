@@ -111,6 +111,8 @@ public static class Vehicles
     /// <summary>A commuter's car: the painted body and four wheels on a <see cref="VehicleRig"/>.</summary>
     public static VehicleRig Car(int empId, bool electric)
     {
+        // round Z1: the auditor drives a grey saloon
+        if (Sim.Simulation.IsGuest(empId)) return Car("car_sedan", 2);
         var (model, paint) = For(empId, electric);
         return Car(model, paint);
     }

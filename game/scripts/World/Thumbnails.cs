@@ -363,6 +363,7 @@ public partial class Thumbnails : Node
             RoomType.Transformer => new[] { (ObjKind.Transformer, 0f, -0.3f, 0) },
             RoomType.Warehouse or RoomType.Storage => new[] { (ObjKind.PalletRack, 0f, -0.6f, 0) },
             RoomType.BurnIn => new[] { (ObjKind.BurnInRack, 0f, -0.6f, 0), (ObjKind.Workbench, 0f, 0.5f, 2) },
+            RoomType.Gallery => new[] { (ObjKind.InfoStand, -0.8f, -0.6f, 0), (ObjKind.Plant, 0.9f, -0.6f, 0) },
             RoomType.SupportFloor => new[] { (ObjKind.HostingWall, 0f, -0.9f, 0), (ObjKind.Desk, -0.4f, 0.4f, 2), (ObjKind.Gong, 1.6f, 0.3f, 3) },
             RoomType.LoadingDock => new[] { (ObjKind.PalletJack, 0f, 0f, 0) },
             RoomType.Security => new[] { (ObjKind.Terminal, 0f, -0.6f, 0) },

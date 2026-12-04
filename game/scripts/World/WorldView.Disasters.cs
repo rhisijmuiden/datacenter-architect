@@ -556,7 +556,7 @@ void fragment() {
     }
 
     /// <summary>Staff inside the burning building are out at the assembly point, so hide them indoors.</summary>
-    bool Evacuated(Agent a) => _fireBuilding != 0 && a.Role is Role.Staff or Role.Visitor
+    bool Evacuated(Agent a) => _fireBuilding != 0 && a.Role is Role.Staff or Role.Visitor or Role.Guest
         && _state.BuildingAt((int)Math.Floor(a.X), (int)Math.Floor(a.Z)) is { } b && b.Id == _fireBuilding;
 
     void AnimateIncident(Disaster d, float dt)

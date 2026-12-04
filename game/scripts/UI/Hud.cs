@@ -130,7 +130,7 @@ public partial class Hud : Control
             O(ObjKind.Sofa), O(ObjKind.Armchair), O(ObjKind.Printer), O(ObjKind.Whiteboard), O(ObjKind.Lockers), O(ObjKind.Coffee), O(ObjKind.Vending), O(ObjKind.Microwave), O(ObjKind.Terminal), O(ObjKind.LabBench), O(ObjKind.SocDesk),
             O(ObjKind.ReceptionDesk), O(ObjKind.LogoWall), O(ObjKind.CheckInKiosk), O(ObjKind.SpeedGate), O(ObjKind.GuardPodium),
             O(ObjKind.PalletRack), O(ObjKind.Workbench), O(ObjKind.PalletJack), O(ObjKind.Shredder),
-            O(ObjKind.BurnInRack), O(ObjKind.HostingWall), O(ObjKind.Gong),
+            O(ObjKind.BurnInRack), O(ObjKind.HostingWall), O(ObjKind.Gong), O(ObjKind.InfoStand),
         }),
         ("cat_halls", new[] { new BuildItem(Mode.Row, (int)ObjKind.Rack), O(ObjKind.Crah), O(ObjKind.Pdu75), O(ObjKind.Pdu), O(ObjKind.Pdu300), O(ObjKind.CrashCart), O(ObjKind.CameraDome) }),
         ("cat_power", new[]

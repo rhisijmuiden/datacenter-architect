@@ -350,6 +350,7 @@ public partial class WorldView : Node3D
         UpdateSky(delta);
         UpdateSmoke(delta);
         SyncDisasters(delta);
+        SyncTours(delta);
         IndoorLights(delta);
         WindowDaylight(delta);
         Overlay.Sync(_state, delta);
@@ -1450,6 +1451,7 @@ public partial class WorldView : Node3D
             AddSmoke(n, o);
         }
         ResilienceKit();
+        ToursKit();
         GenCables();
         CoolPipes();
         DockStaging();
@@ -1510,7 +1512,7 @@ public partial class WorldView : Node3D
             alive.Add(a.Id);
             if (!_agentNodes.TryGetValue(a.Id, out var n))
             {
-                n = a.Role == Role.Truck ? Livery(Models.Truck(a.Load), a.Load) : Person(a.Role, a.Role == Role.Staff ? a.EmpId : a.Id, a.Staff);
+                n = a.Role == Role.Truck ? Livery(Models.Truck(a.Load), a.Load) : Person(a.Role, a.Role is Role.Staff or Role.Guest ? a.EmpId : a.Id, a.Staff);
                 _agentsRoot.AddChild(n);
                 _agentNodes[a.Id] = n;
                 n.Position = new Vector3((float)a.X, 0, (float)a.Z);

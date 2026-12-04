@@ -15,7 +15,7 @@ public enum Facade { Concrete, Brick, Glass, Cladding }
 /// <summary>Construction stage that is being worked on. Done means finished.</summary>
 public enum Stage { Foundation, Walls, Roof, Done }
 
-public enum RoomType { DataHall, MeetMe, UpsRoom, Office, Executive, Meeting, Canteen, Lounge, Reception, Security, LoadingDock, Storage, Corridor, Transformer, Switchgear, Battery, Noc, Lab, Soc, Warehouse, BurnIn, SupportFloor }
+public enum RoomType { DataHall, MeetMe, UpsRoom, Office, Executive, Meeting, Canteen, Lounge, Reception, Security, LoadingDock, Storage, Corridor, Transformer, Switchgear, Battery, Noc, Lab, Soc, Warehouse, BurnIn, SupportFloor, Gallery }
 
 public enum DoorType { Single, Double, Fire, Badge, RollUp, Mantrap, BadgeDouble }
 
@@ -60,6 +60,8 @@ public enum ObjKind
     Dwdm = DistSwitch + 100,
     // multi-site M4: a wadi (rain garden) that takes the run-off of roofs and paving in a downpour
     Wadi = DistSwitch + 110,
+    // round Z1: an exhibit stand with a screen in the viewing gallery and the lobby
+    InfoStand = DistSwitch + 120,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -168,6 +170,7 @@ public static class Catalog
         [ObjKind.TerraceSet] = new(ObjKind.TerraceSet, "obj_terrace_set", 2, 2, 1800, Where.OutsideOrRoof, true),
         [ObjKind.WasteBin] = new(ObjKind.WasteBin, "obj_waste_bin", 1, 1, 380, Where.Outside, true),
         [ObjKind.Wadi] = new(ObjKind.Wadi, "obj_wadi", 6, 3, 9500, Where.Outside, false),
+        [ObjKind.InfoStand] = new(ObjKind.InfoStand, "obj_info_stand", 1, 1, 3500, Where.Room, true, PowerKw: 0.2, Rooms: new[] { RoomType.Gallery, RoomType.Reception }),
         [ObjKind.Planter] = new(ObjKind.Planter, "obj_planter", 2, 1, 1400, Where.OutsideOrRoof, true),
         [ObjKind.Flagpole] = new(ObjKind.Flagpole, "obj_flagpole", 1, 1, 2600, Where.Outside, true),
         [ObjKind.SmokingShelter] = new(ObjKind.SmokingShelter, "obj_smoking_shelter", 2, 2, 7800, Where.Outside, true),
@@ -382,6 +385,7 @@ public static class Catalog
         [RoomType.Warehouse] = new(RoomType.Warehouse, "room_warehouse", "#B7A98F"),
         [RoomType.BurnIn] = new(RoomType.BurnIn, "room_burnin", "#A9B39A"),
         [RoomType.SupportFloor] = new(RoomType.SupportFloor, "room_support_floor", "#8FA8B8"),
+        [RoomType.Gallery] = new(RoomType.Gallery, "room_gallery", "#B9C9D0"),
     };
 
     public static readonly Dictionary<DoorType, DoorDef> Doors = new()

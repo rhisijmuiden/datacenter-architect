@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace DatacenterArchitect.Sim;
 
-public enum Role { Builder, Fitter, Engineer, Truck, Visitor, Staff }
+public enum Role { Builder, Fitter, Engineer, Truck, Visitor, Staff, Guest }
 
 public enum TruckLoad { Material, Equipment, Customer }
 
@@ -262,8 +262,10 @@ public partial class Simulation
                 case Role.Truck: Truck(a, dt); break;
                 case Role.Visitor: Visitor(a, dt); break;
                 case Role.Staff: if (a.Escort) EscortWalk(a, dt); else if (a.Desk != 0) OfficeWalk(a, dt); else StaffWalk(a, dt); break;
+                case Role.Guest: break; // moved by their group (Sim/Groups.cs)
             }
         }
+        GroupsStep(dt);
         PlanVisits(dt);
         SyncStaff(dt);
         Agents.RemoveAll(a => a.Gone);
@@ -277,7 +279,7 @@ public partial class Simulation
         foreach (var r in S.Rooms.Where(r => r.Walled && r.Stage != Stage.Done && !S.IsPlanned(r)).ToList()) { r.Stage = Stage.Done; r.Material = 0; r.Work = 0; changed = true; S.RoomFinished(r); }
         foreach (var w in S.Walls.Where(w => w.Stage != Stage.Done && !S.IsPlanned(w.Id))) { w.Stage = Stage.Done; w.Material = 0; w.Work = 0; changed = true; }
         foreach (var o in S.Objects.Where(o => o.Status != ObjStatus.Live && !S.IsPlanned(o))) { o.Status = ObjStatus.Live; changed = true; }
-        foreach (var a in Agents.Where(a => a.Role is not (Role.Visitor or Role.Staff) && (a.Role != Role.Builder || a.Phase != 0))) Reset(a);
+        foreach (var a in Agents.Where(a => a.Role is not (Role.Visitor or Role.Staff or Role.Guest) && (a.Role != Role.Builder || a.Phase != 0))) Reset(a);
         Agents.RemoveAll(a => a.Role == Role.Truck);
         if (changed) S.Touch();
     }

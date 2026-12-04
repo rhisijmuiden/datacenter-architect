@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 namespace DatacenterArchitect.Sim;
 
 /// <summary>Certificates a compliance manager can have audited (step 8).</summary>
-public enum CertKind { Iso27001, TierIII, Pci, Government, Green, GreenGold }
+public enum CertKind { Iso27001, TierIII, Pci, Government, Green, GreenGold, TierIV }
 
 /// <summary>An audit: cost, days the auditors take, and how long the certificate stays valid.</summary>
 public record CertDef(CertKind Kind, string Key, long Cost, int AuditDays, int ValidDays, double Reputation);
@@ -23,6 +23,8 @@ public class Certificate
     public bool Valid { get; set; }
     /// <summary>Green labels: suspended after 60 days under the threshold; back as soon as the share is high enough again.</summary>
     public bool Suspended { get; set; }
+    /// <summary>Game hour the inspector comes by (round Z1); 0 = no visit planned.</summary>
+    public double VisitHour { get; set; }
 }
 
 public static class CertCatalog
@@ -35,6 +37,8 @@ public static class CertCatalog
         [CertKind.Government] = new(CertKind.Government, "cert_gov", 60_000, 40, 1095, 4),
         [CertKind.Green] = new(CertKind.Green, "cert_green", 30_000, 20, 1095, 3),
         [CertKind.GreenGold] = new(CertKind.GreenGold, "cert_green_gold", 45_000, 25, 1095, 4),
+        // round Z1: the end game per campus, fault tolerant (2N everywhere); needs Tier III first
+        [CertKind.TierIV] = new(CertKind.TierIV, "cert_tier4", 150_000, 60, 1095, 8),
     };
 }
 
@@ -176,6 +180,23 @@ public partial class GameState
                 list.Add(new Req("cert_req_carriers", carriers.ToString(), "2", Creative.NoNetworkLimit || carriers >= 2 ? ReqStatus.Ok : ReqStatus.Fail));
                 break;
             }
+            case CertKind.TierIV:
+            {
+                list.Add(new Req("cert_req_tier3", "", "", HasCert(CertKind.TierIII) ? ReqStatus.Ok : ReqStatus.Fail));
+                var inf = Infra;
+                var ups = inf.Link(PowerLink.Ups).Redundancy;
+                list.Add(new Req("cert_req_ups", ups, "2N", Creative.NoPowerLimit || ups == "2N" ? ReqStatus.Ok : ReqStatus.Fail));
+                list.Add(new Req("cert_req_gen", inf.GenRedundancy, "2N", Creative.NoPowerLimit || inf.GenRedundancy == "2N" ? ReqStatus.Ok : ReqStatus.Fail));
+                var halls = inf.Halls.Where(h => h.LiveRacks > 0 && h.Room != null).ToList();
+                var twoN = halls.Count(h => h.Redundancy == "2N");
+                list.Add(new Req("cert_req_2n", twoN.ToString(), halls.Count.ToString(), halls.Count > 0 && (Creative.NoPowerLimit || twoN == halls.Count) ? ReqStatus.Ok : ReqStatus.Fail));
+                var cool = halls.Count(h => HallReport.Build(this, h.Room).CoolLevel is HallLevel.NPlus1 or HallLevel.TwoN);
+                list.Add(new Req("cert_req_cool_n1", cool.ToString(), halls.Count.ToString(), halls.Count > 0 && cool == halls.Count ? ReqStatus.Ok : ReqStatus.Fail));
+                var carriers = Net.Carriers.Count(c => c.Up && !c.Def.Ix);
+                list.Add(new Req("cert_req_carriers", carriers.ToString(), "2", Creative.NoNetworkLimit || carriers >= 2 ? ReqStatus.Ok : ReqStatus.Fail));
+                list.Add(new Req("cert_req_entries", Net.Routes.ToString(), "2", Creative.NoNetworkLimit || Net.Routes >= 2 ? ReqStatus.Ok : ReqStatus.Fail));
+                break;
+            }
             case CertKind.Pci:
                 list.Add(Sec(55));
                 list.Add(new Req("cert_req_iso", "", "", HasCert(CertKind.Iso27001) ? ReqStatus.Ok : ReqStatus.Fail));
@@ -218,6 +239,7 @@ public partial class GameState
         if (c == null) { c = new Certificate { Kind = k }; Certs.Add(c); }
         c.AuditEnds = Day + (Creative.InstantBuild ? 0 : def.AuditDays * (Training(Exec.Compliance) >= 1 ? 0.75 : 1));
         if (c.AuditEnds <= Day) FinishAudit(c);
+        else ScheduleVisit(c, c.AuditEnds);
         Touch(false);
         return null;
     }
@@ -230,7 +252,7 @@ public partial class GameState
         {
             var renewed = c.Valid;
             c.Valid = true; c.Suspended = false; c.IssuedDay = Day; c.ExpiresDay = Day + def.ValidDays; c.CheckDay = Day + 365;
-            if (!renewed) Reputation = Math.Min(100, Reputation + def.Reputation);
+            if (!renewed) Reputation = Math.Min(100, Reputation + AuditReward(c.Kind));
             Notes.Add((renewed ? "msg_cert_renewed" : "msg_cert_passed", def.Key));
             Log("ev_cert_passed", def.Key);
         }
@@ -255,10 +277,15 @@ public partial class GameState
     /// <summary>Audits that finish, yearly surveillance checks and renewals. The compliance manager books renewals by himself.</summary>
     void CertDay()
     {
+        RefreshFindings();
         foreach (var c in Certs.ToList())
         {
             if (c.AuditEnds > 0 && Day >= c.AuditEnds) { FinishAudit(c); continue; }
             if (!c.Valid) continue;
+            // the inspector comes by a few days before the yearly check, so there is time to put things right
+            if (c.VisitHour <= 0 && c.AuditEnds <= 0 && c.CheckDay - Day is > 3 and <= 6 && c.CheckDay < c.ExpiresDay - 61
+                && (LastVisit(c.Kind) is not { } lv || lv.Hour < (c.CheckDay - 30) * 24))
+                ScheduleVisit(c, c.CheckDay);
             if (Day >= c.CheckDay && Day < c.ExpiresDay)
             {
                 c.CheckDay = Day + 365;
@@ -271,6 +298,7 @@ public partial class GameState
             {
                 Pay("cost_compliance", CertCatalog.Defs[c.Kind].Cost);
                 c.AuditEnds = Day + CertCatalog.Defs[c.Kind].AuditDays;
+                ScheduleVisit(c, c.AuditEnds);
             }
             else if (Day >= c.ExpiresDay && c.AuditEnds <= 0) Withdraw(c);
             if (c.Valid) Reputation = Math.Min(100, Reputation + 0.01);

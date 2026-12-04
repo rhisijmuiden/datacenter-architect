@@ -31,6 +31,29 @@ The **security level** (0 to 100) is built from seven parts. Banks, municipaliti
 
 ISO 27001, Tier III, PCI DSS, the government seal, the green label and Green Gold (see Power › Energy). Each has requirements (security level, redundancy, policies, own energy share, PUE), an audit of 20 to 45 days and a price, and lasts three years with a yearly check. A compliance officer handles them. Government asks for the government seal plus ISO, banks for PCI, cloud, hyperscalers and AI for Tier III.
 
+**Tier IV** is the top: Tier III first, then 2N power in every hall (and 2N UPSs and generators), cooling with a spare in every hall and two separate fibre entries. A valid Tier III or Tier IV puts a steel plaque with three or four gold stars beside the lobby entrance.
+
+**The inspector comes by.** During every audit, on renewal and a few days before the yearly check, an inspector drives up in a grey car on a weekday morning, checks in at the lobby and gets a visitor pass. Your compliance officer walks him round the rooms that matter for that certificate (for Tier: UPS and battery rooms, switchgear, generators, cooling, the halls and the MMR; for security: the security room, the halls, the MMR, NOC and SOC). At each stop he writes on his clipboard, and every finding gets a **red flag** in the world. He only checks what is there: N+1 or 2N, A+B feeds, badge readers, the mantrap, fire safety rounds, full network ports, worn, aged or broken equipment, generator test runs. **Major** findings fail the audit if they are still open when it ends; **minor** ones each take 15% off the reputation it brings. The report sits on the certificate card (Reputation › Certificates): **Show** flies the camera to the finding, **Fix** picks the right tool or screen. Fix the cause and the flag comes down the next day.
+
+## Visitors and tours
+
+Paint a **viewing gallery** (Rooms tray) as a corridor along a data hall: its walls onto the hall, the NOC or the MMR turn to glass, so visitors never have to go inside. It furnishes itself with an info stand. From then on your guide shows groups round by himself: lobby, gallery, the NOC's glass front and a drink in the canteen. Nothing to plan:
+
+| Who | Needs | Brings |
+|---|---|---|
+| School classes (in yellow vests) | a lobby and a gallery | a little reputation |
+| Journalists | a lobby and a gallery | reputation and a news item (better with a good tour) |
+| VIP customers (customers with 8 racks or more) | a lobby | satisfaction, sometimes an extra order; they visit their own racks and the meeting room |
+| Carriers | a lobby and an MMR | sometimes a new cloud lead |
+
+Reputation › Visitors shows the gallery, a score per kind of tour, this week's visits and what the last ones brought; one button closes the site for tours. A gallery onto running racks, a NOC with a glass front, a canteen, a furnished lobby and certificates on the wall make a tour better. In a busy week the coaches stand at the gate.
+
+{% include shot.html src="audit-flags" caption="After the inspector's round: red flags at the findings (UPS and generators not 2N, a worn UPS)." %}
+
+{% include shot.html src="audit-card" caption="Reputation › Certificates: the inspector's report with Show and Fix per finding." %}
+
+{% include shot.html src="tour-gallery" caption="A school class in yellow vests at the glass of the viewing gallery." %}
+
 ## Research
 
 An **R&D lab** with lab benches (one researcher per bench) works through the research tree. A project costs money when you queue it and points to finish; set a daily **R&D budget** to go faster. Six branches:

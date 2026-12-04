@@ -1267,6 +1267,7 @@ public partial class GameState
         UpdateInfra(hours);
         UpdateNetwork(hours, hourBefore);
         StatsTick(hours);
+        VisitsTick();
         var days = (int)(Hours / 24) - before;
         for (var i = 0; i < days; i++)
         {
@@ -1279,6 +1280,7 @@ public partial class GameState
             // research, the market and the progress screens belong to the company: only the HQ runs them
             if (!Branch) ResearchDay();
             CertDay();
+            PlanTours(day);
             ReputationDay(day, rng);
             GrowthDay(day);
             MoneyDay(day);

@@ -85,7 +85,7 @@ public partial class Simulation
     /// <summary>How this employee comes to work (contractors, with id &lt; 0, always drive).</summary>
     public CommuteMode ModeOf(int empId)
     {
-        if (empId <= 0) return CommuteMode.Car;
+        if (empId <= 0 || IsGuest(empId)) return CommuteMode.Car;
         var m = Commute.Preferred(empId);
         CommuteCells();
         if (m == CommuteMode.Bike && _bikeCells.Count == 0) return CommuteMode.Car;

@@ -21,7 +21,7 @@ public partial class GameState
 {
     /// <summary>Room types that are self-building office zones (the lobby has its own layout in Lobby.cs).</summary>
     public static bool IsZone(RoomType t) => t is RoomType.Office or RoomType.Executive or RoomType.Meeting or RoomType.Canteen
-        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn;
+        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn or RoomType.Gallery;
 
     /// <summary>The door a zone puts in by itself, and where on the wall.</summary>
     public static (DoorType type, DoorSpot spot) ZoneDoor(RoomType t) => t switch
@@ -268,6 +268,12 @@ public partial class GameState
     /// <summary>The wall edges of a zone's glass front (the whole side with its main door), or none.</summary>
     public IEnumerable<(int x, int z, int dir)> GlassFront(Room r)
     {
+        // a viewing gallery: every wall onto a hall, the NOC or the MMR is glass (round Z1)
+        if (r is { Type: RoomType.Gallery, Stage: Stage.Done })
+        {
+            foreach (var e in GalleryGlass(r)) yield return (e.x, e.z, e.dir);
+            yield break;
+        }
         if (!HasGlassFront(r) || !DoorsOf(r).Any(d => d.Type != DoorType.Fire)) yield break;
         var side = MainSide(r);
         var len = SideLength(r, side);
@@ -524,6 +530,12 @@ public partial class GameState
                 Plants();
                 break;
             }
+            case RoomType.Gallery:
+                // round Z1: the viewing gallery stays open along the glass; exhibit stands at the ends, a plant
+                Any(ObjKind.InfoStand, (0, 0, 0), (W - 1, 0, 0), (0, D - 1, 2));
+                if (Math.Max(W, D) >= 10) Any(ObjKind.InfoStand, (W - 1, D - 1, 2), (W - 1, 0, 0));
+                Any(ObjKind.Plant, (W - 1, D - 1, 0), (0, D - 1, 0));
+                break;
             case RoomType.BurnIn:
                 // burn-in shelves back to back in rows with a walkway between, a workbench by the door to unbox and swap parts
                 for (var z = 1; z + 1 <= D - 2; z += 4)
@@ -543,7 +555,7 @@ public partial class GameState
     public static readonly ObjKind[] ZoneKinds = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable,
         ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa, ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge,
         ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers,
-        ObjKind.BurnInRack, ObjKind.Workbench, ObjKind.Gong, ObjKind.HostingWall };
+        ObjKind.BurnInRack, ObjKind.Workbench, ObjKind.Gong, ObjKind.HostingWall, ObjKind.InfoStand };
 
     /// <summary>
     /// Lay a zone out again: its loose furniture goes (half its price back) and the designer furnishes it for its current
