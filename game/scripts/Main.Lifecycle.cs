@@ -68,12 +68,12 @@ public partial class Main
             if (bin != null) bin.Status = ObjStatus.Live;
         }
         s.LifecycleDay((int)s.Day);
-        // customers on every generation, one waiting for room
+        // customers on every generation on sale so far, one waiting for room
         var deals = s.Deals.Where(d => d.State == DealState.Active && d.RackIds.Count > 0).ToList();
         for (var i = 0; i < deals.Count; i++)
         {
-            deals[i].Gen = new[] { 1, 2, 3, 4, 5 }[i % 5];
-            deals[i].ServerDay = s.Day - (5 - deals[i].Gen) * 300 - 100;
+            deals[i].Gen = Math.Min(s.CurrentGen.Gen, new[] { 1, 2, 3 }[i % 3]);
+            deals[i].ServerDay = s.Day - (4 - deals[i].Gen) * 420 - 100;
         }
         if (deals.Count > 1)
         {
