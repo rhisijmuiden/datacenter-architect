@@ -17,17 +17,16 @@ public partial class WorldView
     readonly List<Node3D> _flagNodes = new();
     float _flagClock;
     double _flagTimer;
+    static readonly StandardMaterial3D FlagRing = new()
+    {
+        AlbedoColor = new Color(0.86f, 0.12f, 0.1f, 0.55f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, EmissionEnabled = false,
+    };
 
-    /// <summary>Gallery glass and the tier plaque; called from RebuildObjects.</summary>
+    /// <summary>The tier plaque (the gallery glass goes with the walls, via GameState.GlassFront); called from RebuildObjects.</summary>
     void ToursKit()
     {
         if (Underground) return;
-        foreach (var g in _state.Galleries.Where(g => g.Floor == _viewFloor))
-        {
-            if (_state.Buildings.FirstOrDefault(b => b.Id == g.BuildingId) is not { } b || !Open(b)) continue;
-            var edges = _state.GalleryGlass(g).Select(e => (e.x, e.z, e.dir)).Distinct().ToList();
-            if (edges.Count > 0) GlassWalls(_objects, edges, Base(g.Floor), _fullWalls ? FloorH - 0.05f : CutH);
-        }
         TierPlaque();
     }
 
@@ -77,7 +76,13 @@ public partial class WorldView
                 foreach (var (x, z, f) in flags)
                 {
                     var n = new Node3D { Position = new Vector3((float)x, Base(f), (float)z) };
-                    Assets.Place(n, "made/finding_flag.glb", Vector3.Zero, 1, 0, Models.MadeMat);
+                    Assets.Place(n, "made/finding_flag.glb", Vector3.Zero, 1.6f, 0, Models.MadeMat);
+                    // a red ring on the floor, so a flag between racks or trays still catches the eye from above
+                    n.AddChild(new MeshInstance3D
+                    {
+                        Mesh = new CylinderMesh { TopRadius = 0.55f, BottomRadius = 0.55f, Height = 0.02f, RadialSegments = 24, Rings = 1 },
+                        MaterialOverride = FlagRing, Position = new Vector3(0, 0.02f, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    });
                     _flagsRoot.AddChild(n);
                     _flagNodes.Add(n);
                 }
@@ -101,7 +106,7 @@ public partial class WorldView
                 var x0 = gate != null ? gate.X + 9f : s / 2f;
                 for (var i = 0; i < coaches; i++)
                     // parked against the kerb on the eastbound lane, nose east
-                    Assets.Place(_coachRoot, "made/coach.glb", new Vector3(x0 + i * 13.5f, 0, s + 5.55f), 1, Mathf.Pi / 2, Models.MadeMat);
+                    Assets.Place(_coachRoot, "made/coach.glb", new Vector3(x0 + i * 13.5f, 0, s + 5.55f), 1, 90, Models.MadeMat);
             }
         }
     }

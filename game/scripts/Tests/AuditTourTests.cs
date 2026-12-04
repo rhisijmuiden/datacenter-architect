@@ -92,7 +92,6 @@ public static partial class TestRunner
         {
             g.Advance(0.05); sim.Tick(0.05);
             if (sim.Groups.Count > 0) grouped = true;
-            if (sim.Groups.Count > 0 && System.Environment.GetEnvironmentVariable("DCA_DEBUG") != null) Godot.GD.Print($"{tt:0.00} phase {sim.Groups[0].Phase} next {sim.Groups[0].Next} lead {sim.Groups[0].Lead.X:0.0},{sim.Groups[0].Lead.Z:0.0}");
             foreach (var a in sim.Agents.Where(a => a.Role == Role.Guest))
             {
                 var (cx, cz) = ((int)Math.Floor(a.X), (int)Math.Floor(a.Z));

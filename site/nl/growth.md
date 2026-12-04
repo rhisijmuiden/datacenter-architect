@@ -31,6 +31,29 @@ Het **beveiligingsniveau** (0 tot 100) bestaat uit zeven onderdelen. Banken, gem
 
 ISO 27001, Tier III, PCI DSS, het overheidskeurmerk, het groene keurmerk en Groen Goud (zie Stroom › Energie). Elk heeft eisen (beveiligingsniveau, redundantie, policies, aandeel eigen energie, PUE), een audit van 20 tot 45 dagen en een prijs, en geldt drie jaar met een jaarlijkse controle. Een compliance officer regelt ze. De overheid vraagt het overheidskeurmerk plus ISO, banken PCI, cloud, hyperscalers en AI willen Tier III.
 
+**Tier IV** is de top: eerst Tier III, dan 2N-stroom in elke hal (en 2N UPS'en en generatoren), koeling met reserve in elke hal en twee gescheiden glasvezelinvoeren. Een geldig Tier III of Tier IV hangt een stalen bordje met drie of vier gouden sterren naast de lobby-ingang.
+
+**De inspecteur komt langs.** Tijdens elke audit, bij verlengen en een paar dagen voor de jaarlijkse controle rijdt een inspecteur op een doordeweekse ochtend in een grijze auto voor, meldt zich bij de lobby en krijgt een bezoekerspas. Je compliance officer loopt met hem langs de ruimtes die voor dat certificaat tellen (voor Tier: UPS- en accuruimtes, schakelruimte, generatoren, koeling, de hallen en de MMR; voor beveiliging: de beveiligingsruimte, de hallen, de MMR, NOC en SOC). Bij elke stop schrijft hij op zijn klembord, en elke bevinding krijgt een **rode vlag** in de wereld. Hij controleert alleen wat er is: N+1 of 2N, A+B-voeding, badgelezers, de mantrap, brandveiligheidsrondes, volle netwerkpoorten, versleten, verouderde of kapotte apparatuur, proefdraaien van generatoren. **Grote** bevindingen laten de audit zakken als ze aan het eind nog open staan; **kleine** halen elk 15% van de reputatie af. Het rapport staat op de certificaatkaart (Reputatie › Certificaten): **Tonen** vliegt de camera naar de bevinding, **Repareren** kiest het juiste gereedschap of scherm. Los je de oorzaak op, dan gaat de vlag de volgende dag weg.
+
+## Bezoekers en rondleidingen
+
+Schilder een **kijkgang** (lade Ruimtes) als gang langs een datahal: de wanden naar de hal, de NOC of de MMR worden glas, zodat bezoekers nooit naar binnen hoeven. Hij richt zichzelf in met een infozuil. Vanaf dan leidt je gids groepen zelf rond: lobby, kijkgang, de glazen voorkant van de NOC en iets drinken in de kantine. Niets te plannen:
+
+| Wie | Heeft nodig | Levert op |
+|---|---|---|
+| Schoolklassen (in gele hesjes) | een lobby en een kijkgang | een beetje reputatie |
+| Journalisten | een lobby en een kijkgang | reputatie en een nieuwsbericht (beter bij een goede rondleiding) |
+| VIP-klanten (klanten met 8 racks of meer) | een lobby | tevredenheid, soms een extra order; ze bezoeken hun eigen racks en de vergaderruimte |
+| Carriers | een lobby en een MMR | soms een nieuwe cloudlead |
+
+Reputatie › Bezoekers toont de kijkgang, een score per soort rondleiding, de bezoeken van deze week en wat de laatste opleverden; met één knop sluit je het terrein voor rondleidingen. Een kijkgang op draaiende racks, een NOC met glazen voorkant, een kantine, een ingerichte lobby en certificaten aan de muur maken een rondleiding beter. In een drukke week staan de touringcars bij de poort.
+
+{% include shot.html src="audit-flags" caption="Na de ronde van de inspecteur: rode vlaggen bij de bevindingen (UPS en generatoren niet 2N, een versleten UPS)." %}
+
+{% include shot.html src="audit-card" caption="Reputatie › Certificaten: het rapport van de inspecteur met Tonen en Repareren per bevinding." %}
+
+{% include shot.html src="tour-gallery" caption="Een schoolklas in gele hesjes bij het glas van de kijkgang." %}
+
 ## Research
 
 Een **R&D-lab** met labtafels (één onderzoeker per tafel) werkt de researchboom af. Een project kost geld bij het inplannen en punten om af te ronden; zet een dagelijks **R&D-budget** in om sneller te gaan. Zes takken:

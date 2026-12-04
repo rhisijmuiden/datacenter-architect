@@ -12,7 +12,10 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class ReputationPanel
 {
-    public Action<Finding> ShowFinding, FixFinding;
+    Action<Finding> _showFinding, _fixFinding;
+    /// <summary>Set by Main after the panel is built: the cards are rebuilt so the Show and Fix buttons appear.</summary>
+    public Action<Finding> ShowFinding { get => _showFinding; set { _showFinding = value; _sig = null; } }
+    public Action<Finding> FixFinding { get => _fixFinding; set { _fixFinding = value; _sig = null; } }
 
     /// <summary>A finding as one line: its title and, where it has one, the place or device.</summary>
     public static string FindingText(Finding f)

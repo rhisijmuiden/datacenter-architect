@@ -385,7 +385,17 @@ public partial class GameState
         if (f.Obj != 0 && Objects.FirstOrDefault(o => o.Id == f.Obj) is { } o)
         {
             var (w, d) = Footprint(o);
-            return (o.X + w + 0.3, o.Z + d / 2.0, o.Floor);
+            // a free cell round the device, its front first; else on top of it
+            var (fx, fz) = FrontDir(o.Rot);
+            double ox = o.X + w / 2.0 + fx * 2, oz = o.Z + d / 2.0 + fz * 2;
+            var around = new List<(int x, int z)>();
+            for (var x = o.X - 1; x <= o.X + w; x++) { around.Add((x, o.Z - 1)); around.Add((x, o.Z + d)); }
+            for (var z = o.Z; z < o.Z + d; z++) { around.Add((o.X - 1, z)); around.Add((o.X + w, z)); }
+            var room = RoomAt(o.X, o.Z, o.Floor);
+            foreach (var (x, z) in around.OrderBy(c => Math.Abs(c.x + 0.5 - ox) + Math.Abs(c.z + 0.5 - oz)))
+                if (ObjectAt(x, z, o.Floor) == null && (room == null ? BuildingAt(x, z) == null : room.Contains(x, z)))
+                    return (x + 0.5 + (x < o.X ? 0.3 : x >= o.X + w ? -0.3 : 0), z + 0.5 + (z < o.Z ? 0.3 : z >= o.Z + d ? -0.3 : 0), o.Floor);
+            return (o.X + w / 2.0, o.Z + d / 2.0, o.Floor);
         }
         if (f.Room == 0 || Rooms.FirstOrDefault(r => r.Id == f.Room) is not { } r) return null;
         if (f.Kind == FindingKind.BadgeDoors && DoorsOf(r).FirstOrDefault(d => !Secure(d.Type)) is { } door)

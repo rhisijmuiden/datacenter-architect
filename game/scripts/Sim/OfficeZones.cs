@@ -268,6 +268,12 @@ public partial class GameState
     /// <summary>The wall edges of a zone's glass front (the whole side with its main door), or none.</summary>
     public IEnumerable<(int x, int z, int dir)> GlassFront(Room r)
     {
+        // a viewing gallery: every wall onto a hall, the NOC or the MMR is glass (round Z1)
+        if (r is { Type: RoomType.Gallery, Stage: Stage.Done })
+        {
+            foreach (var e in GalleryGlass(r)) yield return (e.x, e.z, e.dir);
+            yield break;
+        }
         if (!HasGlassFront(r) || !DoorsOf(r).Any(d => d.Type != DoorType.Fire)) yield break;
         var side = MainSide(r);
         var len = SideLength(r, side);

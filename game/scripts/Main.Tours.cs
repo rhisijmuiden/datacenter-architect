@@ -72,14 +72,18 @@ public partial class Main
         s.Certs.Add(new Certificate { Kind = CertKind.TierIII, Valid = true, IssuedDay = s.Day - 40, ExpiresDay = s.Day + 1000, CheckDay = s.Day + 300 });
         var ups = s.Objects.FirstOrDefault(o => o.Kind == ObjKind.Ups);
         if (ups != null) ups.Wear = 72;
-        s.RequestAudit(CertKind.TierIV);
-        if (s.Cert(CertKind.TierIV) is { } c) c.VisitHour = 0;
-        var v = s.StartVisit(CertKind.TierIV);
+        // the card shows the Tier III renewal (near the top of the list), the world the Tier IV visit
+        var kind = args.Contains("card") ? CertKind.TierIII : CertKind.TierIV;
+        if (kind == CertKind.TierIII) s.Cert(CertKind.TierIII).ExpiresDay = s.Day + 90;
+        s.RequestAudit(kind);
+        if (s.Cert(kind) is { } c) c.VisitHour = 0;
+        var v = s.StartVisit(kind);
         s.FinishVisit(v);
         s.ClearNotes();
         _speed = 0; _hud.SetSpeed(0);
         SetView(0, false);
-        _cam.SetView(0.62f, 0.85f, 42, new Vector3(24, 0, 24));
+        _cam.SetView(0.5f, 0.85f, 36, new Vector3(18, 0, 32));
+        if (args.Contains("close")) _cam.SetView(0.5f, 0.7f, 11, new Vector3(31, 0, 15));
         if (args.Contains("plaque")) _cam.SetView(0.2f, 0.35f, 9, new Vector3(41, 1.4f, 27));
         if (args.Contains("card")) OpenPanel(PanelKind.Reputation, UI.ReputationPanel.TabCerts);
     }
