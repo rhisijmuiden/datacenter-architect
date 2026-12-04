@@ -39,3 +39,5 @@ outage_none	All racks are running and online.	Alle racks draaien en zijn online.
 outage_show	Show	Toon
 outage_click	Click for the fix	Klik voor de oplossing
 inspect_hall_code	Hall {0}	Hal {0}
+outage_liquid	{0}: {1} GPU racks are off: the CDUs carry {2} kW of liquid cooling, the racks need {3} kW.	{0}: {1} GPU-racks staan uit: de CDU's voeren {2} kW vloeistofkoeling af, de racks vragen {3} kW.
+fix_place_cdu	Place {0} CDU in {1}	Plaats {0} CDU in {1}

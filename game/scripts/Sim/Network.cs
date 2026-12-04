@@ -121,6 +121,12 @@ public class NetReport
     public int OnlineRacks, OfflineRacks;
     /// <summary>Traffic right now, and how it is split over the internet exchange, private peering and transit.</summary>
     public double DemandGbps, IxGbps, PeerGbps, TransitGbps, TransitCapacity, Overflow;
+    /// <summary>Hosting phase A: online racks in own-cloud halls (their traffic comes from the hosting company, not the flat rack rate),
+    /// the share of the cloud racks that is online, and the hosting traffic now.</summary>
+    public int CloudOnline;
+    public double CloudShare, HostingGbps;
+    /// <summary>Share of all traffic now that belongs to the hosting company.</summary>
+    public double HostingPart => DemandGbps <= 0 ? 0 : Math.Clamp(HostingGbps / DemandGbps, 0, 1);
     public double IxPort;
     public readonly Dictionary<int, double> PeerFlows = new();
     /// <summary>Share of the traffic that gets through (1 = no congestion).</summary>
@@ -227,6 +233,7 @@ public static class Network
         // ---- racks: a running rack needs a port on a switch in its own hall and a path up ----
         var chainOk = c.NoNetworkLimit || (r.Upstream && r.Mmr && r.Cores > 0);
         var online = new List<PlacedObject>();
+        var hosting = s.Hosting is { Started: true };
         foreach (var h in halls)
         {
             var inHall = running.Where(o => o.Floor == h.Floor && h.Contains(o.X, o.Z)).ToList();
@@ -243,6 +250,7 @@ public static class Network
             hn.UsedPorts = Math.Min(hn.Ports, hn.Online + hn.Dual);
             hn.Redundancy = hn.Racks == 0 ? "-" : hn.Online < hn.Racks ? "N-" : hn.Dual >= hn.Racks ? "2N" : "N";
             online.AddRange(ok);
+            if (hosting && h.Zone == HallZone.OwnCloud) r.CloudOnline += ok.Count;
             r.Halls.Add(hn);
         }
         var onlineIds = online.Select(o => o.Id).ToHashSet();
@@ -251,9 +259,14 @@ public static class Network
         r.OfflineRacks = r.Offline.Count;
 
         // ---- traffic ----
-        var demand = r.OnlineRacks * Catalog.RackGbps * DayCurve(s.Hours);
+        // the hosting company's racks send what its customers send (hosting phase A); every other rack the flat rate
+        var cloudBuilt = hosting ? s.CloudRacksBuilt : 0;
+        r.CloudShare = cloudBuilt <= 0 ? 0 : Math.Clamp(r.CloudOnline / (double)cloudBuilt, 0, 1);
+        var demand = Demand(s, r, s.Hours);
+        r.HostingGbps = demand - (r.OnlineRacks - r.CloudOnline) * Catalog.RackGbps * DayCurve(s.Hours);
         Split(s, r, up, peers, demand);
-        foreach (var hn in r.Halls) hn.Gbps = hn.Online * Catalog.RackGbps * DayCurve(s.Hours);
+        var perCloud = r.CloudOnline > 0 ? r.HostingGbps / r.CloudOnline : 0;
+        foreach (var hn in r.Halls) hn.Gbps = hn.Room.Zone == HallZone.OwnCloud && hosting ? hn.Online * perCloud : hn.Online * Catalog.RackGbps * DayCurve(s.Hours);
         foreach (var dn in r.Dists) dn.Load = dn.Edges.Sum(e => EdgeLoad(r, e));
         foreach (var cn in r.CoreList) cn.Load = r.Cores == 0 ? 0 : r.DemandGbps / r.Cores;
 
@@ -348,6 +361,10 @@ public static class Network
         r.Served = demand <= 0 || s.Creative.NoNetworkLimit ? 1 : Math.Clamp(through / demand, 0, 1);
     }
 
+    /// <summary>All traffic at a moment of the day: the flat rate per ordinary online rack plus the hosting company's own traffic over its online racks.</summary>
+    public static double Demand(GameState s, NetReport r, double hours) =>
+        (r.OnlineRacks - r.CloudOnline) * Catalog.RackGbps * DayCurve(hours) + (r.CloudOnline > 0 ? s.HostingGbpsAt(hours) * r.CloudShare : 0);
+
     /// <summary>Share of the traffic the internet exchange can carry: more members when rival datacenters are in the game.</summary>
     public static double IxShare(GameState s) => (s.Options.AiCompetitors ? 0.25 : 0.18) + s.IxBonus;
 
@@ -357,7 +374,7 @@ public static class Network
         var up = r.Carriers.Where(x => x.Up).Select(x => new CarrierInfo { Contract = x.Contract, Def = x.Def, Up = true, Routed = true }).ToList();
         var peers = s.Peers.Where(p => p.State == PeerState.Active && r.PeerFlows.ContainsKey(p.Rival)).ToList();
         var tmp = new NetReport { Noc = r.Noc, CoreGbps = r.CoreGbps };
-        Split(s, tmp, up, peers, r.OnlineRacks * Catalog.RackGbps * DayCurve(hours));
+        Split(s, tmp, up, peers, Demand(s, r, hours));
         return up.ToDictionary(x => x.Contract, x => x.Gbps);
     }
 

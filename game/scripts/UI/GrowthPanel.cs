@@ -15,12 +15,21 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class GrowthPanel : Modal
 {
-    public const int TabLocations = 0, TabOffices = 1, TabHosting = 2, TabMarket = 3, TabEnergy = 4, TabRisks = 5, TabPeople = 6;
-    static readonly string[] Tabs = { "gr_tab_locations", "gr_tab_offices", "gr_tab_hosting", "gr_tab_market", "gr_tab_energy", "gr_tab_risks", "gr_tab_people" };
-    static readonly string[] TabIcons = { "globe", "office", "cloud", "chart", "leaf", "shield", "key" };
+    public const int TabLocations = 0, TabOffices = 1, TabHosting = 2, TabMarket = 3, TabEnergy = 4, TabRisks = 5, TabPeople = 6, TabResilience = 7, TabHeat = 8, TabLifecycle = 9;
+    static readonly string[] Tabs = { "gr_tab_locations", "gr_tab_offices", "gr_tab_hosting", "gr_tab_market", "gr_tab_energy", "gr_tab_risks", "gr_tab_people", "gr_tab_resilience", "gr_tab_heat", "gr_tab_lifecycle" };
+    static readonly string[] TabIcons = { "globe", "office", "cloud", "chart", "leaf", "shield", "key", "alert", "sun", "rotate_right" };
 
     readonly Func<GameState> _state;
     readonly Action<string> _fail;
+    // multi-site: the campus in view (offices and energy are per campus), the company and the campus actions
+    public Func<GameState> ViewCampus;
+    public Func<Company> Campuses;
+    public Action<int> ConvertSite, GoToCampus;
+    public Action NewCampus;
+    public Action<string> RenameCampus;
+
+    /// <summary>The state a tab shows: the campus in view for offices and energy, else the head office.</summary>
+    GameState Cur => _tab is TabOffices or TabEnergy or TabResilience or TabHeat or TabLifecycle ? ViewCampus?.Invoke() ?? _state() : _state();
     readonly List<Button> _tabBtns = new();
     readonly VBoxContainer _content;
     readonly StableScroll _scroll;
@@ -96,7 +105,7 @@ public partial class GrowthPanel : Modal
 
     void Refresh(bool force)
     {
-        var s = _state();
+        var s = Cur;
         if (s == null) return;
         foreach (var (l, f) in _dyn) l.Text = f(s);
         var sig = Signature(s);
@@ -112,6 +121,9 @@ public partial class GrowthPanel : Modal
             case TabMarket: MarketTab(s); break;
             case TabEnergy: EnergyTab(s); break;
             case TabRisks: RisksTab(s); break;
+            case TabResilience: ResilienceTab(s); break;
+            case TabHeat: HeatTab(s); break;
+            case TabLifecycle: LifecycleTab(s); break;
             default: PeopleTab(s); break;
         }
         NoWrapInRows(_content);
@@ -127,9 +139,9 @@ public partial class GrowthPanel : Modal
     }
 
     string Signature(GameState s) =>
-        $"{_tab}|{_country}|{Loc.Language}|{(int)s.Day}|{s.Money / 10000}|{s.PlotSize}|{s.Sites.Count}:{string.Join(",", s.Sites.Select(x => $"{x.Occupied}{x.Built}{x.Linked}{x.UpgradeTo}"))}|{string.Join(",", s.OpenCountries)}|" +
+        $"{_tab}|{_country}|{Loc.Language}|{(int)s.Day}|{s.CampusId}:{ViewCampus?.Invoke()?.CampusId}:{ViewCampus?.Invoke()?.PlotSize}:{Campuses?.Invoke()?.Campuses.Count}:{ViewCampus?.Invoke()?.CampusName}|{s.Money / 10000}|{s.PlotSize}|{s.Sites.Count}:{string.Join(",", s.Sites.Select(x => $"{x.Occupied}{x.Built}{x.Linked}{x.UpgradeTo}"))}|{string.Join(",", s.OpenCountries)}|" +
         $"{s.Offers.Count}|{s.Leases.Count}|{s.TenantPolicy}|{s.Hosting.Started}{s.Hosting.TotalCustomers}{s.Hosting.Stock}{s.Hosting.BigDeals.Count}{s.Hosting.Campaign}|{string.Join(",", s.Hosting.PriceLevel.Values)}|" +
-        $"{s.Listed}|{s.News.Count}:{s.News.FirstOrDefault()?.Day}|{s.Insurance}{s.Soc247}{s.BatteryUse}|{s.KeyPeople.Count}:{string.Join(",", s.KeyPeople.Select(k => $"{k.Candidate}{k.PoachedBy}"))}|{s.Execs.Count}|{s.Revision / 50}";
+        $"{s.Listed}|{s.News.Count}:{s.News.FirstOrDefault()?.Day}|{s.Insurance}{s.Soc247}{s.BatteryUse}|{s.KeyPeople.Count}:{string.Join(",", s.KeyPeople.Select(k => $"{k.Candidate}{k.PoachedBy}"))}|{s.Execs.Count}|{s.Revision / 50}|{ResilienceSig(s)}|{HeatSig(s)}|{LifecycleSig(s)}";
 
     static void Mark(Button b, bool on)
     {
@@ -161,7 +173,7 @@ public partial class GrowthPanel : Modal
 
     Button Act(string text, Func<GameState, string> act, bool enabled = true, bool primary = false)
     {
-        Action run = () => { var why = act(_state()); if (why != null) _fail(why); _sig = null; Refresh(true); };
+        Action run = () => { var why = act(Cur); if (why != null) _fail(why); _sig = null; Refresh(true); };
         var b = primary ? Ui.Primary(text, run) : Ui.Secondary(text, run);
         b.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         b.AddThemeFontSizeOverride("font_size", primary ? 15 : 13);
@@ -239,17 +251,19 @@ public partial class GrowthPanel : Modal
     {
         _content.AddChild(Ui.Heading("gr_tab_locations", 16, Brand.Amber));
         _content.AddChild(Wrapped(Loc.T("loc_help")));
-        // the campus and the land around it
+        // the campus in view and the land around it
+        var here = ViewCampus?.Invoke() ?? s;
         var land = Card(Brand.Amber, out var lv);
         var lh = Row();
-        lh.AddChild(Title(Loc.T("loc_campus", s.Options.Company)));
-        lh.AddChild(Plain(Loc.T("loc_plot", s.PlotSize), 14, Brand.InkDim));
+        lh.AddChild(Title(Loc.T("loc_campus", s.Options.Company) + " · " + Main.CampusLabel(here)));
+        lh.AddChild(Plain(Loc.T("loc_plot", here.PlotSize), 14, Brand.InkDim));
         lv.AddChild(lh);
         lv.AddChild(Wrapped(Loc.T("loc_land_help")));
-        if (s.NextLandSize > 0)
-            lv.AddChild(Act(Loc.T("loc_buy_land", s.NextLandSize, Ui.Money(s.NextLandCost)), st => st.BuyLand(), s.CanBuyLand() == null, true));
+        if (here.NextLandSize > 0)
+            lv.AddChild(Act(Loc.T("loc_buy_land", here.NextLandSize, Ui.Money(here.NextLandCost)), _ => here.BuyLand(), here.CanBuyLand() == null, true));
         else lv.AddChild(Plain(Loc.T("loc_land_max"), 13, Brand.Ok));
         _content.AddChild(land);
+        CampusesCard(s, here);
 
         // the map
         var map = new SiteMap(s, c => { _country = c; _sig = null; Refresh(true); }) { CustomMinimumSize = new Vector2(0, 300), SizeFlagsHorizontal = SizeFlags.ExpandFill, Selected = _country };
@@ -284,6 +298,24 @@ public partial class GrowthPanel : Modal
                 flow.AddChild(card);
             }
             cv.AddChild(flow);
+            // hosting phase C: the template "hosting location" for the own hosting company
+            cv.AddChild(Ui.Heading("hsite_template", 12, Brand.InkDim));
+            if (!s.Hosting.Started) cv.AddChild(Plain(Loc.T("msg_needs_hosting"), 12, Brand.InkDim));
+            else
+            {
+                var hf = Stats();
+                foreach (var size in HostingCatalog.SiteSizes)
+                {
+                    var card = Card(Brand.Fiber, out var v, 200);
+                    v.AddChild(Title(Loc.T(size.Key), 15));
+                    v.AddChild(Plain(Loc.T("hsite_size_line", size.Racks, N(size.Racks * HostingCatalog.ServersPerRack)), 12, Brand.InkDim));
+                    v.AddChild(Plain(Loc.T("loc_size_days", N(s.HostSiteDays(_country, size.Size))), 12, Brand.InkDim));
+                    var sz = size.Size;
+                    v.AddChild(Act(Ui.Money(s.HostSiteCost(_country, sz)), st => st.BuildHostSite(_country, sz), s.CanBuildHostSite(_country, sz) == null));
+                    hf.AddChild(card);
+                }
+                cv.AddChild(hf);
+            }
             cv.AddChild(Ui.Heading("loc_buy_office", 12, Brand.InkDim));
             var of = Row();
             foreach (var m2 in Countries.OfficeSizes)
@@ -303,7 +335,7 @@ public partial class GrowthPanel : Modal
         foreach (var site in s.Sites)
         {
             var c = Countries.Get(site.Country);
-            var card = Card(site.Kind == SiteKind.Office ? Brand.Cooling : !site.Built ? Brand.Amber : s.Day < site.OfflineUntil ? Brand.Critical : Brand.Ok, out var v);
+            var card = Card(site.Kind == SiteKind.Office ? Brand.Cooling : site.Kind == SiteKind.Hosting && site.Built ? Brand.Fiber : !site.Built ? Brand.Amber : s.Day < site.OfflineUntil ? Brand.Critical : Brand.Ok, out var v);
             var head = Row();
             head.AddChild(Title(site.Kind == SiteKind.Office ? Loc.T("loc_office_name", site.City) : site.Name, 16));
             head.AddChild(Plain(Loc.T(c.Key), 13, Brand.InkDim));
@@ -312,6 +344,14 @@ public partial class GrowthPanel : Modal
             if (site.Kind == SiteKind.Office)
             {
                 v.AddChild(Plain(Loc.T("loc_office_line", N(site.M2), Pct(site.Let), Ui.Money((long)Math.Round((inc - cost) * 30))), 13, Brand.Ink));
+            }
+            else if (site.Kind == SiteKind.Hosting)
+            {
+                // hosting phase C: a hosting location of the own hosting company; it fills as the company grows (Hosting › Capacity)
+                var size = Loc.T(HostingCatalog.SiteSizes[site.Size].Key);
+                v.AddChild(Plain(!site.Built ? Loc.T("loc_building", size, N(Math.Ceiling(site.BuildDaysLeft)))
+                    : Loc.T("hsite_growth_line", s.Hosting.Name, N(site.Occupied), N(site.Racks), Ui.Money((long)Math.Round(-cost * 30))), 13, !site.Built ? Brand.Amber : Brand.Ink));
+                if (site.Built && !site.Linked) { var target = site; v.AddChild(Act(Loc.T("loc_link", Ui.Money(Countries.LinkCost)), st => st.LinkSite(target), s.CanLinkSite(site) == null)); }
             }
             else if (!site.Built)
             {
@@ -335,7 +375,25 @@ public partial class GrowthPanel : Modal
                 if (site.Size < Countries.Sizes.Length - 1 && site.UpgradeTo < 0)
                     acts.AddChild(Act(Loc.T("loc_expand", Loc.T(Countries.Sizes[site.Size + 1].Key), Ui.Money(s.UpgradeSiteCost(site))), st => st.UpgradeSite(target), s.CanUpgradeSite(site) == null));
                 if (!site.Linked) acts.AddChild(Act(Loc.T("loc_link", Ui.Money(Countries.LinkCost)), st => st.LinkSite(target), s.CanLinkSite(site) == null));
+                // multi-site: a managed site can become an own campus in that city (the land is yours already)
+                if (site.Kind == SiteKind.Datacenter && site.CampusId == 0 && ConvertSite != null)
+                {
+                    var id = site.Id;
+                    var full = (Campuses?.Invoke()?.Campuses.Count ?? 1) >= Company.MaxCampuses;
+                    var conv = Ui.Secondary(Loc.T("loc_convert", Loc.T(Cities.ForCountry(site.Country).Key)), () => ConvertSite(id));
+                    conv.AutoTranslateMode = AutoTranslateModeEnum.Disabled; conv.TooltipText = "loc_convert_tip"; conv.Disabled = full;
+                    conv.AddThemeFontSizeOverride("font_size", 13);
+                    acts.AddChild(conv);
+                }
+                else if (site.CampusId != 0 && GoToCampus != null)
+                {
+                    var cid = site.CampusId;
+                    var go = Ui.Secondary(Loc.T("loc_goto_campus", Main.CampusLabel(Campuses?.Invoke()?.ById(cid) ?? s)), () => GoToCampus(cid));
+                    go.AutoTranslateMode = AutoTranslateModeEnum.Disabled; go.AddThemeFontSizeOverride("font_size", 13);
+                    acts.AddChild(go);
+                }
                 v.AddChild(acts);
+                if (site.Kind == SiteKind.Datacenter) v.AddChild(Plain(Loc.T(site.CampusId != 0 ? "loc_managed_campus" : "loc_managed"), 12, Brand.InkDim));
             }
             var sell = site;
             v.AddChild(Act(Loc.T("loc_sell"), st => st.SellSite(sell)));
@@ -359,6 +417,52 @@ public partial class GrowthPanel : Modal
             v.AddChild(Act(Loc.T("loc_offer_buy", Ui.Money(o.Price)), st => st.BuyOffer(offer), s.CanBuyOffer(o) == null, true));
             _content.AddChild(card);
         }
+    }
+
+    // ---------------- own campuses (multi-site) ----------------
+    void CampusesCard(GameState hq, GameState here)
+    {
+        var company = Campuses?.Invoke();
+        if (company == null) return;
+        var card = Card(Brand.Fiber, out var v);
+        var head = Row();
+        head.AddChild(Title(Loc.T("campus_own", company.Campuses.Count, Company.MaxCampuses)));
+        v.AddChild(head);
+        v.AddChild(Wrapped(Loc.T("campus_own_help")));
+        var home = hq.CityDef;
+        foreach (var c in company.Campuses)
+        {
+            var r = Row(10);
+            var inf = c.Infra;
+            var label = Main.CampusLabel(c);
+            var where = Loc.T(c.CityDef.Key) + (c.Branch ? " · " + Loc.T("campus_km", N(Cities.Km(home, c.CityDef))) : "");
+            r.AddChild(Plain($"{company.IndexOf(c) + 1}. {label}", 14, ReferenceEquals(c, here) ? Brand.Amber : Brand.Ink));
+            r.AddChild(Plain(where, 13, Brand.InkDim));
+            r.AddChild(Plain(Loc.T("campus_line", c.PlotSize, inf.LiveRacks, N(inf.ItRunningKw, "0")), 13, Brand.InkDim));
+            var month = c.Books.FirstOrDefault(b => b.Month == c.MonthIndex - 1) ?? c.Books.FirstOrDefault(b => b.Month == c.MonthIndex);
+            var profit = month?.Lines.Where(kv => kv.Key.StartsWith("inc_") || kv.Key.StartsWith("cost_")).Sum(kv => kv.Value) ?? 0;
+            r.AddChild(Plain(Loc.T("campus_profit", Ui.Money(profit)), 13, profit >= 0 ? Brand.Ok : Brand.Critical));
+            if (!ReferenceEquals(c, here) && GoToCampus != null)
+            {
+                var id = c.CampusId;
+                var go = Ui.Secondary("campus_go", () => GoToCampus(id));
+                go.AddThemeFontSizeOverride("font_size", 13);
+                r.AddChild(go);
+            }
+            v.AddChild(r);
+        }
+        var acts = Row();
+        if (RenameCampus != null)
+        {
+            var name = new LineEdit { Text = here.CampusName ?? "", PlaceholderText = Main.CampusLabel(here), MaxLength = 32, CustomMinimumSize = new Vector2(240, 0), TooltipText = "campus_rename_tip" };
+            name.TextSubmitted += t => { RenameCampus(t); _sig = null; };
+            name.FocusExited += () => { if (name.Text != (here.CampusName ?? "")) { RenameCampus(name.Text); _sig = null; } };
+            acts.AddChild(name);
+        }
+        if (NewCampus != null && company.Campuses.Count < Company.MaxCampuses)
+            acts.AddChild(Ui.Primary("campus_new", () => NewCampus()));
+        v.AddChild(acts);
+        _content.AddChild(card);
     }
 
     // ---------------- offices ----------------
@@ -405,108 +509,11 @@ public partial class GrowthPanel : Modal
     }
 
     // ---------------- hosting ----------------
-    static readonly string[] PriceKeys = { "host_price_0", "host_price_1", "host_price_2" };
-
+    /// <summary>Hosting moved to its own section on the rail (hosting phase A); this old tab only points there.</summary>
     void HostingTab(GameState s)
     {
-        var h = s.Hosting;
         _content.AddChild(Ui.Heading("gr_tab_hosting", 16, Brand.Cooling));
-        _content.AddChild(Wrapped(Loc.T("host_help")));
-        if (!h.Started)
-        {
-            if (!s.Has(Exec.Hosting)) _content.AddChild(Plain(Loc.T("msg_needs_hosting_dir"), 14, Brand.Warning));
-            _content.AddChild(Act(Loc.T("host_start", Ui.Money(HostingCatalog.StartCost)), st => st.StartHosting(), s.CanStartHosting() == null, true));
-            return;
-        }
-        _content.AddChild(Title(h.Name, 20));
-        var flow = Stats();
-        Stat(flow, "host_customers", N(h.TotalCustomers), Brand.Ink);
-        Stat(flow, "host_revenue", Ui.Money(s.HostingMonthly), Brand.Ok);
-        Stat(flow, "host_servers", $"{N(h.TotalServers)} / {N(s.ServerCapacity)}", h.TotalServers >= s.ServerCapacity ? Brand.Warning : Brand.Cooling);
-        Stat(flow, "host_stock", $"{h.Stock} / {s.StockCapacity}", h.Stock == 0 ? Brand.Warning : Brand.Ink);
-        Stat(flow, "host_uptime", N(h.Uptime * 100, "0.00") + "%", h.Uptime >= 0.999 ? Brand.Ok : Brand.Critical);
-        Stat(flow, "host_satisfaction", N(h.Satisfaction, "0"), Score(h.Satisfaction));
-        Stat(flow, "host_tickets", N(h.Tickets, "0"), Brand.Ink);
-        Stat(flow, "host_churn", N(h.Churned), Brand.InkDim);
-        _content.AddChild(flow);
-        if (h.Revenue.Count > 1)
-        {
-            _content.AddChild(Ui.Heading("host_revenue_chart", 12));
-            _content.AddChild(new MiniChart(h.Revenue.Select(v => (double)v).ToList(), Brand.Ok) { CustomMinimumSize = new Vector2(0, 90), SizeFlagsHorizontal = SizeFlags.ExpandFill });
-        }
-        if (s.CloudRacksBuilt == 0) _content.AddChild(Wrapped(Loc.T("host_no_racks"), 14, Brand.Warning));
-        _content.AddChild(Plain(Loc.T("host_racks_line", s.CloudRacks, s.CloudRacksBuilt, HostingCatalog.ServersPerRack), 13, Brand.InkDim));
-        _content.AddChild(Plain(Loc.T("host_warehouse_line", s.Workbenches, s.PalletRacks, s.CountOf(StaffRole.Logistics), s.PrepPerDay, s.CountOf(StaffRole.HostingEngineer)), 13, Brand.InkDim));
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_products", 15, Brand.Ink));
-        foreach (var def in HostingCatalog.Products)
-        {
-            var p = def.Product;
-            var open = s.ProductOpen(p);
-            var card = Card(open ? Brand.Cooling : Brand.Line, out var v);
-            var head = Row();
-            head.AddChild(Title(Loc.T(def.Key), 15));
-            head.AddChild(Plain(open ? Loc.T("host_product_line", N(h.Count(h.Customers, p)), N(h.Count(h.Servers, p)), Ui.Money(s.HostPrice(p))) : Loc.T("host_needs_research", Loc.T("rs_" + def.Research)), 13, open ? Brand.Ink : Brand.Warning));
-            v.AddChild(head);
-            v.AddChild(Wrapped(Loc.T(def.Key + "_desc"), 12));
-            if (open)
-            {
-                v.AddChild(Choice(PriceKeys, h.Level(p), (st, i) => st.SetHostPrice(p, i)));
-                if (def.Dedicated && h.Count(h.Waiting, p) > 0) v.AddChild(Plain(Loc.T("host_waiting", h.Count(h.Waiting, p)), 12, Brand.Warning));
-            }
-            _content.AddChild(card);
-        }
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_stock_title", 15, Brand.Ink));
-        _content.AddChild(Wrapped(Loc.T("host_stock_help")));
-        var sr = Row();
-        sr.AddChild(Plain(Loc.T("host_min_stock", h.MinStock), 14));
-        sr.AddChild(Act("−", st => { st.SetMinStock(st.Hosting.MinStock - 10); return null; }));
-        sr.AddChild(Act("+", st => { st.SetMinStock(st.Hosting.MinStock + 10); return null; }));
-        sr.AddChild(Act(Loc.T("host_order", 20, Ui.Money(20 * HostingCatalog.Def(HostProduct.Dedicated).ServerCost)), st => st.OrderServers(20)));
-        _content.AddChild(sr);
-        foreach (var o in h.Orders) _content.AddChild(Plain(Loc.T("host_order_line", o.Qty, o.Brand, N(Math.Max(0, o.ArriveDay - s.Day))), 13, Brand.InkDim));
-        if (h.Unpacked > 0) _content.AddChild(Plain(Loc.T("host_unpacked", h.Unpacked), 13, Brand.Amber));
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_campaigns", 15, Brand.Ink));
-        var cr = Row();
-        for (var i = 0; i < HostingCatalog.Campaigns.Length; i++)
-        {
-            var idx = i; var c = HostingCatalog.Campaigns[i];
-            cr.AddChild(Act(Loc.T(c.key, Ui.Money(c.cost), c.days), st => st.StartCampaign(idx), s.CanCampaign(i) == null));
-        }
-        _content.AddChild(cr);
-        if (h.Campaign != null && s.Day < h.CampaignUntil) _content.AddChild(Plain(Loc.T("host_campaign_on", Loc.T(h.Campaign + "_name"), N(Math.Ceiling(h.CampaignUntil - s.Day))), 13, Brand.Ok));
-
-        _content.AddChild(new HSeparator());
-        _content.AddChild(Ui.Heading("host_big", 15, Brand.Ink));
-        if (h.BigDeals.Count == 0) _content.AddChild(Plain(Loc.T("host_big_none"), 14, Brand.InkDim));
-        foreach (var b in h.BigDeals)
-        {
-            var card = Card(b.Signed ? Brand.Ok : Brand.Amber, out var v);
-            v.AddChild(Wrapped(Loc.T("host_big_quote", Main.ArgText(b.Name), N(b.Servers), Ui.Money(b.Monthly), b.Months), 15, Brand.Ink));
-            var deal = b;
-            if (!b.Signed)
-            {
-                var acts = Row();
-                acts.AddChild(Act(Loc.T("host_big_sign"), st => st.SignHostDeal(deal), true, true));
-                acts.AddChild(Act(Loc.T("host_big_decline"), st => { st.DeclineHostDeal(deal); return null; }));
-                acts.AddChild(Plain(Loc.T("host_big_expires", N(Math.Max(0, b.ExpiresDay - s.Day))), 12, Brand.InkDim));
-                v.AddChild(acts);
-            }
-            else
-            {
-                var r = Row(10);
-                r.AddChild(Plain(Loc.T("host_big_delivered", b.Delivered, b.Servers), 13));
-                r.AddChild(Bar(100.0 * b.Delivered / Math.Max(1, b.Servers), Brand.Ok));
-                if (b.Delivered < b.Servers) r.AddChild(Plain(Loc.T("host_big_deadline", N(Math.Max(0, b.DeadlineDay - s.Day))), 12, Brand.Amber));
-                v.AddChild(r);
-            }
-            _content.AddChild(card);
-        }
+        _content.AddChild(Wrapped(Loc.T("hs_moved"), 14, Brand.Ink));
     }
 
     // ---------------- market ----------------

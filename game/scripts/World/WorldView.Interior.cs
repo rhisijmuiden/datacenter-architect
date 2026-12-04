@@ -34,7 +34,7 @@ public partial class WorldView
         var screens = new List<Transform3D>(); var glow = new List<(Transform3D, Color)>(); var rugs = new List<Transform3D>(); var strips = new List<(Transform3D, Color)>();
         var h = _fullWalls ? FloorH - 0.05f : CutH;
         var lampBases = new List<Transform3D>(); var lampArms = new List<Transform3D>(); var brassShades = new List<Transform3D>(); var whiteShades = new List<Transform3D>(); var bulbs = new List<Transform3D>();
-        foreach (var r in _state.Rooms.Where(r => GameState.Furnishable(r.Type) && r.Stage == Stage.Done && r.Floor == _viewFloor))
+        foreach (var r in _state.Rooms.Where(r => GameState.Furnishable(r.Type) && r.Type != RoomType.Gallery && r.Stage == Stage.Done && r.Floor == _viewFloor))
         {
             var b = _state.BuildingOf(r);
             if (b == null || b.Stage != Stage.Done || !Open(b)) continue;

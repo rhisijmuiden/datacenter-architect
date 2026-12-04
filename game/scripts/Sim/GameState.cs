@@ -28,6 +28,9 @@ public class Building
     public bool Raising { get; set; }
     public double RaiseLeft { get; set; }
     public double RaiseHours { get; set; }
+    /// <summary>Multi-site M4: rods on the roof and down conductors (lightning), sills and barrier slots at the doors plus a sump pump (flood).</summary>
+    public bool LightningRods { get; set; }
+    public bool FloodGuard { get; set; }
     public bool Contains(int x, int z) => x >= X && z >= Z && x < X + W && z < Z + D;
     /// <summary>Whether the building has this floor (the basement included).</summary>
     public bool HasFloor(int f) => f == GameState.BasementFloor ? Basement : f >= 0 && f < Floors;
@@ -58,6 +61,8 @@ public class Room
     public Containment Containment { get; set; }
     /// <summary>Data halls: overhead busbar with an A and a B run.</summary>
     public bool Busbar { get; set; }
+    /// <summary>Data halls (multi-site M4): gas suppression with VESDA detection (hall upgrade code 3).</summary>
+    public bool GasSuppression { get; set; }
     /// <summary>Upgrade in progress: 1 = next containment level, 2 = busbar. Hours left in UpgradeLeft.</summary>
     public int Upgrade { get; set; }
     public double UpgradeLeft { get; set; }
@@ -175,6 +180,8 @@ public class PlacedObject
     public double Installed { get; set; }
     /// <summary>Main switchboards, UPS units and PDUs belong to the A or the B side of the power distribution.</summary>
     public FeedSide Feed { get; set; }
+    /// <summary>Round Z2: the server generation of the customer renting this rack (0 = none); sets its power.</summary>
+    public int Gen { get; set; }
     [JsonIgnore] public ObjDef Def => Catalog.Objects[Kind];
 }
 
@@ -215,6 +222,8 @@ public class NewGameOptions
     public bool WeatherEffects { get; set; }
     /// <summary>Step 11: the scenario chosen in the new-game dialog (null = free play).</summary>
     public string Scenario { get; set; }
+    /// <summary>Round Z4: the week of the weekly challenge ("2026-W49"), or null.</summary>
+    public string Weekly { get; set; }
     /// <summary>Step 11: grid congestion. A bigger grid connection waits in the operator's queue first. On in the new-game dialog, off for older saves.</summary>
     public bool GridQueue { get; set; }
     /// <summary>Step 11: the tutorial coach guides the first site.</summary>
@@ -227,7 +236,7 @@ public class NewGameOptions
 /// <summary>All state that goes into a savegame. Workers and trucks are not saved; they restart from this state.</summary>
 public partial class GameState
 {
-    public const int CurrentFormat = 14;
+    public const int CurrentFormat = 19;
     /// <summary>Floor value for objects that stand on the roof of a building.</summary>
     public const int RoofFloor = -1;
     /// <summary>Floor id of a basement. Kept apart from the storey numbers so roof (-1) and storeys (0..) stay as they were.</summary>
@@ -243,7 +252,9 @@ public partial class GameState
     public int SaveFormat { get; set; } = CurrentFormat;
     public string GameVersion { get; set; } = "";
     public NewGameOptions Options { get; set; } = new();
-    public long Money { get; set; }
+    long _money;
+    /// <summary>The company's money: a campus other than the HQ uses the HQ's account (multi-site).</summary>
+    public long Money { get => Branch ? Company.Campuses[0].Money : _money; set { if (Branch) Company.Campuses[0].Money = value; else _money = value; } }
     /// <summary>In-game time in hours since 1 January 2027 00:00.</summary>
     public double Hours { get; set; } = 8;
     public int PlotSize { get; set; } = 64;
@@ -425,6 +436,16 @@ public partial class GameState
             MigrateOwnEnergy();
         }
         MigrateGrowth();
+        // hosting phase A: statistics, churn reasons, tickets and traffic history
+        if (SaveFormat < 15) MigrateHostingStats();
+        // hosting phase B: products, policies, customer ladder and rival hosters
+        if (SaveFormat < 16) MigrateHostingPhaseB();
+        // hosting phase D: reviews, status page and events
+        if (SaveFormat < 17) MigrateHostingLife();
+        // hosting phase E: the GPU cloud
+        if (SaveFormat < 18) MigrateGpuCloud();
+        // round Z2: waste heat exchangers and the hardware lifecycle
+        if (SaveFormat < 19) { MigrateHeat(); MigrateLifecycle(); }
         EnsureCompetitors();
         SaveFormat = CurrentFormat;
         Touch();
@@ -809,6 +830,8 @@ public partial class GameState
                 else if (room0 != room) return "msg_one_room";
             }
         }
+        if (o.Kind == ObjKind.Cdu && !Creative.AllUnlocks && !Done("cool_liquid")) return "msg_needs_research";
+        if (o.Kind == ObjKind.HeatExchanger && !Creative.AllUnlocks && !Done("cool_heat")) return "msg_needs_research";
         if (o.Kind == ObjKind.Rack && RackAccess(o) is { } access) return access;
         if (o.Kind == ObjKind.FiberPit && !OnBorder(o.X, o.Z)) return "msg_entry_border";
         if (def.Blocks && o.Floor >= 0 && BlocksRack(o)) return "msg_blocks_rack";
@@ -859,6 +882,7 @@ public partial class GameState
         RoomType.Security => "msg_needs_security_room",
         RoomType.Reception => "msg_needs_reception",
         RoomType.DataHall => "msg_needs_hall",
+        RoomType.Refurbish => "msg_needs_refurb",
         _ => "msg_needs_upsroom",
     };
 
@@ -1055,6 +1079,7 @@ public partial class GameState
     {
         if (level <= GridLevel || level >= Catalog.GridLevels.Length) return "msg_nothing_changed";
         if (GridRequest >= 0) return "msg_grid_busy";
+        if (level > PlotGridMax) return "msg_grid_plot_max";
         var locked = GridUnlock(level);
         if (locked != null) return locked;
         if (!CanAfford(Catalog.GridLevels[level].Cost)) return "msg_no_money";
@@ -1184,6 +1209,7 @@ public partial class GameState
     {
         if (r.Upgrade == 1) r.Containment++;
         else if (r.Upgrade == 2) r.Busbar = true;
+        else if (r.Upgrade == 3) r.GasSuppression = true;
         r.Upgrade = 0; r.UpgradeLeft = 0;
         NextQueuedUpgrade(r);
         Touch();
@@ -1203,6 +1229,7 @@ public partial class GameState
                 Touch(false);
             }
         }
+        DisasterTick();
         foreach (var b in Buildings.Where(b => b.Raising).ToList())
         {
             b.RaiseLeft -= hours;
@@ -1213,7 +1240,8 @@ public partial class GameState
             r.UpgradeLeft -= hours;
             if (r.UpgradeLeft <= 0 || Creative.InstantBuild)
             {
-                Note(r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey, NotePlace.Of(r));
+                if (r.Upgrade == 3) Note("msg_gas_done", HallCode(r), NotePlace.Of(r));
+                else Note(r.Upgrade == 2 ? "msg_busbar_done" : "msg_hall_upgrade_done", Catalog.Containments[r.Containment + (r.Upgrade == 1 ? 1 : 0)].NameKey, NotePlace.Of(r));
                 FinishHallUpgrade(r);
             }
         }
@@ -1238,7 +1266,7 @@ public partial class GameState
     /// <summary>Advance the clock: infrastructure, network, organisation and money move on.</summary>
     public void Advance(double hours)
     {
-        if (Bankrupt) return;
+        if (Head.Bankrupt) return;
         var before = (int)(Hours / 24);
         var hourBefore = (int)Hours;
         Hours += hours;
@@ -1247,6 +1275,8 @@ public partial class GameState
         UpdateInfra(hours);
         UpdateNetwork(hours, hourBefore);
         StatsTick(hours);
+        WeeklyTick();
+        VisitsTick();
         var days = (int)(Hours / 24) - before;
         for (var i = 0; i < days; i++)
         {
@@ -1256,12 +1286,16 @@ public partial class GameState
             var rng = OpsRng(day);
             StaffDay(day, rng);
             OpsDay(day, rng);
-            ResearchDay();
+            // research, the market and the progress screens belong to the company: only the HQ runs them
+            if (!Branch) ResearchDay();
             CertDay();
+            PlanTours(day);
             ReputationDay(day, rng);
             GrowthDay(day);
+            HeatDay(day);
+            LifecycleDay(day);
             MoneyDay(day);
-            ProgressDay(day);
+            if (Branch) RecordStats(day); else ProgressDay(day);
         }
     }
 }

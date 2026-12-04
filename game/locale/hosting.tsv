@@ -1,0 +1,551 @@
+key	en	nl
+# hosting phase A: own Hosting section, dashboards, statistics, internal settlement, funny texts switch
+nav_hosting	Hosting	Hosting
+nav_hosting_short	Hosting	Hosting
+hs_tab_overview	Overview	Overzicht
+hs_tab_bandwidth	Bandwidth	Bandbreedte
+hs_tab_customers	Customers	Klanten
+hs_tab_capacity	Capacity	Capaciteit
+hs_tab_support	Support	Support
+hs_tab_products	Products	Producten
+hs_moved	Your hosting company now has its own menu on the left: Hosting (F10), with dashboards for revenue, bandwidth, customers, capacity and support.	Je hostingbedrijf heeft nu een eigen menu links: Hosting (F10), met dashboards voor omzet, bandbreedte, klanten, capaciteit en support.
+hs_not_started	Start the hosting company to see its dashboards: revenue per product, bandwidth per hour with the 95th percentile, customers and why they leave, a heatmap of your servers and the support queue.	Start het hostingbedrijf om de dashboards te zien: omzet per product, bandbreedte per uur met het 95e percentiel, klanten en waarom ze vertrekken, een heatmap van je servers en de supportwachtrij.
+hs_since	Since {0}	Sinds {0}
+hs_plus_month	{0} in 30 days	{0} in 30 dagen
+hs_change	{0}% in 30 days	{0}% in 30 dagen
+hs_churn_month	Churn / month	Churn / maand
+hs_lost_n	{0} customers left	{0} klanten vertrokken
+hs_uptime_30	Uptime 30 days	Uptime 30 dagen
+hs_down_min	about {0} min down	ongeveer {0} min storing
+hs_peak_today	Peak today	Piek vandaag
+hs_p95_line	95th percentile {0}	95e percentiel {0}
+hs_tickets_line	{0} tickets open	{0} tickets open
+hs_result	Result / month	Resultaat / maand
+hs_after_internal	after paying your datacenter	na betaling aan je datacenter
+hd_says	Hosting director: "{0}"	Hostingdirecteur: "{0}"
+hd_adv_fine	All quiet. Customers are happy and the servers have room.	Alles rustig. Klanten zijn tevreden en de servers hebben ruimte.
+hd_adv_fine_fun	Suspiciously quiet, actually.	Verdacht rustig, eigenlijk.
+hd_adv_no_racks	We have no racks. Mark a hall as own cloud and put racks in it.	We hebben geen racks. Markeer een zaal als eigen cloud en zet er racks in.
+hd_adv_no_racks_fun	The cloud is currently a figure of speech.	De cloud is op dit moment een stijlfiguur.
+hd_adv_racks_full	Our cloud racks are full. New customers can't get a server.	Onze cloudracks zitten vol. Nieuwe klanten krijgen geen server.
+hd_adv_racks_full_fun	We are now selling air.	We verkopen nu lucht.
+hd_adv_racks_soon	At this pace our cloud racks are full in {0} days. Time for more racks in an own-cloud hall.	In dit tempo zitten onze cloudracks over {0} dagen vol. Tijd voor meer racks in een eigencloudzaal.
+hd_adv_outage	Uptime is {0}%. Customers notice, and they write reviews.	De uptime is {0}%. Klanten merken het, en ze schrijven reviews.
+hd_adv_outage_fun	Mostly in capitals.	Vooral in hoofdletters.
+hd_adv_backlog	{0} tickets are waiting. We need more hosting engineers or 24/7 support.	Er wachten {0} tickets. We hebben meer hosting engineers of 24/7-support nodig.
+hd_adv_backlog_fun	Someone has started numbering them by hand.	Iemand is ze met de hand gaan nummeren.
+hd_adv_stock	Server stock lasts about {0} more days. Set the stock policy to ample?	De servervoorraad is over ongeveer {0} dagen op. Voorraadbeleid op ruim?
+hd_adv_nodes	Our shared servers are {0}% full. Customers start to feel the neighbours.	Onze gedeelde servers zitten op {0}%. Klanten gaan de buren merken.
+hd_adv_nodes_fun	Henk the VPS is not amused.	VPS Henk is niet blij.
+hd_adv_loss	After rent and bandwidth to the datacenter we make a loss. Higher prices or fuller racks?	Na huur en bandbreedte aan het datacenter maken we verlies. Hogere prijzen of vollere racks?
+hs_revenue_per_product	Revenue per product per month	Omzet per product per maand
+hs_internal_title	{0}: internal settlement	{0}: interne verrekening
+hs_internal_help	The hosting company rents its racks from your datacenter at {0} per rack per month and pays € {1} per Mbit per month (95th percentile of the last 30 days). Your group's money stays the same; this shows whether hosting really makes money.	Het hostingbedrijf huurt zijn racks van je datacenter voor {0} per rack per maand en betaalt € {1} per Mbit per maand (95e percentiel van de laatste 30 dagen). Het geld van je groep blijft gelijk; zo zie je of hosting echt winst maakt.
+hs_int_revenue	Revenue from customers	Omzet van klanten
+hs_int_costs	Licences and overhead	Licenties en overhead
+hs_int_racks	Rack rent to the datacenter ({0} racks)	Rackhuur aan het datacenter ({0} racks)
+hs_int_mbit	Bandwidth to the datacenter ({0} Mbit)	Bandbreedte aan het datacenter ({0} Mbit)
+hs_int_result	Result of the hosting company	Resultaat van het hostingbedrijf
+hs_int_dc	Your datacenter receives {0} per month from the hosting company.	Je datacenter ontvangt {0} per maand van het hostingbedrijf.
+fin_hosting	Hosting company	Hostingbedrijf
+fin_hosting_booked	Booked from the hosting company: {0} this month, {1} last month.	Geboekt van het hostingbedrijf: {0} deze maand, {1} vorige maand.
+book_int_hosting_racks	Hosting: rack rent (internal)	Hosting: rackhuur (intern)
+book_int_hosting_mbit	Hosting: bandwidth (internal)	Hosting: bandbreedte (intern)
+book_int_dc_hosting	Datacenter: from the hosting company (internal)	Datacenter: van het hostingbedrijf (intern)
+hs_bw_help	Traffic of your hosting customers, hour by hour. It goes out over your own carriers, the internet exchange and peers, so it counts on their ports and on burst billing. The 95th percentile drops the busiest 5% of the hours, like carriers bill.	Verkeer van je hostingklanten, uur voor uur. Het gaat naar buiten over je eigen carriers, de internet exchange en peers, dus het telt mee op hun poorten en bij burstfacturatie. Het 95e percentiel laat de drukste 5% van de uren weg, zoals carriers factureren.
+hs_bw_now	Now	Nu
+hs_bw_share	{0}% of all your traffic	{0}% van al je verkeer
+hs_bw_peak	Peak today	Piek vandaag
+hs_bw_avg	average {0}	gemiddeld {0}
+hs_bw_p95	95th percentile	95e percentiel
+hs_bw_p95_sub	last 30 days	laatste 30 dagen
+hs_bw_in	Traffic in	Verkeer in
+hs_bw_in_sub	uploads and backups	uploads en back-ups
+hs_bw_cost	Bandwidth cost	Bandbreedtekosten
+hs_per_month	per month, internal	per maand, intern
+hs_total	All products	Alle producten
+hs_bw_today	Today by the hour	Vandaag per uur
+hs_bw_now_at	now {0}	nu {0}
+hs_bw_history	Traffic per day	Verkeer per dag
+hs_bw_peak_short	Peak	Piek
+hs_bw_avg_short	Average	Gemiddeld
+hs_bw_in_short	In	In
+hs_bw_links	Per carrier and internet exchange	Per carrier en internet exchange
+hs_bw_links_help	The hosting share of what each link carries right now. Peering and the IX make hosting traffic cheaper.	Het hostingdeel van wat elke verbinding nu draagt. Peering en de IX maken hostingverkeer goedkoper.
+hs_bw_link_line	hosting {0} of {1} · port {2}	hosting {0} van {1} · poort {2}
+hs_bw_peer	Peer {0}	Peer {0}
+hs_bw_overflow	{0} of hosting traffic doesn't fit: transit is full.	{0} hostingverkeer past niet: transit zit vol.
+hs_bw_no_links	No carrier in service: hosting traffic has nowhere to go.	Geen carrier in dienst: hostingverkeer kan nergens heen.
+hs_new_30	New in 30 days	Nieuw in 30 dagen
+hs_lost_30	Lost in 30 days	Weg in 30 dagen
+hs_waiting	Waiting	Wachtend
+hs_waiting_sub	for a dedicated server	op een dedicated server
+hs_cust_per_product	Customers per product	Klanten per product
+hs_in_out	Sign-ups and churn per week	Aanmeldingen en churn per week
+hs_signups_week	New customers	Nieuwe klanten
+hs_churn_week	Customers lost	Vertrokken klanten
+hs_why_leave	Why customers leave (last 30 days)	Waarom klanten vertrekken (laatste 30 dagen)
+hs_nobody_left	Nobody left in the last 30 days.	Niemand vertrok de laatste 30 dagen.
+hs_lost_total	{0} customers lost since the start.	{0} klanten vertrokken sinds de start.
+hchurn_natural	Business stopped or moved on	Bedrijf gestopt of verder gegaan
+hchurn_natural_help	Always some: projects end, shops close, hobbies change.	Altijd een paar: projecten stoppen, winkels sluiten, hobby's veranderen.
+hchurn_natural_fun	"The sourdough blog has served its purpose."	"Het zuurdesemblog heeft zijn doel gediend."
+hchurn_cheaper	Found it cheaper elsewhere	Elders goedkoper gevonden
+hchurn_cheaper_help	Budget prices attract bargain hunters, and they keep hunting.	Budgetprijzen trekken koopjesjagers, en die blijven jagen.
+hchurn_cheaper_fun	"Two euros less. Support is a chatbot, but still."	"Twee euro minder. Support is een chatbot, maar toch."
+hchurn_slow	Too slow	Te traag
+hchurn_slow_help	Shared servers over 80% full feel crowded.	Gedeelde servers boven 80% vol voelen druk.
+hchurn_slow_fun	"My VPS takes longer to boot than I do."	"Mijn VPS doet langer over opstarten dan ik."
+hchurn_outage	Outages	Storingen
+hchurn_outage_help	Cloud racks that go down take customers with them.	Cloudracks die uitvallen nemen klanten mee.
+hchurn_outage_fun	"Down exactly when my mother wanted to see the site."	"Plat precies toen mijn moeder de site wilde zien."
+hchurn_support	Support too slow	Support te traag
+hchurn_support_help	Low satisfaction: too many tickets for the hosting engineers.	Lage tevredenheid: te veel tickets voor de hosting engineers.
+hchurn_support_fun	"Ticket #4471 is now old enough to go to school."	"Ticket #4471 mag inmiddels naar school."
+hchurn_waiting	Waited too long for a server	Te lang gewacht op een server
+hchurn_waiting_help	Dedicated customers leave when stock or rack room runs out.	Dedicatedklanten vertrekken als voorraad of rackruimte op is.
+hchurn_waiting_fun	"I'll just buy a Raspberry Pi."	"Ik koop wel een Raspberry Pi."
+hs_racks_full	Racks full in	Racks vol over
+hs_trend_30	at the pace of 30 days	in het tempo van 30 dagen
+hs_days	{0} days	{0} dagen
+hs_full_now	full now	nu vol
+hs_not_growing	not growing	groeit niet
+hs_stock_days	enough for {0} days	genoeg voor {0} dagen
+hs_node_fill	Shared servers	Gedeelde servers
+hs_node_fill_sub	average fill	gemiddeld gevuld
+hs_heatmap	Every server in your cloud racks	Elke server in je cloudracks
+hs_heat_empty	free slot	vrije plek
+hs_heat_low	quiet	rustig
+hs_heat_mid	busy	druk
+hs_heat_high	full	vol
+hs_heat_per	One square is {0} servers.	Eén vakje is {0} servers.
+hs_heat_none	No cloud racks yet.	Nog geen cloudracks.
+hs_per_product	Per product	Per product
+hs_ded_line	{0} servers · {1} waiting	{0} servers · {1} wachtend
+hs_node_line	{0} servers · {1}% full · without new servers full in: {2}	{0} servers · {1}% vol · zonder nieuwe servers vol over: {2}
+hs_nodes_help	The team adds a server from stock when shared servers are 80% full; it can't when the racks or the stock are empty.	Het team zet een server uit de voorraad bij als gedeelde servers 80% vol zijn; dat lukt niet als de racks of de voorraad op zijn.
+hs_servers_chart	Servers through time	Servers door de tijd
+hs_servers_used	In use	In gebruik
+hs_servers_room	Room in cloud racks	Ruimte in cloudracks
+hs_open	Open tickets	Open tickets
+hs_first_answer	First answer	Eerste antwoord
+hs_first_answer_h	First answer (hours)	Eerste antwoord (uren)
+hs_hours	{0} h	{0} u
+hs_minutes	{0} min	{0} min
+hs_engineers	Hosting engineers	Hosting engineers
+hs_engineers_want	the team wants {0}	het team wil er {0}
+hs_support_247	24/7 support is on: tickets get an answer at night too.	24/7-support staat aan: tickets krijgen 's nachts ook antwoord.
+hs_support_day	Support works office hours. Turn on 24/7 support under Staff › Policies for faster answers.	Support werkt op kantooruren. Zet 24/7-support aan onder Personeel › Beleid voor snellere antwoorden.
+hs_ticker	Tickets coming in	Binnenkomende tickets
+hs_no_tickets	No tickets yet.	Nog geen tickets.
+hs_tickets_chart	New tickets per day	Nieuwe tickets per dag
+hs_answer_chart	Queue and answer time	Wachtrij en antwoordtijd
+htk_kind_question	Question	Vraag
+htk_kind_slow	Slow	Traag
+htk_kind_outage	Outage	Storing
+htk_kind_abuse	Abuse	Abuse
+htk_kind_billing	Billing	Factuur
+htk_question	General question about the service.	Algemene vraag over de dienst.
+htk_question_0	"How do I put my website on the internet? It's on my desktop now."	"Hoe zet ik mijn website op internet? Hij staat nu op mijn bureaublad."
+htk_question_1	"Is the cloud waterproof?"	"Is de cloud waterdicht?"
+htk_question_2	"Can I have my old password back? I liked it."	"Mag ik mijn oude wachtwoord terug? Ik vond het mooi."
+htk_slow	Customer reports a slow server.	Klant meldt een trage server.
+htk_slow_0	"My VPS is slow. Is someone else using it?" Technically, yes.	"Mijn VPS is traag. Gebruikt iemand anders hem?" Technisch gezien wel.
+htk_slow_1	"The site loads so slowly I made coffee. Twice."	"De site laadt zo traag dat ik koffie heb gezet. Twee keer."
+htk_slow_2	"Can you turn up the internet a bit?"	"Kunnen jullie het internet wat harder zetten?"
+htk_outage	Customer reports the service is down.	Klant meldt dat de dienst plat ligt.
+htk_outage_0	"Everything is down. Also, hello."	"Alles ligt plat. O, en hallo."
+htk_outage_1	"I've tried turning it off and on. Your turn."	"Ik heb hem al uit- en aangezet. Jullie beurt."
+htk_outage_2	"My shop is offline during my one sale of the year."	"Mijn shop ligt plat tijdens mijn enige uitverkoop van het jaar."
+htk_abuse	Abuse report about a customer server.	Abusemelding over een klantserver.
+htk_abuse_0	A VPS is mining crypto at 100% CPU. The neighbours have noticed.	Een VPS mijnt crypto op 100% CPU. De buren hebben het gemerkt.
+htk_abuse_1	Someone sent 40,000 emails about a miracle diet. From our server.	Iemand verstuurde 40.000 mails over een wonderdieet. Vanaf onze server.
+htk_abuse_2	"Your server is attacking my server." It is not, but it is close.	"Jullie server valt mijn server aan." Dat doet hij niet, maar het scheelt weinig.
+htk_billing	Question about an invoice.	Vraag over een factuur.
+htk_billing_0	"Why do I pay for a server I haven't seen?"	"Waarom betaal ik voor een server die ik nog nooit gezien heb?"
+htk_billing_1	"Can I pay in exposure?"	"Kan ik betalen in naamsbekendheid?"
+htk_billing_2	"The invoice is correct but I don't like it."	"De factuur klopt, maar ik vind hem niet leuk."
+hs_products_help	Prices, packages, stock and campaigns. The team does the rest: it signs up customers, installs servers and answers tickets. The knobs that steer the company are under Policies.	Prijzen, pakketten, voorraad en campagnes. Het team doet de rest: het neemt klanten aan, installeert servers en beantwoordt tickets. De knoppen waarmee je het bedrijf stuurt staan onder Beleid.
+opt_section_texts	Texts	Teksten
+opt_funny	Funny texts	Grappige teksten
+opt_funny_help	Dry, short jokes in hosting tickets, churn reasons and advice. Off: plain, factual texts.	Droge, korte grappen in hostingtickets, vertrekredenen en adviezen. Uit: gewone, zakelijke teksten.
+hd_adv_stock_out	Server stock is empty and {0} customers are waiting for a dedicated server. A roomier stock policy or more workbenches would help.	De servervoorraad is op en {0} klanten wachten op een dedicated server. Een ruimer voorraadbeleid of meer werkbanken helpt.
+hd_adv_stock_out_fun	The warehouse is now mostly cardboard.	Het warehouse is nu vooral karton.
+hs_stock_empty	empty: the warehouse prepares new ones	leeg: het warehouse maakt nieuwe klaar
+
+# hosting phase B: new products, packages, policies, customer ladder, rival hosters, the director's proposals
+host_web	Webhosting	Webhosting
+host_web_desc	Shared webhosting: 200 sites per server. Bakeries, photographers and the football club. Lots of questions about WordPress.	Gedeelde webhosting: 200 sites per server. Bakkers, fotografen en de voetbalclub. Eindeloze vragen over WordPress.
+host_game	Gameservers	Gameservers
+host_game_desc	Rented servers for a made-up block game and a racing game: 12 per server. Busy in the evening and in the summer holidays, lots of traffic, lots of tickets.	Gehuurde servers voor een verzonnen blokkenspel en een racegame: 12 per server. Druk in de avond en in de zomervakantie, veel verkeer, veel tickets.
+host_domain	Domains and SSL	Domeinen en SSL
+host_domain_desc	Domain names and certificates. No servers needed and a small margin, but customers with a domain here stay longer.	Domeinnamen en certificaten. Geen servers nodig en een kleine marge, maar klanten met een domein bij jou blijven langer.
+host_product_line_noserver	{0} customers · no servers · {1} / month	{0} klanten · geen servers · {1} / maand
+host_stock_target	Target stock: {0} servers ({1})	Doelvoorraad: {0} servers ({1})
+tier_starter	Starter	Starter
+tier_pro	Pro	Pro
+tier_business	Business	Business
+tier_s	S	S
+tier_m	M	M
+tier_l	L	L
+tier_entry	Entry	Instap
+tier_performance	Performance	Performance
+tier_storage	Storage	Opslag
+tier_slots16	16 player slots	16 speler-slots
+tier_domain	Domain	Domein
+tier_domain_ssl	Domain + SSL	Domein + SSL
+hs_tab_policy	Policies	Beleid
+hs_ladder	Customer ladder	Klantenladder
+hs_ladder_help	Customers start small and move up as their business grows. Good support keeps them with you on the way up.	Klanten beginnen klein en stappen over als hun bedrijf groeit. Goede support houdt ze onderweg bij jou.
+hs_ladder_colo	Colocation at your datacenter	Colocatie in jouw datacenter
+hs_ladder_line	{0} in 30 days · {1} since the start	{0} in 30 dagen · {1} sinds de start
+hs_ladder_colo_help	Customers that outgrow dedicated servers become sales leads for racks of their own in your datacenter.	Klanten die dedicated ontgroeien worden een lead voor eigen racks in jouw datacenter.
+hs_market	Hosting market	Hostingmarkt
+hs_rival_0	always the cheapest, support is a chatbot	altijd de goedkoopste, support is een chatbot
+hs_rival_1	friendly and small, a well-stocked FAQ	lief en klein, ruim gevulde FAQ
+hs_rival_2	expensive and businesslike, never funny	duur, zakelijk, nooit grappig
+hs_rival_you	that's you	dat ben jij
+hs_rival_wave_up	{0} raised its prices: customers are looking for a new home ({1} more days).	{0} heeft de prijzen verhoogd: klanten zoeken een nieuw thuis (nog {1} dagen).
+hs_rival_wave_down	{0} cut its prices: some customers drift away ({1} more days).	{0} heeft de prijzen verlaagd: een deel van de klanten loopt weg (nog {1} dagen).
+hpol_help	A handful of choices, each with a trade-off you see back in the dashboards. The hosting director proposes a change when something gets out of balance.	Een handvol keuzes, elk met een ruil die je terugziet in de dashboards. De hostingdirecteur stelt een wijziging voor als iets uit balans raakt.
+hpol_oversub	VPS oversubscription	Overboeking van VPS-nodes
+hpol_oversub_help	More customers per node is more profit, but also more "my VPS is slow" tickets and neighbours that bother each other.	Meer klanten per node is meer winst, maar ook meer "mijn VPS is traag"-tickets en buren die last van elkaar hebben.
+hpol_oversub_0	1:2	1:2
+hpol_oversub_1	1:4	1:4
+hpol_oversub_2	1:8	1:8
+hpol_support	Support level	Supportniveau
+hpol_support_help	Sets the first answer and satisfaction. Mail answers the most tickets per engineer, the phone the fewest. The team hires to the level you pick.	Bepaalt de eerste reactie en de tevredenheid. Mail beantwoordt de meeste tickets per engineer, de telefoon de minste. Het team neemt zelf mensen aan bij het gekozen niveau.
+hpol_support_0	Mail	Mail
+hpol_support_1	Mail + chat	Mail + chat
+hpol_support_2	24/7 phone	24/7 telefoon
+hpol_abuse	Abuse policy	Abuse-beleid
+hpol_abuse_help	Strict: fewer blocklists and miners, but now and then an angry customer blocked by mistake. Mild: fewer of those, more abuse tickets and grumpy neighbours.	Streng: minder blocklists en miners, maar af en toe een boze klant die ten onrechte geblokkeerd wordt. Mild: dat minder, maar meer abuse-tickets en chagrijnige buren.
+hpol_abuse_0	Mild	Mild
+hpol_abuse_1	Normal	Normaal
+hpol_abuse_2	Strict	Streng
+hpol_stock	Stock and growth	Voorraad en groei
+hpol_stock_help	Replaces ordering by hand. Ample costs money in the warehouse, tight lets customers wait for their dedicated server.	Vervangt het handmatig bestellen. Ruim kost geld in het magazijn, krap laat klanten wachten op hun dedicated server.
+hpol_stock_0	Tight	Krap
+hpol_stock_1	Normal	Normaal
+hpol_stock_2	Ample	Ruim
+hpol_peak	At a peak	Bij een piek
+hpol_peak_help	Scaling up adds capacity and bills burst traffic; throttling protects the neighbours and keeps the 95th percentile low, but everyone feels a bit slower.	Opschalen zet extra capaciteit aan en rekent verkeer door; afknijpen beschermt de buren en houdt het 95e percentiel laag, maar iedereen merkt dat het wat trager gaat.
+hpol_peak_0	Throttle	Afknijpen
+hpol_peak_1	Scale up	Opschalen
+hpol_backup	Backup on by default	Back-up standaard aan
+hpol_backup_help	Costs storage, but makes every "oops, everything is gone" a good story and sells more backup.	Kost opslag, maar maakt van elk "oeps, alles weg" een goed verhaal en verkoopt meer back-up.
+hpol_backup_0	Off	Uit
+hpol_backup_1	On	Aan
+hpol_marketing	Marketing budget	Marketingbudget
+hpol_marketing_help	More sign-ups for every product, on top of the campaigns.	Meer aanmeldingen voor elk product, bovenop de campagnes.
+hpol_marketing_0	Low	Laag
+hpol_marketing_1	Normal	Normaal
+hpol_marketing_2	High	Hoog
+hpol_now_oversub	Now: {0} customers per VPS node, nodes {1}% full.	Nu: {0} klanten per VPS-node, nodes {1}% vol.
+hpol_now_support	Now: {0} of {1} hosting engineers, first answer in {2}.	Nu: {0} van {1} hosting engineers, eerste reactie in {2}.
+hpol_now_abuse	Now: {0} abuse tickets yesterday, {1} customers blocked by mistake so far.	Nu: {0} abuse-tickets gisteren, {1} klanten tot nu toe ten onrechte geblokkeerd.
+hpol_now_stock	Now: target {0} servers, {1} in stock, {2} a month to keep them.	Nu: doel {0} servers, {1} op voorraad, {2} per maand om ze te bewaren.
+hpol_now_peak	Now: 95th percentile {0}.	Nu: 95e percentiel {0}.
+hpol_now_backup	Now: {0} backup customers, {1} a month for storage.	Nu: {0} back-upklanten, {1} per maand aan opslag.
+hpol_now_marketing	Now: {0} a month.	Nu: {0} per maand.
+hpol_cost	Policies cost {0} a month (marketing, stock, backup storage).	Het beleid kost {0} per maand (marketing, voorraad, back-upopslag).
+hd_proposes	Hosting director: "{0}"	Hostingdirecteur: "{0}"
+hp_accept	Do it: {0} → {1}	Doen: {0} → {1}
+hp_snooze	Not now	Nu niet
+hp_oversub_down	Our VPS nodes are {0}% full. Oversubscription back to normal?	Onze VPS-nodes zitten op {0}%. Overboeking terug naar normaal?
+hp_oversub_down_fun	Henk the VPS is filing a complaint.	VPS Henk heeft een klacht ingediend.
+hp_oversub_up	Our VPS nodes are only {0}% full. We can safely put a few more customers on each.	Onze VPS-nodes zitten maar op {0}%. Er kunnen gerust wat meer klanten op.
+hp_support_up	Customers wait {0} hours for a first answer. Shall we add chat?	Klanten wachten {0} uur op een eerste reactie. Zullen we chat erbij doen?
+hp_support_up_fun	One of them sent a carrier pigeon.	Eén van hen stuurde een postduif.
+hp_support_down	{0} tickets are waiting while we answer the phone. Back to mail and chat?	Er wachten {0} tickets terwijl wij de telefoon opnemen. Terug naar mail en chat?
+hp_stock_up	{0} customers are waiting for a dedicated server. A normal stock policy?	Er wachten {0} klanten op een dedicated server. Voorraadbeleid op normaal?
+hp_stock_down	We have {0} servers on the shelf for months. A normal stock policy saves money.	Er liggen {0} servers maanden op de plank. Voorraadbeleid op normaal scheelt geld.
+hp_stock_down_fun	The forklift driver has named some of them.	De heftruckchauffeur heeft er een paar een naam gegeven.
+hp_abuse_up	Abuse tickets are piling up. A normal abuse policy?	De abuse-tickets stapelen zich op. Abuse-beleid op normaal?
+hp_abuse_up_fun	Someone is mining crypto on a node called "definitely-not-mining".	Iemand mijnt crypto op een node die "zeker-geen-miner" heet.
+hp_abuse_down	{0} customers were blocked by mistake this month. A normal abuse policy?	Er zijn deze maand {0} klanten ten onrechte geblokkeerd. Abuse-beleid op normaal?
+hp_marketing_down	Our racks are full in {0} days. Turn marketing down until there are more?	Onze racks zitten over {0} dagen vol. Marketing omlaag tot er meer zijn?
+hp_marketing_up	Half our servers are empty and we make a profit. A normal marketing budget?	De helft van onze servers is leeg en we maken winst. Marketingbudget op normaal?
+hchurn_blocked	Blocked by mistake	Ten onrechte geblokkeerd
+hchurn_blocked_help	A strict abuse policy now and then blocks an innocent customer.	Een streng abuse-beleid blokkeert af en toe een onschuldige klant.
+hchurn_blocked_fun	"It was a recipe site," they said.	"Het was een receptensite," zeiden ze.
+msg_host_colo	{0} hosting customers outgrew dedicated servers and asked sales for racks in your datacenter.	{0} hostingklanten zijn dedicated ontgroeid en vragen sales om racks in jouw datacenter.
+msg_host_rival_up	Rival hoster {0} raises its prices. Customers are looking around.	Rivaal {0} verhoogt zijn prijzen. Klanten kijken rond.
+msg_host_rival_down	Rival hoster {0} cuts its prices. Some of our customers are tempted.	Rivaal {0} verlaagt zijn prijzen. Een deel van onze klanten twijfelt.
+news_host_rival_up	Hoster {0} raises prices	Hoster {0} verhoogt prijzen
+news_host_rival_down	Hoster {0} starts a price war	Hoster {0} begint een prijsoorlog
+msg_host_policy_set	Hosting policy changed: {0}.	Hostingbeleid gewijzigd: {0}.
+msg_host_blocklist	A spammer on one of our webservers put our IP range on a blocklist. Mail of the neighbours bounced for a day.	Een spammer op een van onze webservers zette onze IP-reeks op een blocklist. Mail van de buren kwam een dag niet aan.
+msg_hosting_phase_b	New for your hosting company: webhosting, gameservers, domains and a Policies tab under Hosting.	Nieuw voor je hostingbedrijf: webhosting, gameservers, domeinen en een tabblad Beleid onder Hosting.
+# hosting phase C: own hosting hall, rooms around it, hosting locations
+hh_title	Own hosting hall	Eigen hostinghal
+hh_no_hall	No hosting hall yet: give a data hall the purpose Own cloud (Company › Contracts). It becomes HH-01.	Nog geen hostinghal: geef een datahal het doel Eigen cloud (Bedrijf › Contracten). Hij wordt HH-01.
+hh_halls	Hosting halls {0} · {1} racks	Hostinghallen {0} · {1} racks
+hrack_node	Node racks	Node-racks
+hrack_dedicated	Dedicated racks	Dedicated-racks
+hrack_storage	Storage racks	Opslagracks
+hrack_game	Gameserver racks	Gameserverracks
+hh_rack_line	{0} racks · {1} servers	{0} racks · {1} servers
+hh_racks_help	The team picks each rack's kind from what the customers run: 16 hypervisors with a cyan light bar for VPS and webhosting, a wall of 1U servers for dedicated, disk shelves for storage and backup, violet game nodes for gameservers.	Het team kiest per rack de soort op basis van wat de klanten draaien: 16 hypervisors met een cyaan lichtbalk voor VPS en webhosting, een wand 1U-servers voor dedicated, schijflades voor opslag en back-up, paarse gamenodes voor gameservers.
+hh_rooms	Around the hall	Rond de hal
+hh_burnin_on	{0} shelves test {1} servers a day · {2} duds caught, {3} reached a customer	{0} rekken testen {1} servers per dag · {2} kapotte servers onderschept, {3} bij een klant
+hh_burnin_off	Draw a burn-in room: now about 3 in 100 new servers die at the customer ({0} so far).	Teken een inbrandruimte: nu gaan zo'n 3 op de 100 nieuwe servers stuk bij de klant ({0} tot nu toe).
+hh_scrubber_on	{0} in the meet-me room, cleans {1} Gbit/s	{0} in de meet-me room, schoont {1} Gbit/s op
+hh_scrubber_off_game	Gamers attract DDoS attacks: place a scrubber in the meet-me room.	Gamers trekken DDoS-aanvallen aan: zet een scrubber in de meet-me room.
+hh_scrubber_off	Not needed yet; gameservers attract DDoS attacks.	Nog niet nodig; gameservers trekken DDoS-aanvallen aan.
+hh_ddos_none	no attacks yet	nog geen aanvallen
+hh_ddos_seen	{0} attacks, {1} fully cleaned, last {2} Gbit/s	{0} aanvallen, {1} volledig opgeschoond, laatste {2} Gbit/s
+hh_support_on	{0} desks · tickets answered +{1}%	{0} bureaus · tickets beantwoord +{1}%
+hh_support_off	Draw a support floor: the hosting engineers answer more tickets at their own desks.	Teken een supportvloer: aan eigen bureaus beantwoorden de hostingengineers meer tickets.
+hh_wall_on	Traffic map, node status and ticket queue in view: customers notice	Verkeerskaart, nodestatus en ticketrij in beeld: klanten merken het
+hh_wall_off	Comes with the support floor, or place one in the NOC.	Komt mee met de supportvloer, of zet er een in de NOC.
+hh_gong_on	struck {0} times	{0} keer geslagen
+hh_gong_off	Comes with the support floor. Rung for big contracts and every thousand customers.	Komt mee met de supportvloer. Gaat bij grote contracten en elke duizend klanten.
+hh_gong_last_customers	last for {0} customers	laatst voor {0} klanten
+hh_gong_last_deal	last for {0}	laatst voor {0}
+hsite_title	Hosting locations	Hostinglocaties
+hsite_none	No hosting location yet. Your hosting company runs on the campus.	Nog geen hostinglocatie. Je hostingbedrijf draait op de campus.
+hsite_line	{0} of {1} racks in use · {2}	{0} van {1} racks in gebruik · {2}
+hsite_help	A hosting location is a building of its own with a hosting hall, burn-in room, NOC and support desk, run by a local team. It takes the servers that no longer fit on the campus.	Een hostinglocatie is een eigen gebouw met hostinghal, inbrandruimte, NOC en supportbalie, gerund door een lokaal team. Het neemt de servers die niet meer op de campus passen.
+hsite_build	{0} in {1}: {2} racks · {3} · {4} days	{0} in {1}: {2} racks · {3} · {4} dagen
+hsite_small	Hosting location S	Hostinglocatie S
+hsite_medium	Hosting location M	Hostinglocatie M
+hsite_large	Hosting location L	Hostinglocatie L
+hsite_growth_line	Hosting location of {0}: {1} of {2} racks in use · costs {3} a month	Hostinglocatie van {0}: {1} van {2} racks in gebruik · kost {3} per maand
+hsite_template	Hosting location (own hosting company)	Hostinglocatie (eigen hostingbedrijf)
+hsite_size_line	{0} racks · {1} servers	{0} racks · {1} servers
+# hosting phase D: life and humour (tickets, Hostkeurder reviews, status page, events, rivals)
+htk_question_3	"Can the server be pink as well?"	"Kan de server ook in het roze?"
+htk_question_4	"Where exactly is the cloud? My nephew wants to wave."	"Waar staat de cloud precies? Mijn neefje wil zwaaien."
+htk_question_5	"Do you also do printers?"	"Doen jullie ook printers?"
+htk_slow_3	"Is the internet closed on Sundays?"	"Is het internet op zondag dicht?"
+htk_slow_4	"My site is slow. I added 400 photos of my cat to the homepage, unrelated."	"Mijn site is traag. Ik heb 400 foto's van mijn kat op de homepage gezet, los daarvan."
+htk_slow_5	"The progress bar has stopped believing in itself."	"De laadbalk gelooft niet meer in zichzelf."
+htk_outage_3	"Down. Panic. Please hurry. Also, is it down?"	"Plat. Paniek. Graag snel. En: ligt hij plat?"
+htk_outage_4	"I unplugged something to charge my phone. Unrelated?"	"Ik heb een stekker eruit getrokken om mijn telefoon op te laden. Los daarvan?"
+htk_outage_5	"Your status page says all is fine. My face says otherwise."	"Jullie statuspagina zegt dat alles goed is. Mijn gezicht zegt iets anders."
+htk_abuse_3	A customer's contact form is now mostly a pharmacy.	Het contactformulier van een klant is nu vooral een apotheek.
+htk_abuse_4	"Someone is using my WordPress. It isn't me. It never was."	"Iemand gebruikt mijn WordPress. Ik ben het niet. Ik was het nooit."
+htk_abuse_5	A VPS called "totally-not-a-botnet-07" sends a lot of traffic.	Een VPS met de naam "zeker-geen-botnet-07" verstuurt veel verkeer.
+htk_billing_3	"I'd like a discount for loyalty. I joined yesterday."	"Ik wil korting voor trouw. Ik ben gisteren klant geworden."
+htk_billing_4	"Can I put the server on my expense claim as lunch?"	"Mag ik de server declareren als lunch?"
+htk_billing_5	"What does VAT stand for and can I switch it off?"	"Waar staat btw voor en kan ik het uitzetten?"
+htk_game_0	"My castle is gone." The castle is fine. The server needed a restart.	"Mijn kasteel is weg." Het kasteel is in orde. De server moest herstarten.
+htk_game_1	"Lag. I lost. That was the server, not me."	"Lag. Ik verloor. Dat was de server, niet ik."
+htk_game_2	"Can you make my friend's server slower? Just a bit?"	"Kunnen jullie de server van mijn vriend trager maken? Een beetje maar?"
+hs_tab_status	Status & reviews	Status & reviews
+hst_score	Hostkeurder	Hostkeurder
+hst_reviews_n	{0} reviews	{0} reviews
+hst_no_incident	Without incident	Zonder incident
+hst_days	{0} days	{0} dagen
+hst_uptime_90	Uptime 90 days	Uptime 90 dagen
+hst_status_title	Status page · status.{0}	Statuspagina · status.{0}
+hst_status_help	One bar per day: green is all fine, amber a small incident, red a real outage. Every incident gets an honest post-mortem.	Eén balkje per dag: groen is alles in orde, amber een klein incident, rood een echte storing. Elk incident krijgt een eerlijke post-mortem.
+hst_all_ok	All systems operational	Alle systemen werken
+hst_all_ok_fun	All systems operational. Even the coffee machine.	Alle systemen werken. Zelfs het koffieapparaat.
+hst_degraded	Something is going on: we're on it	Er speelt iets: we zijn ermee bezig
+hst_incidents	Incidents and post-mortems	Incidenten en post-mortems
+hst_no_incidents	No incidents yet.	Nog geen incidenten.
+hst_no_incidents_fun	No incidents yet. Knock on wood.	Nog geen incidenten. Even afkloppen.
+hst_impact_0	no impact	geen impact
+hst_impact_1	resolved	opgelost
+hst_impact_2	outage	storing
+hst_minutes	{0} min	{0} min
+hst_hours	{0} h	{0} u
+hst_reviews_title	Reviews on Hostkeurder	Reviews op Hostkeurder
+hst_reviews_help	Hostkeurder is where customers say what they think. The score follows satisfaction, support and incidents, and a good score brings a few more sign-ups.	Op Hostkeurder zeggen klanten wat ze ervan vinden. De score volgt tevredenheid, support en incidenten, en een goede score brengt wat meer aanmeldingen.
+hst_no_reviews	No reviews yet. Customers are still making up their minds.	Nog geen reviews. Klanten zijn er nog over aan het nadenken.
+hst_who	{0} · {1} · customer for {2} months	{0} · {1} · {2} maanden klant
+hst_latest_review	Latest review	Laatste review
+hev_title	Happening now	Nu aan de hand
+hev_viral_1	{0} went viral: forty times the traffic for an hour. We scaled up, billed the extra traffic ({1}) and got a glowing review.	{0} ging viraal: veertig keer zoveel verkeer, een uur lang. We schaalden op, rekenden het verkeer door ({1}) en kregen een glimmende review.
+hev_viral_-1	{0} went viral: forty times the traffic for an hour. We throttled at the peak, the site crawled and the review was not kind.	{0} ging viraal: veertig keer zoveel verkeer, een uur lang. We knepen af bij de piek, de site kroop en de review was niet mild.
+hev_viral_fun	It was a video of a cat on a robot vacuum.	Het was een filmpje van een kat op een robotstofzuiger.
+hev_miner_1	A VPS was mining crypto at 100% CPU. The strict abuse policy found it within the hour; the miner is gone.	Een VPS mijnde crypto op 100% CPU. Het strenge abusebeleid vond hem binnen het uur; de miner is weg.
+hev_miner_0	A VPS is mining crypto at 100% CPU. The abuse team is on it; the neighbours on that node are slow for a few hours.	Een VPS mijnt crypto op 100% CPU. Het abuseteam is ermee bezig; de buren op die node zijn een paar uur traag.
+hev_miner_-1	A VPS is mining crypto at 100% CPU. With the mild abuse policy it takes days; the neighbours complain.	Een VPS mijnt crypto op 100% CPU. Met het milde abusebeleid duurt het dagen; de buren klagen.
+hev_miner_fun	He called it a "research project".	Hij noemde het een "onderzoeksproject".
+hev_dnsintern_0	For a quarter of an hour {1} domains pointed to the wrong server after a DNS change. Fixed, post-mortem on the status page.	Een kwartier lang wezen {1} domeinen naar de verkeerde server na een DNS-wijziging. Opgelost, post-mortem op de statuspagina.
+hev_dnsintern_fun	The intern is fine. The intern now has a checklist.	De stagiair maakt het goed. De stagiair heeft nu een checklist.
+hev_oops_1	{0} deleted their own website and called in a panic. Backups were on: restored in ten minutes. A hero review followed.	{0} gooide zijn eigen website weg en belde in paniek. Back-up stond aan: in tien minuten terug. Er volgde een heldenreview.
+hev_oops_-1	{0} deleted their own website and called in a panic. No backup. A lesson, and suddenly a lot of backup sales.	{0} gooide zijn eigen website weg en belde in paniek. Geen back-up. Een les, en ineens veel back-upverkopen.
+hev_oops_fun	"I was just tidying up."	"Ik was alleen even aan het opruimen."
+hev_blackfriday_1	Black Friday {1}: webshops ran overtime for three days. Traffic and tickets peaked, everything held.	Black Friday {1}: webshops draaiden drie dagen overuren. Verkeer en tickets piekten, alles hield het.
+hev_blackfriday_-1	Black Friday {1}: webshops ran overtime and we were short of room or hands. Some shops were slow at the worst moment.	Black Friday {1}: webshops draaiden overuren en we kwamen ruimte of handen tekort. Sommige shops waren traag op het slechtste moment.
+hev_blackfriday_fun	Everything held. The coffee machine did not.	Alles hield het. Het koffieapparaat niet.
+hev_rivaldown_1	{0} is down for a day. Their customers are looking around; a short wave of sign-ups.	{0} ligt een dag plat. Hun klanten kijken rond; een korte golf aanmeldingen.
+hev_rivaldown_fun	Their status page is down too.	Hun statuspagina ligt ook plat.
+msg_hev_viral_ok	{0} went viral. We scaled up and billed the traffic.	{0} ging viraal. We schaalden op en rekenden het verkeer door.
+msg_hev_viral_ok_fun	{0} went viral with a cat video. We scaled up; the cat is now a paying customer.	{0} ging viraal met een kattenfilmpje. We schaalden op; de kat is nu betalende klant.
+msg_hev_viral_bad	{0} went viral and we throttled at the peak. The site crawled.	{0} ging viraal en we knepen af bij de piek. De site kroop.
+msg_hev_miner_2	A crypto miner on a VPS was found and removed within the hour.	Een cryptominer op een VPS is binnen het uur gevonden en verwijderd.
+msg_hev_miner_1	A crypto miner on a VPS slows its neighbours. The abuse team is on it.	Een cryptominer op een VPS maakt de buren traag. Het abuseteam is ermee bezig.
+msg_hev_miner_0	A crypto miner on a VPS slows its neighbours. With the mild abuse policy it will take a while.	Een cryptominer op een VPS maakt de buren traag. Met het milde abusebeleid gaat dat even duren.
+msg_hev_dns	DNS mistake: {0} domains pointed to the wrong server for 14 minutes.	DNS-fout: {0} domeinen wezen 14 minuten naar de verkeerde server.
+msg_hev_dns_fun	The intern and the DNS: {0} domains took a 14-minute holiday.	De stagiair en de DNS: {0} domeinen gingen 14 minuten op vakantie.
+msg_hev_oops_ok	{0} deleted their own website. Restored from backup in ten minutes.	{0} gooide zijn eigen website weg. In tien minuten teruggezet vanaf de back-up.
+msg_hev_oops_bad	{0} deleted their own website and had no backup.	{0} gooide zijn eigen website weg en had geen back-up.
+msg_hev_black_friday_ok	Black Friday: traffic and tickets peaked, the hosting company held.	Black Friday: verkeer en tickets piekten, het hostingbedrijf hield het.
+msg_hev_black_friday_bad	Black Friday: webshops were slow at the worst moment. More room or more hands next year.	Black Friday: webshops waren traag op het slechtste moment. Volgend jaar meer ruimte of meer handen.
+msg_hev_rival_down	Rival hoster {0} is down. Their customers are looking around.	Rivaal {0} ligt plat. Hun klanten kijken rond.
+msg_hev_rival_down_fun	Rival hoster {0} is down. Their status page says everything is fine.	Rivaal {0} ligt plat. Hun statuspagina zegt dat alles goed is.
+news_host_rival_outage	Hoster {0} down for hours	Hoster {0} urenlang plat
+hpm_outage	Outage in the datacenter	Storing in het datacenter
+hpm_outage_text	Part of the hosting racks lost power or network. Customers on those racks were down until the racks were back.	Een deel van de hostingracks verloor stroom of netwerk. Klanten op die racks lagen plat tot de racks terug waren.
+hpm_outage_fun	Racks went dark. We now know exactly which customers check their site every minute.	Racks gingen op zwart. We weten nu precies welke klanten elke minuut hun site checken.
+hpm_ddos	DDoS attack of {0} Gbit/s	DDoS-aanval van {0} Gbit/s
+hpm_ddos_text	The attack was bigger than our scrubbers could clean. Part of it reached the hall; gameservers lagged or dropped.	De aanval was groter dan onze scrubbers konden opschonen. Een deel bereikte de hal; gameservers liepen achter of vielen weg.
+hpm_ddos_fun	Someone lost a game and took it personally. At {0} Gbit/s.	Iemand verloor een potje en nam het persoonlijk op. Met {0} Gbit/s.
+hpm_ddosscrubbed	DDoS attack of {0} Gbit/s, cleaned	DDoS-aanval van {0} Gbit/s, opgeschoond
+hpm_ddosscrubbed_text	The scrubbers in the meet-me room cleaned the attack before it reached the hall. No customer noticed.	De scrubbers in de meet-me room schoonden de aanval op voor hij de hal bereikte. Geen klant merkte iets.
+hpm_ddosscrubbed_fun	The scrubber ate it. The scrubber is still hungry.	De scrubber at het op. De scrubber heeft nog trek.
+hpm_dns	Wrong DNS records after a change ({0} domains)	Verkeerde DNS-records na een wijziging ({0} domeinen)
+hpm_dns_text	A change to the name servers was rolled out with a mistake. Rolled back after 14 minutes; changes now need a second pair of eyes.	Een wijziging aan de nameservers ging met een fout live. Na 14 minuten teruggedraaid; wijzigingen krijgen nu een tweede paar ogen.
+hpm_dns_fun	The intern pressed Enter. The intern now has a checklist and a cookie.	De stagiair drukte op Enter. De stagiair heeft nu een checklist en een koekje.
+hpm_miner	Node slow because of a crypto miner	Node traag door een cryptominer
+hpm_miner_text	A VPS customer used all the CPU of a node. The abuse team stopped it; the policy decides how fast.	Een VPS-klant gebruikte alle CPU van een node. Het abuseteam heeft het gestopt; het beleid bepaalt hoe snel.
+hpm_miner_fun	Node slow because of a rather enthusiastic customer.	Node traag door een wat al te enthousiaste klant.
+hpm_viral	A customer's site went viral ({0})	De site van een klant ging viraal ({0})
+hpm_viral_text	Forty times the usual traffic for an hour. The peak policy decides between scaling up and throttling.	Veertig keer het gewone verkeer, een uur lang. Het piekbeleid kiest tussen opschalen en afknijpen.
+hpm_viral_fun	A cat on a robot vacuum. We have no further questions.	Een kat op een robotstofzuiger. Wij hebben verder geen vragen.
+hpm_blocklist	IP range on a blocklist	IP-reeks op een blocklist
+hpm_blocklist_text	A spammer on a webserver got our range blocklisted. Mail of the other customers on that server bounced for a day.	Een spammer op een webserver zorgde dat onze reeks op een blocklist kwam. Mail van de andere klanten op die server kwam een dag niet aan.
+hpm_blocklist_fun	A miracle diet, 40,000 times. The diet did not work; the blocklist did.	Een wonderdieet, 40.000 keer. Het dieet werkte niet; de blocklist wel.
+hpm_blackfriday	Black Friday	Black Friday
+hpm_blackfriday_text	Three days of webshop peaks. Traffic and tickets well above normal.	Drie dagen webshoppieken. Verkeer en tickets ruim boven normaal.
+hpm_blackfriday_fun	Everything held. The coffee machine did not.	Alles hield het. Het koffieapparaat niet.
+hpm_doa	{0} new server(s) died at a customer	{0} nieuwe server(s) overleden bij een klant
+hpm_doa_text	Dead on arrival, and the burn-in room had no room to catch it. More burn-in racks catch these before a customer does.	Dood bij aankomst, en de inbrandruimte had geen plek om het te vangen. Meer inbrandrekken vangen dit voordat een klant het merkt.
+hpm_doa_fun	It worked in the factory. Allegedly.	In de fabriek deed hij het nog. Naar verluidt.
+hrev_support_fast	Fast and helpful support.	Snelle en behulpzame support.
+hrev_support_fast_0	"Support answered in three minutes. At half past three at night. Do you ever sleep?"	"Support antwoordde binnen drie minuten. Om half vier 's nachts. Slapen jullie wel?"
+hrev_support_fast_1	"I asked a stupid question and got a kind answer. Twice."	"Ik stelde een domme vraag en kreeg een vriendelijk antwoord. Twee keer."
+hrev_support_fast_2	"Fixed before I finished typing. A bit unsettling, honestly."	"Opgelost voordat ik klaar was met typen. Eerlijk gezegd een beetje eng."
+hrev_speed	Fast and reliable.	Snel en betrouwbaar.
+hrev_speed_0	"Fast, cheap, and the server got a name: Henk. Henk runs fine."	"Snel, goedkoop, en de server heeft een naam gekregen: Henk. Henk draait prima."
+hrev_speed_1	"My site loads before I click. I think."	"Mijn site laadt al voordat ik klik. Denk ik."
+hrev_speed_2	"Never down. I almost miss the drama."	"Nooit plat. Ik mis het drama bijna."
+hrev_price	Good value for money.	Goede prijs-kwaliteitverhouding.
+hrev_price_0	"Cheaper than my phone plan and it does more."	"Goedkoper dan mijn telefoonabonnement en hij doet meer."
+hrev_price_1	"Fair price. I checked three times, it's still fair."	"Eerlijke prijs. Drie keer nagekeken, nog steeds eerlijk."
+hrev_price_2	"Good value. My accountant smiled. That never happens."	"Waar voor je geld. Mijn boekhouder glimlachte. Dat gebeurt nooit."
+hrev_general	Happy with the service.	Tevreden over de dienst.
+hrev_general_0	"It just works. That's all I want from a server, and from life."	"Het werkt gewoon. Meer wil ik niet van een server, en van het leven."
+hrev_general_1	"Moved here from HostHamster. I can hear myself think again."	"Overgestapt van HostHamster. Ik hoor mezelf weer denken."
+hrev_general_2	"Five stars. Would host my cat's blog again."	"Vijf sterren. Zou de blog van mijn kat hier opnieuw hosten."
+hrev_meh	Fine, nothing special.	Prima, niets bijzonders.
+hrev_meh_0	"It's a server. It serves."	"Het is een server. Hij serveert."
+hrev_meh_1	"Fine. My expectations were low and they were met."	"Prima. Mijn verwachtingen waren laag en ze zijn waargemaakt."
+hrev_meh_2	"Three stars, because four felt like showing off."	"Drie sterren, want vier voelde als opscheppen."
+hrev_outage	Unhappy about an outage.	Ontevreden over een storing.
+hrev_outage_0	"My site was down for four minutes, exactly when my mother wanted to see it."	"Mijn site lag vier minuten plat, precies toen mijn moeder hem wilde bekijken."
+hrev_outage_1	"Down during my launch. My launch party was very quiet."	"Plat tijdens mijn lancering. Mijn lanceringsfeestje was erg stil."
+hrev_outage_2	"The status page was honest, I'll give them that. Honestly down."	"De statuspagina was eerlijk, dat moet ik ze nageven. Eerlijk plat."
+hrev_support_slow	Support takes too long.	Support duurt te lang.
+hrev_support_slow_0	"My ticket is old enough to walk now."	"Mijn ticket kan inmiddels lopen."
+hrev_support_slow_1	"Got an answer after two days. It was 'have you tried restarting'."	"Na twee dagen een antwoord. Het was 'heeft u al geprobeerd te herstarten'."
+hrev_support_slow_2	"I wrote to support. Support has not written back. Support, are you okay?"	"Ik schreef support. Support schreef niet terug. Support, gaat het wel?"
+hrev_slow	The server is slow.	De server is traag.
+hrev_slow_0	"My VPS takes longer to boot than I do."	"Mijn VPS doet langer over opstarten dan ik."
+hrev_slow_1	"I think I share my server with a small country."	"Ik denk dat ik mijn server deel met een klein land."
+hrev_slow_2	"Slow. Not broken. Just thoughtful."	"Traag. Niet kapot. Gewoon bedachtzaam."
+hrev_price_high	Too expensive.	Te duur.
+hrev_price_high_0	"Good service, but my wallet filed a complaint."	"Goede service, maar mijn portemonnee heeft een klacht ingediend."
+hrev_price_high_1	"Premium price. I expected a premium hug."	"Premiumprijs. Ik had een premiumknuffel verwacht."
+hrev_price_high_2	"Lovely. Expensive. Lovely. Expensive."	"Heerlijk. Duur. Heerlijk. Duur."
+hrev_viral_ok	Handled a traffic peak perfectly.	Ving een verkeerspiek perfect op.
+hrev_viral_ok_0	"My cat video went viral and the site stayed up. The cat is unbearable now."	"Mijn kattenfilmpje ging viraal en de site bleef overeind. De kat is nu onuitstaanbaar."
+hrev_viral_ok_1	"A million visitors in an hour. Not one hiccup. I had several."	"Een miljoen bezoekers in een uur. Geen enkele hapering. Ik had er meerdere."
+hrev_viral_ok_2	"They billed the extra traffic. Fair. I'm famous now."	"Ze rekenden het extra verkeer door. Eerlijk. Ik ben nu beroemd."
+hrev_viral_bad	Throttled at the worst moment.	Afgeknepen op het slechtste moment.
+hrev_viral_bad_0	"My one viral moment and the site crawled. My fifteen minutes took an hour to load."	"Mijn ene virale moment en de site kroop. Mijn vijftien minuten roem duurden een uur om te laden."
+hrev_viral_bad_1	"Famous for an hour, offline for most of it."	"Een uur beroemd, het grootste deel ervan offline."
+hrev_viral_bad_2	"Throttled. Like my career."	"Afgeknepen. Net als mijn carrière."
+hrev_miner	A noisy neighbour on my server.	Een lastige buur op mijn server.
+hrev_miner_0	"My neighbour is mining crypto. I am mining patience."	"Mijn buurman mijnt crypto. Ik mijn geduld."
+hrev_miner_1	"Slow for days because of someone else's get-rich-quick plan."	"Dagenlang traag door andermans snel-rijk-plan."
+hrev_miner_2	"The fans in the datacenter now sound like my fan at home. Jealous."	"De ventilatoren in het datacenter klinken nu als mijn ventilator thuis. Jaloers."
+hrev_oops_hero	Restored my site from backup.	Zette mijn site terug vanaf de back-up.
+hrev_oops_hero_0	"I deleted everything. They brought it back in ten minutes. I cried. Twice."	"Ik gooide alles weg. Binnen tien minuten stond het terug. Ik huilde. Twee keer."
+hrev_oops_hero_1	"Heroes. I've upgraded to Business out of pure gratitude."	"Helden. Uit pure dankbaarheid naar Business overgestapt."
+hrev_oops_hero_2	"Backup was on by default. I didn't even know. Bless them."	"Back-up stond standaard aan. Ik wist het niet eens. Zegen hen."
+hrev_oops_sad	No backup when I needed it.	Geen back-up toen ik hem nodig had.
+hrev_oops_sad_0	"I deleted my site and they had no backup. Technically my fault. Emotionally theirs."	"Ik gooide mijn site weg en ze hadden geen back-up. Technisch mijn schuld. Emotioneel de hunne."
+hrev_oops_sad_1	"Lesson learned. Backup bought. Website gone."	"Les geleerd. Back-up gekocht. Website weg."
+hrev_oops_sad_2	"Two stars: one for the kind voice on the phone, one for the lesson."	"Twee sterren: één voor de vriendelijke stem aan de telefoon, één voor de les."
+hs_rival_0_quip	HostHamster: "Now with 30% more chatbot."	HostHamster: "Nu met 30% meer chatbot."
+hs_rival_1_quip	Wolkje Hosting: "Our FAQ now has a FAQ."	Wolkje Hosting: "Onze FAQ heeft nu een eigen FAQ."
+hs_rival_2_quip	Brikserve Cloud: "Synergy-driven enterprise uptime solutions."	Brikserve Cloud: "Synergiegedreven enterprise-uptimeoplossingen."
+# hosting phase E: the GPU and AI cloud
+hs_tab_gpu	GPU cloud	GPU-cloud
+hrack_gpu	GPU racks	GPU-racks
+gpu_help	Your own AI cloud: 8-GPU servers in GPU racks of 40 to 100 kW in the hosting hall. Teams rent GPU-hours on demand, AI start-ups reserve blocks of GPUs for months. The team installs and orders servers by itself; you pick the rack design, sign the big contracts and build the power and cooling.	Je eigen AI-cloud: servers met 8 GPU's in GPU-racks van 40 tot 100 kW in de hostinghal. Teams huren GPU-uren op aanvraag, AI-startups reserveren blokken GPU's voor maanden. Het team installeert en bestelt zelf servers; jij kiest het rackontwerp, tekent de grote contracten en bouwt de stroom en koeling.
+gpu_locked	The GPU cloud needs the research Liquid cooling (Cooling branch).	De GPU-cloud heeft het onderzoek Vloeistofkoeling nodig (tak Koeling).
+gpu_gpus	GPUs online	GPU's online
+gpu_servers_line	{0} servers · {1} in stock · {2} on order	{0} servers · {1} op voorraad · {2} besteld
+gpu_util	Utilisation	Bezetting
+gpu_hours	GPU-hours sold	GPU-uren verkocht
+gpu_hour_price	On demand {0} per GPU-hour	Op aanvraag {0} per GPU-uur
+gpu_value	GPU cloud / month	GPU-cloud / maand
+gpu_value_line	{0} on demand · {1} reserved	{0} op aanvraag · {1} gereserveerd
+gpu_racks	GPU racks	GPU-racks
+gpu_racks_line	{0} kW each · {1} kW in total	{0} kW per rack · {1} kW in totaal
+gpu_chart	GPU occupancy	GPU-bezetting
+gpu_chart_empty	The occupancy chart fills from the first day with GPU customers.	De bezettingsgrafiek vult zich vanaf de eerste dag met GPU-klanten.
+gpu_s_reserved	Reserved	Gereserveerd
+gpu_s_busy	In use	In gebruik
+gpu_s_demand	Asked for	Gevraagd
+gpu_s_online	Online	Online
+gpu_heat	Heat per GPU rack	Warmte per GPU-rack
+gpu_heat_sum	{0} kW drawn · hottest {1} °C	{0} kW verbruik · warmste {1} °C
+gpu_heat_none	No GPU racks yet. They appear at the end of the hosting hall as soon as the team installs GPU servers.	Nog geen GPU-racks. Ze verschijnen achter in de hostinghal zodra het team GPU-servers installeert.
+gpu_heat_key_liquid	Direct liquid cooling: {0}% of the heat goes into the water through the CDUs, the rest into the hall air.	Directe vloeistofkoeling: {0}% van de warmte gaat via de CDU's het water in, de rest de lucht van de hal in.
+gpu_heat_key_air	Rear-door cooling: the water door takes {0}% of the heat, the rest goes into the hall air.	Koeldeur achter: de waterdeur neemt {0}% van de warmte, de rest gaat de lucht van de hal in.
+gpu_rack_off	off	uit
+gpu_hall_line	{0}: {1} kW IT · air {2} kW of {3} kW CRAH · liquid {4} kW of {5} kW CDU	{0}: {1} kW IT · lucht {2} kW van {3} kW CRAH · vloeistof {4} kW van {5} kW CDU
+gpu_deals	Contracts with AI start-ups	Contracten met AI-startups
+gpu_deals_none	No offers right now. AI start-ups call every month or so once you have GPU customers.	Nu geen aanbiedingen. AI-startups bellen ongeveer elke maand zodra je GPU-klanten hebt.
+gpu_deal_offer	{0} wants {1} GPUs at {2} per GPU-hour for {3} months, delivered within {4} days.	{0} wil {1} GPU's voor {2} per GPU-uur, {3} maanden lang, geleverd binnen {4} dagen.
+gpu_deal_value	Worth {0} a month once delivered.	Waard {0} per maand zodra geleverd.
+gpu_deal_fits	{0} GPUs free now: it fits at once.	Nu {0} GPU's vrij: het past meteen.
+gpu_deal_short	{0} GPUs free now, {1} short: the team orders servers (3 weeks), so it may run late.	Nu {0} GPU's vrij, {1} te weinig: het team bestelt servers (3 weken), dus het kan te laat worden.
+gpu_deal_delivered	{0} / {1} GPUs delivered	{0} / {1} GPU's geleverd
+gpu_deal_late	Late: penalty paid	Te laat: boete betaald
+gpu_deal_until	Runs until {0}	Loopt tot {0}
+gpu_quote_0	We need 512 GPUs. Yesterday, ideally.	We hebben 512 GPU's nodig. Liefst gisteren.
+gpu_quote_1	Our model is almost AGI. It just needs a bit more compute. And a bit more after that.	Ons model is bijna AGI. Het heeft alleen wat meer rekenkracht nodig. En daarna nog wat meer.
+gpu_quote_2	The investors want a demo on Friday. Which Friday? This one.	De investeerders willen vrijdag een demo. Welke vrijdag? Deze.
+gpu_quote_3	We fine-tune a model that writes pitch decks for fine-tuning models.	We fine-tunen een model dat pitchdecks schrijft voor het fine-tunen van modellen.
+gpu_quote_4	Payment in euros, please. Not in tokens.	Betaling graag in euro's. Niet in tokens.
+gpu_quote_5	Can the GPUs be a bit greener? Our deck says carbon neutral.	Kunnen de GPU's iets groener? In ons deck staat klimaatneutraal.
+gpu_adv_no_hall	The GPU cloud needs a hosting hall: give a data hall the zone own cloud (Company › Contracts).	De GPU-cloud heeft een hostinghal nodig: geef een datahal de zone eigen cloud (Bedrijf › Contracten).
+gpu_adv_cdu	{0}: GPU racks on liquid cooling need {1} more CDU. Place them in the hall (Build › Cooling).	{0}: GPU-racks op vloeistofkoeling hebben nog {1} CDU nodig. Plaats ze in de hal (Bouwen › Koeling).
+gpu_adv_down	{0} GPU racks are off: check power and cooling of the hosting hall.	{0} GPU-racks staan uit: kijk naar stroom en koeling van de hostinghal.
+gpu_adv_building	{0} GPU racks are still being built: their servers go online when the builders finish the rack.	{0} GPU-racks worden nog gebouwd: hun servers gaan online zodra de bouwers het rack af hebben.
+gpu_adv_room	The GPU cloud is out of room: about {0} more racks in the hosting hall.	De GPU-cloud zit vol: nog ongeveer {0} racks erbij in de hostinghal.
+gpu_adv_soldout	Sold out on {0} of the last 30 days: on-demand customers go to another cloud.	Uitverkocht op {0} van de laatste 30 dagen: klanten op aanvraag gaan naar een andere cloud.
+gpu_adv_soldout_fun	Somewhere a chatbot is waiting for a GPU.	Ergens wacht een chatbot op een GPU.
+gpu_tier_reardoor	Rear door 40 kW	Koeldeur 40 kW
+gpu_tier_liquid	Liquid 70 kW	Vloeistof 70 kW
+gpu_tier_rackscale	Rack-scale 100 kW	Rack-scale 100 kW
+hpol_gpurack	GPU rack design	Ontwerp GPU-racks
+hpol_gpurack_help	Rear door: 32 GPUs in 40 kW, no CDU, but 30% of the heat stays in the hall air. Liquid: 48 GPUs in 70 kW. Rack-scale: 72 GPUs in 100 kW. Both liquid designs need CDUs in the hall and strong PDUs or a busbar.	Koeldeur: 32 GPU's in 40 kW, geen CDU, maar 30% van de warmte blijft in de lucht van de hal. Vloeistof: 48 GPU's in 70 kW. Rack-scale: 72 GPU's in 100 kW. Beide vloeistofontwerpen hebben CDU's in de hal nodig en sterke PDU's of een busbar.
+hpol_gpurack_0	Rear door 40 kW	Koeldeur 40 kW
+hpol_gpurack_1	Liquid 70 kW	Vloeistof 70 kW
+hpol_gpurack_2	Rack-scale 100 kW	Rack-scale 100 kW
+hpol_gpusales	GPUs for contracts	GPU's voor contracten
+hpol_gpusales_help	How much of the GPU cloud sales may reserve for AI start-ups: reserved pays less per hour but for months, on demand pays more but comes and goes.	Hoeveel van de GPU-cloud sales mag reserveren voor AI-startups: gereserveerd levert minder per uur maar maandenlang, op aanvraag levert meer maar komt en gaat.
+hpol_gpusales_0	Mostly on demand	Vooral op aanvraag
+hpol_gpusales_1	Balanced	In balans
+hpol_gpusales_2	Mostly reserved	Vooral gereserveerd
+hpol_now_gpurack	Now: {0} GPU racks of {1} kW with {2} GPUs each.	Nu: {0} GPU-racks van {1} kW met elk {2} GPU's.
+hpol_now_gpusales	Now: {0} of {1} GPUs reserved by contracts.	Nu: {0} van {1} GPU's gereserveerd door contracten.
+hp_gpu_liquid	The hosting hall has {0} kW of CDUs. Switch the GPU racks to liquid cooling (48 GPUs per rack)?	De hostinghal heeft {0} kW aan CDU's. GPU-racks overzetten op vloeistofkoeling (48 GPU's per rack)?
+hp_gpu_liquid_fun	The rear doors are starting to sweat.	De koeldeuren beginnen te zweten.
+hp_gpu_reardoor	{0} GPU racks are off: there is no CDU in the hall. Back to rear-door racks for now?	{0} GPU-racks staan uit: er staat geen CDU in de hal. Voorlopig terug naar racks met een koeldeur?
+hp_gpu_sales_down	The GPU cloud was sold out on {0} days this month. Reserve less for contracts?	De GPU-cloud was deze maand {0} dagen uitverkocht. Minder reserveren voor contracten?
+gpu_adv_limit_power	The GPU cloud wants about {0} more GPU racks of {1} kW, but the hosting hall has no power left: add PDUs, a busbar or grid power.	De GPU-cloud wil nog ongeveer {0} GPU-racks van {1} kW, maar de hostinghal heeft geen stroom meer over: zet er PDU's, een busbar of netstroom bij.
+gpu_adv_limit_cooling	The GPU cloud wants about {0} more GPU racks of {1} kW, but the hall air cannot take more heat: add CRAH units.	De GPU-cloud wil nog ongeveer {0} GPU-racks van {1} kW, maar de lucht in de hal kan geen warmte meer kwijt: zet er CRAH-units bij.
+gpu_adv_limit_liquid	The GPU cloud wants about {0} more GPU racks of {1} kW, but the CDUs are full: place more CDUs in the hosting hall.	De GPU-cloud wil nog ongeveer {0} GPU-racks van {1} kW, maar de CDU's zitten vol: plaats meer CDU's in de hostinghal.
+gpu_adv_limit_pdu	A GPU rack of {1} kW needs a feed that big: place a PDU 300 or a busbar in the hosting hall.	Een GPU-rack van {1} kW heeft een voeding van die maat nodig: plaats een PDU 300 of een busbar in de hostinghal.
+gpu_adv_limit_racks	The GPU cloud wants about {0} more GPU racks: place more racks in the hosting hall.	De GPU-cloud wil nog ongeveer {0} GPU-racks: zet meer racks in de hostinghal.

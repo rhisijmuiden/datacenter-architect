@@ -54,7 +54,16 @@ public partial class RackRenderer : Node3D
     static readonly QuadMesh LabelMesh = new() { Size = new Vector2(0.13f, 0.042f) };
     /// <summary>Step 11: the company logo high on each front door (0 = off). Part of the chunk signature.</summary>
     public static int LogoKey;
+    /// <summary>Hosting phase C: the kind of a hosting rack (0 node, 1 dedicated, 2 storage, 3 game) or -1 for any other rack,
+    /// and the hosting brand's logo for their doors. Set by the world view; part of the chunk signature.</summary>
+    public static Func<PlacedObject, int> HostRole;
+    public static Material HostLogo;
+    public static int HostLogoKey;
     static readonly QuadMesh LogoMesh = new() { Size = new Vector2(0.17f, 0.17f) };
+    /// <summary>Round Z3: racks the first-person walker has opened. Their front door (with its handle, label and logo) is left
+    /// out of the chunk and drawn swinging by the world view instead. Part of the chunk signature.</summary>
+    public static readonly HashSet<int> Opened = new();
+    public static readonly QuadMesh Door = DoorMesh;
 
     /// <summary>Own palette materials of the rack models, with the shader for the mounting rails.</summary>
     internal static Material RackMat(string name, Material m) => name == "rack_rail" ? ServerFill.RailMaterial : Models.MadeMat(name, m);
@@ -117,7 +126,8 @@ public partial class RackRenderer : Node3D
         var h = new HashCode();
         h.Add(list.Count);
         h.Add(LogoKey); h.Add(CabinetRange); h.Add(CordRange); h.Add(ServerRange);
-        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); }
+        foreach (var (o, y) in list) { h.Add(o.Id); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status); h.Add(y); h.Add(HostRole?.Invoke(o) ?? -1); h.Add(o.Gen); h.Add(Opened.Contains(o.Id)); }
+        h.Add(HostLogoKey);
         return h.ToHashCode();
     }
 
@@ -125,7 +135,7 @@ public partial class RackRenderer : Node3D
     {
         var node = new Node3D();
         var bodies = new List<Transform3D>(); var ghosts = new List<Transform3D>();
-        var logos = new List<Transform3D>();
+        var logos = new List<Transform3D>(); var hostLogos = new List<Transform3D>();
         var doors = new List<Transform3D>(); var caps = new List<Transform3D>(); var handles = new List<Transform3D>();
         var labels = new List<float>(); var labelCount = 0;
         var plates = new List<float>(); var rears = new List<float>();
@@ -148,31 +158,37 @@ public partial class RackRenderer : Node3D
                 doors.Add(front * new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(0, 0, -0.002f)));
             }
             var rear = new Transform3D(back, pos + basis * new Vector3(0, 1.05f, -0.477f));
-            doors.Add(front); doors.Add(rear);
-            handles.Add(front * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
+            // a rack the walker opened: its front door swings in the world view, so leave it out here
+            var walkerOpen = Opened.Contains(o.Id);
+            if (!walkerOpen) { doors.Add(front); handles.Add(front * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f))); }
+            doors.Add(rear);
             handles.Add(rear * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
             caps.Add(new Transform3D(basis, pos + new Vector3(0, 2.115f, 0)));
             // the rack's printed label high on both doors, and the company logo on the front one
             var chars = ServerFill.LabelChars(o.X, o.Z, o.Rot);
             // both ride on their door, so they swing open with it
-            foreach (var door in new[] { front, rear })
+            foreach (var door in walkerOpen ? new[] { rear } : new[] { front, rear })
             {
                 Append(labels, door * new Transform3D(Basis.Identity, new Vector3(-0.3f, 0.935f, 0.006f)));
                 labels.Add(chars.R); labels.Add(chars.G); labels.Add(chars.B); labels.Add(chars.A);
                 labelCount++;
             }
-            if (LogoKey != 0) logos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
+            var role = HostRole?.Invoke(o) ?? -1;
+            if (walkerOpen) { }
+            else if (role >= 0 && HostLogo != null) hostLogos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
+            else if (LogoKey != 0) logos.Add(front * new Transform3D(Basis.Identity, new Vector3(0, 0.85f, 0.011f)));
             // servers go in once a fitter has installed the rack; their LEDs light up when it is live
             if (o.Status < ObjStatus.Placed) continue;
             var live = o.Status == ObjStatus.Live;
-            foreach (var u in ServerFill.For(o.Id))
+            foreach (var u in role >= 0 ? ServerFill.ForHost(o.Id, role) : ServerFill.For(o.Id))
             {
-                var c = ServerFill.Custom(u, o.Id, live);
+                var c = ServerFill.Custom(u, o.Id, live, role >= 0 ? 0 : o.Gen);
+                var tint = role >= 0 ? u.Color : ServerFill.GenTint(u.Color, o.Gen);
                 Append(plates, rack * ServerFill.Plate(u));
-                plates.Add(u.Color.R); plates.Add(u.Color.G); plates.Add(u.Color.B); plates.Add(1);
+                plates.Add(tint.R); plates.Add(tint.G); plates.Add(tint.B); plates.Add(1);
                 plates.Add(c.R); plates.Add(c.G); plates.Add(c.B); plates.Add(c.A);
                 Append(rears, rack * ServerFill.Rear(u));
-                rears.Add(u.Color.R); rears.Add(u.Color.G); rears.Add(u.Color.B); rears.Add(1);
+                rears.Add(tint.R); rears.Add(tint.G); rears.Add(tint.B); rears.Add(1);
                 rears.Add(c.R); rears.Add(c.G); rears.Add(c.B); rears.Add(c.A);
                 plateCount++;
                 if (ServerFill.Cords(u, o.Id) is { } model)
@@ -200,6 +216,7 @@ public partial class RackRenderer : Node3D
         Add(node, DoorMesh, doors, HallLook.Door, false);
         if (Assets.Mesh("made/rack_handle.glb", RackMat) is { } handle) Range(Add(node, handle, handles, null, false), 0, Math.Max(near, 30f));
         if (logos.Count > 0 && LogoArt.Instance?.Material is { } lm) Add(node, LogoMesh, logos, lm, false);
+        if (hostLogos.Count > 0) Add(node, LogoMesh, hostLogos, HostLogo, false);
         if (labelCount > 0)
         {
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = LabelMesh, InstanceCount = labelCount, Buffer = labels.ToArray() };

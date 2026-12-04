@@ -56,6 +56,7 @@ More: [Rooms]({{ '/rooms/' | relative_url }}).
 - The **data hall card** puts power, network and cooling against what the racks need, with redundancy per system and the best upgrades first.
 - **Blueprints**: save a hall you like and place copies in any game, turned (<kbd>R</kbd>) and mirrored (<kbd>M</kbd>).
 - **Building management**: every hall in one table, level them all up in one go.
+- **Server generations**: customers replace their servers every 4 to 6 years, and each generation uses more power per rack (and has its own LED colour). No room in the hall? After 90 days the customer moves to a rival. Old servers go through a **refurbish room** (resell, donate to schools, recycle or reuse in your hosting) and a yellow **e-waste container**, with a monthly e-waste report.
 - **Racks offline?** A warning names the hall and the cause, and a **Fix** button takes you straight to the solution.
 
 <div class="shots">
@@ -75,7 +76,7 @@ More: [Racks online]({{ '/racks/' | relative_url }}).
 - **Power rooms you can walk into**: cast-resin transformers behind mesh, switchboards with a mimic diagram, modular UPS units with touch screens, battery racks or lithium-ion cabinets, cable ladders, rubber mats, warning signs and the hum of the mains.
 - **Generators** are 20 ft containers. They test-run every Monday morning and start in earnest when the grid fails: a red alarm, black smoke on a cold start, then clean exhaust. Diesel tanks and battery containers stand in the yard.
 - **Own energy**: solar fields, wind turbines and batteries, an hourly energy balance, a battery policy and the **green datacenter label**.
-- **Cooling**: CRAH units in the halls, chillers, cooling towers and dry coolers outside or on the roof with insulated pipes to the building, hot/cold aisles and a glass **cold corridor** for a lower **PUE**. The weather counts.
+- **Cooling**: CRAH units in the halls, chillers, cooling towers and dry coolers outside or on the roof with insulated pipes to the building, hot/cold aisles and a glass **cold corridor** for a lower **PUE**. The weather counts. A **heat exchanger** sells waste heat to the neighbour next to the plot (greenhouses, district heating or a pool), paid per MWh and most in winter.
 - **Network**: your own **cable entries** and **main ducts**, carriers, an **internet exchange**, **peering** with rivals, core routers, distribution switches and edge switches per hall, all in the **network tree**. The meet-me room has a yellow fiber runner over the frames.
 - Overlays for power (<kbd>P</kbd>), cooling (<kbd>H</kbd>) and network (<kbd>N</kbd>) with moving dots.
 
@@ -101,8 +102,8 @@ More: [Power]({{ '/power/' | relative_url }}), [Cooling]({{ '/cooling/' | relati
 - Hire a **CEO** and a board of directors; managers, sales reps and **office teams** fill the offices by themselves.
 - **Customers** of many types (banks, government, AI companies, streaming, green cloud, ...) with their own requirements. Sign requests, **tenders** and big contracts, and pick the halls they go in.
 - **Money**: rent, power and network costs, salaries, loans, and an **IPO** later on.
-- **Reputation, security and certificates** (ISO 27001, Tier III, PCI DSS, government seal, green label), and a **research tree** with a lab.
-- **Growth**: AI rivals, news, acquisitions, **new sites in other countries** and your own **hosting company**.
+- **Reputation, security and certificates** (ISO 27001, Tier III, **Tier IV**, PCI DSS, government seal, green label), with an **inspector who walks the site** with your compliance officer and leaves red flags at what he finds (Show and Fix per finding), **tours** for school classes, journalists, VIP customers and carriers through a **viewing gallery** with glass onto the hall, and a **research tree** with a lab.
+- **Growth**: AI rivals, news, acquisitions, **own campuses in real cities that you build yourself (up to 8, switch with tabs or Ctrl+1..8, the others keep running in the background)**, a **region map** with plots for sale that each have their own grid capacity, queue, carriers nearby and distance to the exchange, a **fiber backbone** between your campuses (rent a wavelength, lease dark fiber with DWDM or dig your own trench; distance is latency) with **geo contracts** on top (geo-backup, active-passive DR under 10 ms, active-active under 3 ms, an edge pack), **disasters you see happen** (lightning, floods, hall fires) with lightning rods, flood barriers, wadis and gas suppression, failover to the partner campus and a quarterly **DR test** with incident reports, **managed sites in other countries** and your own **hosting company** with its own menu: dashboards for revenue, bandwidth (95th percentile), customers and churn, a server heatmap and support tickets, plus policies (oversubscription, support level, abuse, stock, peaks, backup, marketing), a customer ladder and rival hosters, an own hosting hall with rack kinds, burn-in room, DDoS scrubber and a support floor with a gong, hosting locations from a template, and reviews on Hostkeurder, a status page with post-mortems and events like a customer going viral or the intern and the DNS, and a **GPU/AI cloud** with 40 to 100 kW GPU racks, liquid cooling with CDUs, GPU-hours on demand and AI start-ups that want 512 GPUs for yesterday.
 - Control rooms come alive: the **NOC**, **SOC** and **security room** have video walls with live dashboards, maps and camera feeds.
 
 <div class="shots">
@@ -135,6 +136,7 @@ More: [Staff and incidents]({{ '/staff/' | relative_url }}).
 - **Nights** with stars, the Milky Way and a moon with phases; offices glow warm, street lamps and wall lights cast cones of light, cars drive with their headlights on and cranes carry red aviation lights.
 - **HD graphics** up to **Ultra**: 2K photo textures, FSR 2 upscaling, volumetric haze, reflections, weathered facades, blade grass, trees with real leaves, drifting clouds and vapour plumes over the cooling towers.
 - **Walk around in first person** (<kbd>F</kbd>) through your halls, power rooms and offices; hold your badge to the reader (<kbd>E</kbd>) to open secure doors. The servers get louder as you come closer.
+- **Look inside a rack** (<kbd>E</kbd>): point at a server for its card (customer, generation, power A/B, air in and out, ports and switch), report a blinking failed disk (<kbd>R</kbd>), and a **thermal camera** (<kbd>T</kbd>) with blue cold aisles and red hot aisles.
 - **Photo mode** (<kbd>F9</kbd>), an automatic **timelapse** of your campus, generative music and ambient sound.
 - Your own **company logo** on the facade, the trucks, the staff, the site banners and the rack doors.
 
@@ -153,7 +155,7 @@ More: [World and progress]({{ '/world/' | relative_url }}).
 
 ## Progress and play styles
 
-- A **career** with goals, a **tutorial** coach, **scenarios** with medals and **creative mode** with unlimited money and instant build.
+- A **career** with goals, a **tutorial** coach, **scenarios** with medals, a **weekly challenge** with the same start for everybody and a ranking with AI players, and **creative mode** with unlimited money and instant build.
 - **Statistics** over the years, **achievements** across all your saves and the yearly **Datacenter of the year** award with statuettes on your desk.
 - **Windows 11, macOS and Linux**, English and Dutch, local saves with three rotating autosaves, and updates from the in-game Info screen with a stable and a test channel.
 

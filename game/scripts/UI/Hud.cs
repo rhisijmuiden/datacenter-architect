@@ -104,7 +104,7 @@ public partial class Hud : Control
             new BuildItem(Mode.Surface, (int)Surface.Footpath), new BuildItem(Mode.Surface, (int)Surface.BikePath),
             new BuildItem(Mode.Curve, (int)Surface.Asphalt), new BuildItem(Mode.Curve, (int)Surface.Footpath), new BuildItem(Mode.Curve, (int)Surface.BikePath),
             new BuildItem(Mode.Surface, (int)Surface.Yard), new BuildItem(Mode.Surface, (int)Surface.Grass),
-            O(ObjKind.Tree), O(ObjKind.Shrub), O(ObjKind.LampPost), O(ObjKind.Bench), O(ObjKind.ParkBench), O(ObjKind.PicnicTable), O(ObjKind.TerraceSet), O(ObjKind.WasteBin), O(ObjKind.Planter), O(ObjKind.Flagpole), O(ObjKind.SmokingShelter), O(ObjKind.SiteSign), O(ObjKind.BikeRack), O(ObjKind.BikeShed), O(ObjKind.EvCharger),
+            O(ObjKind.Tree), O(ObjKind.Shrub), O(ObjKind.LampPost), O(ObjKind.Bench), O(ObjKind.ParkBench), O(ObjKind.PicnicTable), O(ObjKind.TerraceSet), O(ObjKind.WasteBin), O(ObjKind.Planter), O(ObjKind.Flagpole), O(ObjKind.SmokingShelter), O(ObjKind.SiteSign), O(ObjKind.Wadi), O(ObjKind.BikeRack), O(ObjKind.BikeShed), O(ObjKind.EvCharger),
         }),
         ("cat_security", new[]
         {
@@ -129,7 +129,8 @@ public partial class Hud : Control
             O(ObjKind.Desk), O(ObjKind.Chair), O(ObjKind.Cabinet), O(ObjKind.Plant), O(ObjKind.MeetingTable),
             O(ObjKind.Sofa), O(ObjKind.Armchair), O(ObjKind.Printer), O(ObjKind.Whiteboard), O(ObjKind.Lockers), O(ObjKind.Coffee), O(ObjKind.Vending), O(ObjKind.Microwave), O(ObjKind.Terminal), O(ObjKind.LabBench), O(ObjKind.SocDesk),
             O(ObjKind.ReceptionDesk), O(ObjKind.LogoWall), O(ObjKind.CheckInKiosk), O(ObjKind.SpeedGate), O(ObjKind.GuardPodium),
-            O(ObjKind.PalletRack), O(ObjKind.Workbench), O(ObjKind.PalletJack), O(ObjKind.Shredder),
+            O(ObjKind.PalletRack), O(ObjKind.Workbench), O(ObjKind.PalletJack), O(ObjKind.Shredder), O(ObjKind.RefurbBench), O(ObjKind.EwasteBin),
+            O(ObjKind.BurnInRack), O(ObjKind.HostingWall), O(ObjKind.Gong), O(ObjKind.InfoStand),
         }),
         ("cat_halls", new[] { new BuildItem(Mode.Row, (int)ObjKind.Rack), O(ObjKind.Crah), O(ObjKind.Pdu75), O(ObjKind.Pdu), O(ObjKind.Pdu300), O(ObjKind.CrashCart), O(ObjKind.CameraDome) }),
         ("cat_power", new[]
@@ -138,8 +139,8 @@ public partial class Hud : Control
             O(ObjKind.Generator), O(ObjKind.DieselTank), O(ObjKind.UndergroundTank),
             O(ObjKind.SolarPanel), O(ObjKind.WindTurbine), O(ObjKind.BatteryContainer),
         }),
-        ("cat_cooling", new[] { O(ObjKind.Crah), O(ObjKind.Chiller), O(ObjKind.CoolingTower), O(ObjKind.DryCooler) }),
-        ("cat_network", new[] { O(ObjKind.FiberPit), new BuildItem(Mode.Duct, 4), new BuildItem(Mode.Duct, 7), new BuildItem(Mode.Duct, 12), O(ObjKind.Odf), O(ObjKind.CoreRouter), O(ObjKind.DistSwitch), O(ObjKind.EdgeSwitch24), O(ObjKind.EdgeSwitch48), O(ObjKind.Spine), O(ObjKind.NocWall) }),
+        ("cat_cooling", new[] { O(ObjKind.Crah), O(ObjKind.Cdu), O(ObjKind.Chiller), O(ObjKind.CoolingTower), O(ObjKind.DryCooler), O(ObjKind.HeatExchanger) }),
+        ("cat_network", new[] { O(ObjKind.FiberPit), new BuildItem(Mode.Duct, 4), new BuildItem(Mode.Duct, 7), new BuildItem(Mode.Duct, 12), O(ObjKind.Odf), O(ObjKind.CoreRouter), O(ObjKind.DistSwitch), O(ObjKind.EdgeSwitch24), O(ObjKind.EdgeSwitch48), O(ObjKind.Spine), O(ObjKind.NocWall), O(ObjKind.DdosScrubber) }),
     };
 
     public override void _Ready()
@@ -204,6 +205,11 @@ public partial class Hud : Control
     public void SetActiveSection(int section)
     {
         _activeSection = section;
+        // an open drawer covers the stats bar and the build tray: hide them instead of leaving their ends sticking out
+        // past the drawer's right edge
+        if (_topRow != null) _topRow.Visible = section < 0;
+        if (_campusStrip != null) _campusStrip.Visible = section < 0;
+        if (_tray != null) _tray.Visible = section < 0 && (_category != null || _item.Mode == Mode.Erase);
         for (var i = 0; i < _railBtns.Count; i++)
         {
             var b = _railBtns[i];
@@ -382,7 +388,7 @@ public partial class Hud : Control
         var on = s.Options.News && s.News.Count > 0;
         _ticker.Visible = on;
         if (!on) return;
-        _ticker.Position = new Vector2(LeftEdge, BelowTopRow);
+        _ticker.Position = new Vector2(LeftEdge, BelowCampusStrip);
         _tickerClip.CustomMinimumSize = new Vector2(Math.Max(320, _topRow.Size.X - 90), 20);
         var sig = Loc.Language + s.News.Count + s.News[0].Day + s.News[0].Key;
         if (sig == _tickerSig) return;
@@ -435,7 +441,7 @@ public partial class Hud : Control
         var facility = inf.ItDemandKw * (inf.Pue > 0 ? inf.Pue : 1) + inf.OtherKw;
         var backupRatio = inf.BackupKw <= 0 ? (facility > 0 ? 2 : 0) : facility / inf.BackupKw;
         var fuel = inf.FuelHours > 0 ? $" · {inf.FuelHours:0} h" : "";
-        SetBar(_bars["res_backup"], $"{inf.BackupKw:0} kW {inf.GenRedundancy}{fuel}", c.NoPowerLimit ? 0 : backupRatio, Brand.Power);
+        SetBar(_bars["res_backup"], $"{inf.BackupKw:0} kW{(inf.GenRedundancy == "-" ? "" : " " + inf.GenRedundancy)}{fuel}", c.NoPowerLimit ? 0 : backupRatio, Brand.Power);
         if (c.NoCoolingLimit) SetBar(_bars["res_cooling"], $"{inf.HeatKw:0} kW · " + Loc.T("hud_unlimited"), 0, Brand.Cooling);
         else SetBar(_bars["res_cooling"], $"{inf.HeatKw:0} / {inf.CoolingKw:0} kW", inf.CoolRatio, Brand.Cooling);
         var net = s.Net;
@@ -468,7 +474,8 @@ public partial class Hud : Control
         _date.Text = s.Date.ToString("ddd d MMM yyyy · HH:mm", culture);
         UpdateBadges(s);
         UpdateGridAlarm(s);
-        UpdateTicker(s);
+        PlaceCampusStrip();
+        UpdateTicker(s.Head);
         AvoidOverlap();
     }
 
@@ -500,14 +507,26 @@ public partial class Hud : Control
     };
 
     const float BarHeight = 66, TrayHeight = 176;
-    PanelContainer _tray;
+    PanelContainer _tray, _bar;
+
+    /// <summary>
+    /// The open part of the screen for edge panning, in this control's space: right of the rail and above the
+    /// build bar (and its tray when open), so the player never has to drag onto the HUD to pan.
+    /// </summary>
+    public Rect2 WorldArea()
+    {
+        var left = 12 + RailWidth;
+        var top = _bar != null && _bar.IsVisibleInTree() ? _bar.Position.Y : Size.Y;
+        if (TrayOpen) top = Mathf.Min(top, _tray.Position.Y);
+        return new Rect2(left, 0, Mathf.Max(1, Size.X - left), Mathf.Max(1, top));
+    }
     ScrollContainer _trayScroll;
     Label _trayTitle;
 
     void BuildLeft()
     {
         // category bar along the bottom edge; the select tool is the first entry
-        var bar = new PanelContainer();
+        var bar = _bar = new PanelContainer();
         bar.AnchorTop = bar.AnchorBottom = 1;
         bar.OffsetLeft = LeftEdge; bar.OffsetBottom = -12; bar.OffsetTop = -12 - BarHeight;
         bar.GrowVertical = GrowDirection.Begin;
@@ -547,7 +566,9 @@ public partial class Hud : Control
         _needLabel.AutowrapMode = TextServer.AutowrapMode.Off; _needLabel.Visible = false;
         head.AddChild(_needLabel);
         _toolHint = Ui.Text("", 13, Brand.InkDim);
-        _toolHint.AutowrapMode = TextServer.AutowrapMode.Off; _toolHint.ClipText = true;
+        // a long hint ends in "…" instead of being cut mid-word; hovering shows the whole hint
+        _toolHint.AutowrapMode = TextServer.AutowrapMode.Off; _toolHint.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _toolHint.MouseFilter = MouseFilterEnum.Pass;
         _toolHint.SizeFlagsHorizontal = SizeFlags.ExpandFill; _toolHint.VerticalAlignment = VerticalAlignment.Center;
         _toolHint.AutoTranslateMode = AutoTranslateModeEnum.Disabled;
         head.AddChild(_toolHint);
@@ -556,6 +577,7 @@ public partial class Hud : Control
         _floorsRow.AddChild(fl);
         _floors = new SpinBox { MinValue = 1, MaxValue = Catalog.MaxFloors, Value = 1, CustomMinimumSize = new Vector2(90, 0) };
         _floors.ValueChanged += val => FloorsChanged?.Invoke((int)val);
+        KeepKeysForWorld(_floors);
         _floorsRow.AddChild(_floors);
         _basement = new CheckBox { Text = "hud_basement", TooltipText = "hud_basement_tip", FocusMode = FocusModeEnum.None };
         _basement.Toggled += on => BasementChanged?.Invoke(on);
@@ -723,7 +745,8 @@ public partial class Hud : Control
         v.AddChild(price);
         b.AddChild(v);
         if (((it.Mode == Mode.Fence && Catalog.Fences[(FenceType)it.Arg].NeedsResearch && State?.Invoke()?.Done("sec_electric") != true)
-             || (it.Mode == Mode.Door && it.Arg == (int)DoorType.Mantrap && State?.Invoke()?.Done("sec_mantrap") != true)) && locked) { b.Disabled = true; b.TooltipText = Loc.T("hud_needs_research"); b.Modulate = new Color(1, 1, 1, 0.5f); }
+             || (it.Mode == Mode.Door && it.Arg == (int)DoorType.Mantrap && State?.Invoke()?.Done("sec_mantrap") != true)
+             || (it.Mode == Mode.Object && it.Arg == (int)ObjKind.Cdu && State?.Invoke()?.Done("cool_liquid") != true)) && locked) { b.Disabled = true; b.TooltipText = Loc.T("hud_needs_research"); b.Modulate = new Color(1, 1, 1, 0.5f); }
         var item = it;
         b.Pressed += () => Pick(item);
         if (_needs.TryGetValue(it, out var need) && !b.Disabled) NeededCard(b, need, _item == it);
@@ -765,7 +788,7 @@ public partial class Hud : Control
         _needStyles.Clear();
         var locked = State?.Invoke()?.Creative.AllUnlocks != true;
         var erasing = _item.Mode == Mode.Erase;
-        _tray.Visible = _category != null || erasing;
+        _tray.Visible = (_category != null || erasing) && _activeSection < 0;
         if (erasing && _category == null)
         {
             // the bulldozer: choose what goes
@@ -834,6 +857,7 @@ public partial class Hud : Control
             Mode.Curve => "hint_curve", Mode.Room => "hint_room", Mode.Door => "hint_door", Mode.Row => "hint_row", Mode.Duct => "hint_duct", Mode.Object => _item.Arg == (int)ObjKind.FiberPit ? "hint_entry" : "hint_place",
             Mode.Wall => "hint_wall", Mode.Unpaint => "hint_unpaint", Mode.Blueprint => "hint_blueprint", _ => "hint_select",
         });
+        _toolHint.TooltipText = _toolHint.Text;
         FitTray();
     }
 
@@ -1318,4 +1342,41 @@ public partial class Hud : Control
             if (IsInstanceValid(p)) p.QueueFree();
         }));
     }
+    /// <summary>
+    /// A number field in the build bar must not keep the keyboard: digits and editing keys go into the field,
+    /// Enter/Esc or any other key (WASD, R, ...) lets go of it and is passed on to the camera and the build tools.
+    /// The arrow buttons let go too, so the next key press moves the camera again.
+    /// </summary>
+    public static void KeepKeysForWorld(SpinBox box)
+    {
+        var edit = box.GetLineEdit();
+        edit.SelectAllOnFocus = true;
+        edit.TextSubmitted += _ => edit.ReleaseFocus();
+        // typing only changes the value on Enter or when the field lets go, so a change here is an arrow click or the wheel
+        box.ValueChanged += _ => edit.ReleaseFocus();
+        edit.GuiInput += e =>
+        {
+            if (e is not InputEventKey { Pressed: true } k) return;
+            if (FieldKey(k)) return;
+            var submit = k.Keycode is Key.Enter or Key.KpEnter;
+            // the typed number counts, then the field lets go
+            if (submit) { box.Apply(); edit.ReleaseFocus(); edit.AcceptEvent(); return; }
+            if (k.Keycode == Key.Escape) { edit.Text = box.Value.ToString(); edit.ReleaseFocus(); edit.AcceptEvent(); return; }
+            box.Apply();
+            edit.ReleaseFocus();
+            edit.AcceptEvent();
+            // hand the key to the game as if the field had never had it
+            Input.ParseInputEvent(k);
+        };
+    }
+
+    /// <summary>Keys that belong in a number field: digits, minus, editing and cursor keys (plus Ctrl shortcuts like copy/paste).</summary>
+    public static bool FieldKey(InputEventKey k)
+    {
+        if (k.CtrlPressed || k.MetaPressed) return k.Keycode is Key.A or Key.C or Key.V or Key.X or Key.Z or Key.Y;
+        return k.Keycode is >= Key.Key0 and <= Key.Key9 or >= Key.Kp0 and <= Key.Kp9
+            or Key.Minus or Key.KpSubtract or Key.Period or Key.KpPeriod
+            or Key.Backspace or Key.Delete or Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End;
+    }
 }
+

@@ -15,7 +15,7 @@ public enum Facade { Concrete, Brick, Glass, Cladding }
 /// <summary>Construction stage that is being worked on. Done means finished.</summary>
 public enum Stage { Foundation, Walls, Roof, Done }
 
-public enum RoomType { DataHall, MeetMe, UpsRoom, Office, Executive, Meeting, Canteen, Lounge, Reception, Security, LoadingDock, Storage, Corridor, Transformer, Switchgear, Battery, Noc, Lab, Soc, Warehouse }
+public enum RoomType { DataHall, MeetMe, UpsRoom, Office, Executive, Meeting, Canteen, Lounge, Reception, Security, LoadingDock, Storage, Corridor, Transformer, Switchgear, Battery, Noc, Lab, Soc, Warehouse, BurnIn, SupportFloor, Gallery, Refurbish }
 
 public enum DoorType { Single, Double, Fire, Badge, RollUp, Mantrap, BadgeDouble }
 
@@ -52,6 +52,18 @@ public enum ObjKind
     WasteBin = DistSwitch + 40, Planter, Flagpole, SmokingShelter, SiteSign,
     // small office pieces the office zones place (last HD round). Own gap after DistSwitch, clear of the street furniture.
     Printer = DistSwitch + 60, Whiteboard, Armchair, Lockers,
+    // hosting phase C: burn-in shelves, the DDoS scrubber in the meet-me room, the gong and the hosting wall on the support floor
+    BurnInRack = DistSwitch + 80, DdosScrubber, Gong, HostingWall,
+    // hosting phase E: the coolant distribution unit for direct liquid cooling of GPU racks
+    Cdu = DistSwitch + 90,
+    // multi-site M3: the DWDM / DCI cabinet the network team puts in the MMR for a dark-fiber or own-route backbone link
+    Dwdm = DistSwitch + 100,
+    // multi-site M4: a wadi (rain garden) that takes the run-off of roofs and paving in a downpour
+    Wadi = DistSwitch + 110,
+    // round Z1: an exhibit stand with a screen in the viewing gallery and the lobby
+    InfoStand = DistSwitch + 120,
+    // round Z2: the heat exchanger to the buyer next door, the refurbish bench and the yellow e-waste container
+    HeatExchanger = DistSwitch + 130, RefurbBench, EwasteBin,
 }
 
 /// <summary>Delivery chain for hall equipment: truck to the dock, fitter places it, engineer connects power and then fiber.</summary>
@@ -159,6 +171,8 @@ public static class Catalog
         [ObjKind.PicnicTable] = new(ObjKind.PicnicTable, "obj_picnic_table", 2, 2, 900, Where.Outside, true),
         [ObjKind.TerraceSet] = new(ObjKind.TerraceSet, "obj_terrace_set", 2, 2, 1800, Where.OutsideOrRoof, true),
         [ObjKind.WasteBin] = new(ObjKind.WasteBin, "obj_waste_bin", 1, 1, 380, Where.Outside, true),
+        [ObjKind.Wadi] = new(ObjKind.Wadi, "obj_wadi", 6, 3, 9500, Where.Outside, false),
+        [ObjKind.InfoStand] = new(ObjKind.InfoStand, "obj_info_stand", 1, 1, 3500, Where.Room, true, PowerKw: 0.2, Rooms: new[] { RoomType.Gallery, RoomType.Reception }),
         [ObjKind.Planter] = new(ObjKind.Planter, "obj_planter", 2, 1, 1400, Where.OutsideOrRoof, true),
         [ObjKind.Flagpole] = new(ObjKind.Flagpole, "obj_flagpole", 1, 1, 2600, Where.Outside, true),
         [ObjKind.SmokingShelter] = new(ObjKind.SmokingShelter, "obj_smoking_shelter", 2, 2, 7800, Where.Outside, true),
@@ -208,10 +222,10 @@ public static class Catalog
         [ObjKind.WindTurbine] = new(ObjKind.WindTurbine, "obj_wind", 2, 2, 380000, Where.Outside, true),
         [ObjKind.BatteryContainer] = new(ObjKind.BatteryContainer, "obj_battery_container", 3, 1, 420000, Where.Outside, true),
         [ObjKind.DryCooler] = new(ObjKind.DryCooler, "obj_dry_cooler", 2, 1, 150000, Where.OutsideOrRoof, true, RejectKw: 450, MaxLevel: 3),
-        [ObjKind.PalletRack] = new(ObjKind.PalletRack, "obj_pallet_rack", 3, 1, 3200, Where.Room, true, Rooms: new[] { RoomType.Warehouse, RoomType.Storage }),
+        [ObjKind.PalletRack] = new(ObjKind.PalletRack, "obj_pallet_rack", 3, 1, 3200, Where.Room, true, Rooms: new[] { RoomType.Warehouse, RoomType.Storage, RoomType.Refurbish }),
         [ObjKind.Workbench] = new(ObjKind.Workbench, "obj_workbench", 2, 1, 2800, Where.Room, true, PowerKw: 0.3, Rooms: new[] { RoomType.Warehouse, RoomType.Storage }),
         [ObjKind.PalletJack] = new(ObjKind.PalletJack, "obj_pallet_jack", 1, 1, 650, Where.Room, false, Rooms: new[] { RoomType.Warehouse, RoomType.Storage, RoomType.LoadingDock }),
-        [ObjKind.Shredder] = new(ObjKind.Shredder, "obj_shredder", 1, 1, 18000, Where.Room, true, PowerKw: 1, Rooms: new[] { RoomType.Warehouse, RoomType.Storage }),
+        [ObjKind.Shredder] = new(ObjKind.Shredder, "obj_shredder", 1, 1, 18000, Where.Room, true, PowerKw: 1, Rooms: new[] { RoomType.Warehouse, RoomType.Storage, RoomType.Refurbish }),
         [ObjKind.SocDesk] = new(ObjKind.SocDesk, "obj_soc_desk", 2, 1, 9000, Where.Room, true, PowerKw: 0.4, Rooms: new[] { RoomType.Soc }),
         // the lobby: a two-tier counter (receptionist at the front, visitors at the back), the logo wall behind it, speed gates
         // people walk through (they do not block), a self check-in kiosk with a badge printer and a podium where a guard stands
@@ -220,6 +234,18 @@ public static class Catalog
         [ObjKind.SpeedGate] = new(ObjKind.SpeedGate, "obj_speed_gate", 1, 1, 7500, Where.Room, false, PowerKw: 0.1, Rooms: new[] { RoomType.Reception }),
         [ObjKind.CheckInKiosk] = new(ObjKind.CheckInKiosk, "obj_checkin_kiosk", 1, 1, 4500, Where.Room, true, PowerKw: 0.1, Rooms: new[] { RoomType.Reception }),
         [ObjKind.GuardPodium] = new(ObjKind.GuardPodium, "obj_guard_podium", 1, 1, 3500, Where.Room, true, PowerKw: 0.05, Rooms: new[] { RoomType.Reception }),
+        // hosting phase C: a burn-in shelf (12 servers on a 48-hour test), a DDoS scrubber appliance in the meet-me room,
+        // the gong on the support floor and the hosting wall (traffic map, node status, ticket queue) on the support floor or in the NOC
+        [ObjKind.BurnInRack] = new(ObjKind.BurnInRack, "obj_burnin_rack", 2, 1, 7500, Where.Room, true, PowerKw: 3, Rooms: new[] { RoomType.BurnIn, RoomType.Warehouse }),
+        [ObjKind.DdosScrubber] = new(ObjKind.DdosScrubber, "obj_ddos_scrubber", 1, 1, 160000, Where.Room, true, PowerKw: 2.5, Chain: true, Rooms: new[] { RoomType.MeetMe }),
+        [ObjKind.Gong] = new(ObjKind.Gong, "obj_gong", 1, 1, 1800, Where.Room, true, Rooms: new[] { RoomType.SupportFloor }),
+        [ObjKind.HeatExchanger] = new(ObjKind.HeatExchanger, "obj_heat_exchanger", 3, 2, 340000, Where.Outside, true, PowerKw: 4),
+        [ObjKind.RefurbBench] = new(ObjKind.RefurbBench, "obj_refurb_bench", 2, 1, 6500, Where.Room, true, PowerKw: 1.2, Rooms: new[] { RoomType.Refurbish, RoomType.Warehouse }),
+        [ObjKind.EwasteBin] = new(ObjKind.EwasteBin, "obj_ewaste_bin", 3, 2, 4800, Where.Outside, true),
+        [ObjKind.Cdu] = new(ObjKind.Cdu, "obj_cdu", 1, 2, 220000, Where.Hall, true, PowerKw: 6, Chain: true),
+        // multi-site M3: placed by the network team when a dark-fiber or own-route link goes live (paid with the link)
+        [ObjKind.Dwdm] = new(ObjKind.Dwdm, "obj_dwdm", 1, 1, 0, Where.Room, true, PowerKw: 1.2, Chain: true, Rooms: new[] { RoomType.MeetMe }),
+        [ObjKind.HostingWall] = new(ObjKind.HostingWall, "obj_hosting_wall", 3, 1, 38000, Where.Room, true, PowerKw: 1.2, Rooms: new[] { RoomType.SupportFloor, RoomType.Noc }),
     };
 
     /// <summary>Capacity multiplier per upgrade level for CRAH units, chillers and cooling towers.</summary>
@@ -362,6 +388,10 @@ public static class Catalog
         [RoomType.Lab] = new(RoomType.Lab, "room_lab", "#9FC2B8"),
         [RoomType.Soc] = new(RoomType.Soc, "room_soc", "#7C8CB0"),
         [RoomType.Warehouse] = new(RoomType.Warehouse, "room_warehouse", "#B7A98F"),
+        [RoomType.BurnIn] = new(RoomType.BurnIn, "room_burnin", "#A9B39A"),
+        [RoomType.SupportFloor] = new(RoomType.SupportFloor, "room_support_floor", "#8FA8B8"),
+        [RoomType.Gallery] = new(RoomType.Gallery, "room_gallery", "#B9C9D0"),
+        [RoomType.Refurbish] = new(RoomType.Refurbish, "room_refurbish", "#B7C4A3"),
     };
 
     public static readonly Dictionary<DoorType, DoorDef> Doors = new()

@@ -30,7 +30,7 @@ public partial class GameState
         if (!Network.MmrReady(this)) return "msg_needs_mmr";
         if (!Network.FreeSubduct(this)) return NoRouteReason();
         if (FreeOdfPorts() <= 0) return "msg_odf_full";
-        if (!CanAfford(Catalog.Port(portGbps).SetupFee)) return "msg_no_money";
+        if (!CanAfford(Catalog.Port(portGbps).SetupFee + CarrierExtraCost(carrier))) return "msg_no_money";
         return null;
     }
 
@@ -38,12 +38,12 @@ public partial class GameState
     {
         var why = CanOrderCarrier(carrier, portGbps);
         if (why != null) return why;
-        Spend(Catalog.Port(portGbps).SetupFee);
+        Spend(Catalog.Port(portGbps).SetupFee + CarrierExtraCost(carrier));
         var k = new CarrierContract
         {
             Carrier = carrier, PortGbps = Catalog.Port(portGbps).Gbps,
             Commit = Catalog.Carriers[carrier].Ix ? 0 : Math.Min(1, portGbps),
-            DaysLeft = Creative.InstantBuild ? 0 : Catalog.NewPortDays,
+            DaysLeft = Creative.InstantBuild ? 0 : Catalog.NewPortDays + CarrierExtraDays(carrier),
         };
         Contracts.Add(k);
         if (k.Active) Notes.Add(("msg_carrier_live", Catalog.Carriers[carrier].Name));

@@ -43,10 +43,13 @@ public partial class GameState
         get
         {
             var day = Hours / 24;
-            if (!Options.DynamicPrices) return 1 + 0.15 * Math.Sin(day / 9) + 0.05 * Math.Sin(day / 2.3);
+            // another campus pays the prices of its country; the market moves together for all (the HQ's drift and spikes)
+            var land = CampusEnergy;
+            if (!Options.DynamicPrices) return land * (1 + 0.15 * Math.Sin(day / 9) + 0.05 * Math.Sin(day / 2.3));
             var season = 1 + 0.12 * Math.Cos(2 * Math.PI * (Date.DayOfYear - 15) / 365.0);
-            var spike = day < SpikeUntil ? SpikeFactor : 1;
-            return Math.Max(0.4, season * (1 + EnergyDrift) * spike);
+            var m = Head;
+            var spike = day < m.SpikeUntil ? m.SpikeFactor : 1;
+            return land * Math.Max(0.4, season * (1 + m.EnergyDrift) * spike);
         }
     }
 
@@ -123,8 +126,10 @@ public partial class GameState
             new("esg_renewable", Math.Round(30 * EsgRenewable), 30),
             new("esg_pue", Math.Round(Math.Clamp((2.0 - pue) / 0.8, 0, 1) * 25), 25),
             new("esg_water", Math.Round(Math.Clamp(1 - Wue / 1.8, 0, 1) * 15), 15),
-            new("esg_heat", Done("cool_heat") ? 10 : 0, 10),
-            new("esg_waste", Objects.Any(o => o.Kind == ObjKind.Shredder && o.Status == ObjStatus.Live) ? 5 : 0, 5),
+            // round Z2: heat that really goes to the buyer; half the heat reused or more gives full marks
+            new("esg_heat", HeatLegacy && Done("cool_heat") ? 5 : Math.Round(10 * Math.Clamp(HeatReuseShare * 2, 0, 1)), 10),
+            new("esg_waste", Objects.Any(o => o.Kind == ObjKind.Shredder && o.Status == ObjStatus.Live) ? 3 : 0, 3),
+            new("esg_circular", (RefurbBenches > 0 ? 1 : 0) + (HasEwasteBin ? 1 : 0), 2),
             new("esg_team", (Has(Exec.Sustainability) ? 6 + 2 * Training(Exec.Sustainability) : 0) + (Done("biz_esg") ? 3 : 0), 13),
             new("esg_lead", Has(KeyRole.Sustainability) ? 2 : 0, 2),
         };
@@ -136,7 +141,7 @@ public partial class GameState
 
     void EnergyDay(int day, Random rng)
     {
-        if (Options.DynamicPrices)
+        if (Options.DynamicPrices && !Branch)
         {
             EnergyDrift = Math.Clamp(EnergyDrift * 0.97 + (rng.NextDouble() - 0.5) * 0.04, -0.3, 0.4);
             if (day >= SpikeUntil && rng.NextDouble() < 1 / 120.0)

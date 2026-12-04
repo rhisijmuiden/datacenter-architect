@@ -15,7 +15,7 @@ public static class Loc
     public static readonly Dictionary<string, Dictionary<string, string>> Table = new();
 
     /// <summary>Extra string tables next to strings.tsv (same columns), so a step can keep its own texts.</summary>
-    public static readonly string[] ExtraFiles = { "res://locale/progress.tsv", "res://locale/outages.tsv", "res://locale/hall.tsv", "res://locale/energy.tsv", "res://locale/blueprints.tsv", "res://locale/bms.tsv", "res://locale/help.tsv" };
+    public static readonly string[] ExtraFiles = { "res://locale/progress.tsv", "res://locale/outages.tsv", "res://locale/hall.tsv", "res://locale/energy.tsv", "res://locale/blueprints.tsv", "res://locale/bms.tsv", "res://locale/help.tsv", "res://locale/hosting.tsv", "res://locale/campus.tsv", "res://locale/map.tsv", "res://locale/backbone.tsv", "res://locale/disasters.tsv", "res://locale/tours.tsv", "res://locale/lifecycle.tsv", "res://locale/inspect.tsv", "res://locale/weekly.tsv" };
 
     public static void Load()
     {
@@ -57,6 +57,15 @@ public static class Loc
         AppSettings.Instance.Language = lang;
         AppSettings.Instance.Save();
     }
+
+    /// <summary>Whether a text key exists (in English, the base language).</summary>
+    public static bool Has(string key) => Table.TryGetValue("en", out var en) && en.ContainsKey(key);
+
+    /// <summary>
+    /// A text with a count in it: <paramref name="key"/>_one when <paramref name="count"/> is 1 and that key exists
+    /// ("1 desk", "1 bureau"), else <paramref name="key"/> itself (the plural). The args fill the placeholders as in T.
+    /// </summary>
+    public static string N(string key, long count, params object[] args) => T(count == 1 && Has(key + "_one") ? key + "_one" : key, args);
 
     /// <summary>Translate a key and fill {0}, {1} ... placeholders.</summary>
     public static string T(string key, params object[] args)

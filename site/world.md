@@ -29,6 +29,14 @@ The **sun** and **cloud** buttons top right switch day/night and weather on or o
 
 Press <kbd>F</kbd> (or the walker button top right) to walk through your datacenter yourself. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>Shift</kbd> runs, the mouse looks around, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> take the stairs or a lift and <kbd>Esc</kbd> or <kbd>F</kbd> brings you back. Doors open as you walk up to them. Doors with a badge reader (data halls, MMR, mantraps) stay shut until you press <kbd>E</kbd> to hold your badge to the reader: it beeps, turns green and the door opens. Your badge always works. You cannot walk through walls, fences or racks, and the servers get louder as you come closer. Coming in from daylight, your eyes need a moment to adjust to the hall (Options › Graphics › Eye adaptation).
 
+### Look inside a rack
+
+Walk up to a rack and press <kbd>E</kbd>: its perforated front door swings open (racks in a locked cage beep your badge first). Point the crosshair at a server and a small card shows what it is: the unit, the model and server generation, the customer, power on the A and B feed, air in and out, its ports and the hall switch they go to, and its status. Every number comes from the simulation. A failed disk blinks amber: press <kbd>R</kbd> to report it and an engineer comes for the repair; a worn disk with a warning can be swapped before it fails. <kbd>T</kbd> switches on a **thermal camera**: cold aisles show blue, hot aisles red, and a rack that runs too hot stands out. Press <kbd>E</kbd> again or walk away to close the rack.
+
+{% include shot.html src="rack-card" caption="An open rack in first person: the crosshair on a server shows its card." %}
+
+{% include shot.html src="thermal" caption="The thermal camera: blue cold aisle, red hot aisle." %}
+
 {% include shot.html src="walk-hall" caption="Walking through a data hall in first person on Ultra graphics: lit ceilings, cable trays, the raised floor and rows of racks." %}
 
 {% include shot.html src="badge" caption="First person at a badge door: hold up your pass with E, the reader turns green and the door opens." %}
@@ -48,10 +56,13 @@ Everything you achieve is tracked under **Progress** (<kbd>F8</kbd>):
 
 - **Statistics**: money, income and costs, contract value, power use, PUE, uptime, racks, customers, traffic, reputation, ESG and staff, in charts over 30 days, a year or everything.
 - **Scenarios with medals**: pick one at New game. *Quick start* (racks in use within a year), *Rescue a bankrupt datacenter*, *10 MW in 5 years*, *Green giant* (ESG) and *Every watt counts* (PUE). Bronze, silver and gold; gold wins the scenario at once, and you keep playing after.
+- **Weekly challenge**: every week a new challenge with the same start for everybody (the week number is the seed: same weather, customers, events and rivals). Four kinds take turns: *Storm season* (three storms take the grid down; racks that stay up count), *Lowest PUE on a budget*, *City plot: build up* (a plot you cannot extend, as many MW as you can) and *Two cities, one bank* (geo contracts within 18 months). Start it at New game or from Progress › Weekly challenge. Your best value counts, not the last one, and goes in the week's ranking with five AI players who play the same start. Earlier weeks stay in the list with your medal and place. The game is offline, so your results stay on your computer; an online ranking comes later with Steam.
 - **Achievements**: close to forty, from racks and megawatts to N+1, PUE, certificates, uptime streaks and the fun ones (photographer, tourist). They are kept in a profile over all your savegames.
 - **Datacenter of the year**: on New Year's Day a jury picks the best datacenter of the past year on reputation, uptime, PUE, ESG, growth and size, against your rivals. A top-three place puts a gold, silver or bronze statuette on the desk in the director's office.
 
 {% include shot.html src="progress" caption="Progress › Statistics: two years of figures in charts." %}
+
+{% include shot.html src="weekly" nl=true caption="Progress › Weekly challenge: this week's rules, the medals and the ranking with the AI players." %}
 
 {% include shot.html src="award" caption="The trophy desk in the director's office with the statuettes you won." %}
 

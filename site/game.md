@@ -71,9 +71,10 @@ You can switch back from test to stable at any time; the next update takes you t
 - <kbd>Ctrl</kbd>+<kbd>S</kbd> saves quickly (on a Mac <kbd>Cmd</kbd> works as well as <kbd>Ctrl</kbd> for save, undo and redo).
 - **Autosave**: three rotating autosaves, by default every 5 minutes and when you quit. Change how often under Options › Game.
 - **Continue** in the main menu loads your latest save.
+- A save is a folder with one file for the company and one per campus (`site-1.json` is the head office). Saves from before multiple campuses load as campus 1 and are written as a folder the next time.
 - Older saves keep working after an update; new features that would change an old game (like weather effects) stay off for it.
 
-Achievements and your best scenario medals are kept in a profile over all saves. Timelapse pictures are stored per game.
+Achievements, your best scenario medals and your weekly challenge results are kept in a profile over all saves. Timelapse pictures are stored per game.
 
 ## Options
 
@@ -99,13 +100,16 @@ Options open from the main menu, the pause menu and the gear at the bottom of th
 | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> | Floor up or down |
 | <kbd>P</kbd> / <kbd>H</kbd> / <kbd>N</kbd> | Power, cooling and network overlay |
 | <kbd>B</kbd> | Plan mode |
+| <kbd>M</kbd> | Region map |
 | <kbd>F</kbd> | Walk around (first person) |
+| <kbd>E</kbd> / <kbd>T</kbd> / <kbd>R</kbd> (walking) | Badge in or open a rack / thermal camera / report a failed disk |
 | <kbd>F9</kbd> | Photo mode |
 | <kbd>F1</kbd> – <kbd>F8</kbd> | Overview, Company, Customers, Infrastructure, Staff, Reputation and research, Growth, Progress |
 | <kbd>Space</kbd> | Pause / play |
 | <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Game speed (4 = fastest, a game year in about 15 minutes) |
 | <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> | Undo / redo |
 | <kbd>Ctrl</kbd>+<kbd>S</kbd> | Quick save |
+| <kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>Ctrl</kbd>+<kbd>8</kbd> | Show campus 1 to 8 (1 = HQ) |
 | <kbd>[</kbd> / <kbd>]</kbd> | Narrower or wider curved road |
 | <kbd>Esc</kbd> | Close a screen, cancel, or open the game menu |
 

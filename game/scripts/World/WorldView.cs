@@ -190,7 +190,13 @@ public partial class WorldView : Node3D
 
         // forest to the north and east: CC0 tree models, instanced per model so it stays light
         var spots = new List<(float x, float z, float size)>();
-        void Tree(float x, float z) => spots.Add((x, z, 0.75f + (float)rng.NextDouble() * 0.45f));
+        // the clearing of the heat buyer stays open (the random draw is still taken, so the rest of the forest stays put)
+        var buyer = BuyerArea(s).Grow(2);
+        void Tree(float x, float z)
+        {
+            var size = 0.75f + (float)rng.NextDouble() * 0.45f;
+            if (!buyer.HasPoint(new Vector2(x, z)) && !(x > s && z > BuyerInlet(s).Z - 3 && z < BuyerInlet(s).Z + 6 && x < s + 16)) spots.Add((x, z, size));
+        }
         for (var i = 0; i < 1400; i++)
         {
             var x = -120 + (float)rng.NextDouble() * (s + 240);
@@ -234,8 +240,11 @@ public partial class WorldView : Node3D
             var x = north ? -60 + (float)rng.NextDouble() * (s + 120) : s + 6 + (float)rng.NextDouble() * 6;
             var z = north ? -8 - (float)rng.NextDouble() * 6 : -8 + (float)rng.NextDouble() * (s + 8);
             var k = rng.Next(Shrubs.Length); var sc = 0.8f + (float)rng.NextDouble() * 0.6f;
-            bushXf[k].Add(new Transform3D(new Basis(Vector3.Up, (float)rng.NextDouble() * Mathf.Tau).Scaled(Vector3.One * sc), new Vector3(x, 0, z)));
-            bushCol[k].Add(Shade(rng));
+            var bush = new Transform3D(new Basis(Vector3.Up, (float)rng.NextDouble() * Mathf.Tau).Scaled(Vector3.One * sc), new Vector3(x, 0, z));
+            var shade = Shade(rng);
+            if (!north && z > BuyerInlet(s).Z - 3 && z < BuyerInlet(s).Z + 6) continue;   // the heat pipes to the buyer pass here
+            bushXf[k].Add(bush);
+            bushCol[k].Add(shade);
         }
         for (var i = 0; i < Shrubs.Length; i++) Lodded(root, Shrubs[i].file, Shrubs[i].mats, bushXf[i], bushCol[i]);
         var fieldMat = Textured(new StandardMaterial3D { AlbedoColor = new Color("#b5a35a"), Roughness = 1f }, "raked_dirt", 3.5f, 30);
@@ -251,6 +260,8 @@ public partial class WorldView : Node3D
         _lastSeason = (Season)(-1);
         // neighbours along the road: an office park, a few houses and an industrial estate (CC0 Kenney city kits)
         Neighbours(root, s, rng);
+        // the buyer of the waste heat in its clearing east of the plot (World/WorldView.Heat.cs)
+        HeatBuyerComplex(root, s);
         // hills on the horizon and the details of the public roads (World/WorldView.Land.cs)
         Hills(root, s);
         RoadDetail(root, s);
@@ -261,7 +272,7 @@ public partial class WorldView : Node3D
     {
         if (xf.Count == 0) return null;
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = xf.Count };
-        for (var i = 0; i < xf.Count; i++) mm.SetInstanceTransform(i, xf[i]);
+        Assets.Fill(mm, xf);
         var mi = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(c, 0.9f), CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
         root.AddChild(mi);
         return mi;
@@ -271,7 +282,7 @@ public partial class WorldView : Node3D
     {
         if (xf.Count == 0) return null;
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = xf.Count };
-        for (var i = 0; i < xf.Count; i++) mm.SetInstanceTransform(i, xf[i]);
+        Assets.Fill(mm, xf);
         var mi = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         root.AddChild(mi);
         return mi;
@@ -342,13 +353,17 @@ public partial class WorldView : Node3D
         if (_layoutRev != _state.LayoutRevision) { _layoutRev = _state.LayoutRevision; RebuildLayout(); _siteTimer = 0; _lampEnergy = -1; }
         if (_objRev != _state.Revision) { _objRev = _state.Revision; RebuildObjects(); _lampEnergy = -1; }
         _siteTimer -= delta;
-        if (_siteTimer <= 0) { _siteTimer = 0.35; RebuildSites(); }
+        if (_siteTimer <= 0) { _siteTimer = 0.35; RebuildSites(); SyncBackbone(); }
         if (_stock != _state.MaterialStock) { _stock = _state.MaterialStock; RebuildPallets(); }
         SyncAgents(delta);
         SyncBikes();
         Animate(delta);
         UpdateSky(delta);
         UpdateSmoke(delta);
+        SyncDisasters(delta);
+        SyncTours(delta);
+        SyncLifecycle(delta);
+        SyncInspect(delta);
         IndoorLights(delta);
         WindowDaylight(delta);
         Overlay.Sync(_state, delta);
@@ -415,11 +430,8 @@ public partial class WorldView : Node3D
         }
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = housing, InstanceCount = xf.Count };
         var md = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = diffuser, InstanceCount = xf.Count };
-        for (var i = 0; i < xf.Count; i++)
-        {
-            mm.SetInstanceTransform(i, xf[i]);
-            md.SetInstanceTransform(i, xf[i].Translated(new Vector3(0, -0.032f, 0)));
-        }
+        Assets.Fill(mm, xf);
+        Assets.Fill(md, xf.Select(t => t.Translated(new Vector3(0, -0.032f, 0))).ToList());
         // in the overview the office panels are seen from above: no dark housing, just the glowing panel
         if (hall || _fullWalls)
             root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(new Color("#3b434b"), 0.5f, 0.5f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
@@ -500,7 +512,26 @@ public partial class WorldView : Node3D
                 if (t == Surface.Grass || _curveCells.Contains(z * s + x)) continue;
                 if (t == Surface.Footpath) tiles.Add(new Transform3D(Basis.Identity, new Vector3(x + 0.5f, 0.016f, z + 0.5f)));
             }
-        foreach (var k in cols.Keys) SmoothSurface(root, k, cols[k]);
+        // one pass over the plot: the surface each cell shows (-1 where a curve strip paves it) and whether it is open
+        // grass, so drawing each surface type below needs no searches per cell
+        var eff = new int[s * s];
+        var open = new bool[s * s];
+        var present = new HashSet<Surface>();
+        var bAt = new bool[s * s];
+        foreach (var b in _state.Buildings)
+            for (var z = Math.Max(0, b.Z); z < Math.Min(s, b.Z + b.D); z++)
+                for (var x = Math.Max(0, b.X); x < Math.Min(s, b.X + b.W); x++)
+                    if (b.Contains(x, z)) bAt[z * s + x] = true;
+        for (var z = 0; z < s; z++)
+            for (var x = 0; x < s; x++)
+            {
+                var i = z * s + x;
+                var t = _state.SurfaceAt(x, z);
+                eff[i] = _curveCells.Contains(i) ? -1 : (int)t;
+                if (eff[i] >= 0) present.Add(t);
+                open[i] = t == Surface.Grass && !bAt[i] && !_state.InStation(x, z);
+            }
+        foreach (var k in cols.Keys) if (present.Contains(k)) SmoothSurface(root, k, cols[k], eff, open);
         foreach (var c in _state.Curves) CurveStrip(root, c, cols[c.Surface]);
         Driveways(root, s);
         stripes.AddRange(ParkingStripes(ParkingLayout.Lines(s, (x, z) => _state.SurfaceAt(x, z) == Surface.Parking && !_curveCells.Contains(z * s + x),
@@ -515,7 +546,9 @@ public partial class WorldView : Node3D
     /// becomes a quarter circle, and a grass corner tucked between two cells of the surface gets a fillet.
     /// Painted squares, L-turns and diagonal steps so read as flowing paths and roads.
     /// </summary>
-    void SmoothSurface(Node3D root, Surface t, Color c)
+    static readonly (int sx, int sz)[] Corners = { (1, 1), (-1, 1), (1, -1), (-1, -1) };
+
+    void SmoothSurface(Node3D root, Surface t, Color c, int[] eff, bool[] open)
     {
         var n = _state.PlotSize;
         const int seg = 6; const float r = 0.5f, y = 0.012f;
@@ -540,9 +573,9 @@ public partial class WorldView : Node3D
             {
                 var ctr = new Vector2(x + 0.5f, z + 0.5f);
                 // cells paved by a curve are drawn by its smooth strip instead
-                var mine = _state.SurfaceAt(x, z) == t && !_curveCells.Contains(z * n + x);
+                var mine = eff[z * n + x] == (int)t;
                 if (!mine && !Open(x, z)) continue;
-                foreach (var (sx, sz) in new[] { (1, 1), (-1, 1), (1, -1), (-1, -1) })
+                foreach (var (sx, sz) in Corners)
                 {
                     var corner = ctr + new Vector2(sx * 0.5f, sz * 0.5f);
                     if (mine)
@@ -564,9 +597,9 @@ public partial class WorldView : Node3D
         if (!any) return;
         root.AddChild(new MeshInstance3D { Mesh = st.Commit(), MaterialOverride = SurfaceMat(c), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 
-        bool Is(int x, int z) => _state.InPlot(x, z) && _state.SurfaceAt(x, z) == t && !_curveCells.Contains(z * n + x);
+        bool Is(int x, int z) => _state.InPlot(x, z) && eff[z * n + x] == (int)t;
         // grass with nothing on it; outside the plot counts as closed so edges stay straight
-        bool Open(int x, int z) => _state.InPlot(x, z) && _state.SurfaceAt(x, z) == Surface.Grass && _state.BuildingAt(x, z) == null && !_state.InStation(x, z);
+        bool Open(int x, int z) => _state.InPlot(x, z) && open[z * n + x];
     }
 
     HashSet<int> _curveCells = new();
@@ -910,6 +943,7 @@ public partial class WorldView : Node3D
     void Walls(Node3D root, IEnumerable<(int x, int z, int dir)> edges, float y, float h, Color outer, Color inner, Building b, Material paint = null)
     {
         var list = edges.ToList();
+        var all = list.ToHashSet();
         foreach (var dir in new[] { 0, 1 })
         {
             var groups = list.Where(e => e.dir == dir).GroupBy(e => dir == 0 ? e.x : e.z);
@@ -924,8 +958,18 @@ public partial class WorldView : Node3D
                     var isOuter = b != null && (dir == 0 ? g.Key == b.X || g.Key == b.X + b.W : g.Key == b.Z || g.Key == b.Z + b.D);
                     var c = isOuter ? outer : inner;
                     var th = isOuter ? 0.25f : 0.14f;
-                    var wall = dir == 0 ? Box(root, new Vector3(g.Key, y + h / 2, start + len / 2f), new Vector3(th, h, len + (isOuter ? 0.25f : 0)), c)
-                        : Box(root, new Vector3(start + len / 2f, y + h / 2, g.Key), new Vector3(len + (isOuter ? 0.25f : 0), h, th), c);
+                    // an inner wall that meets a cross wall at its end runs on to that wall's middle, so the corner is closed
+                    // (without it a corner where two walls meet showed a notch the size of the wall thickness)
+                    float lo = 0, hi = 0;
+                    if (!isOuter)
+                    {
+                        if (CrossAt(all, dir, g.Key, start)) lo = th / 2;
+                        if (CrossAt(all, dir, g.Key, prev + 1)) hi = th / 2;
+                    }
+                    var mid = start + len / 2f + (hi - lo) / 2;
+                    var span = len + (isOuter ? 0.25f : lo + hi);
+                    var wall = dir == 0 ? Box(root, new Vector3(g.Key, y + h / 2, mid), new Vector3(th, h, span), c)
+                        : Box(root, new Vector3(mid, y + h / 2, g.Key), new Vector3(span, h, th), c);
                     if (isOuter && (b.Facade == Facade.Glass && c == WallColor(b) ? WindowLook.Curtain : WallMat(c)) is { } wm) wall.MaterialOverride = wm;
                     if (paint != null && !isOuter) wall.MaterialOverride = paint;
                     if (paint != null && isOuter && _fullWalls)
@@ -943,6 +987,11 @@ public partial class WorldView : Node3D
             }
         }
     }
+
+    /// <summary>Whether a wall crosses the end of a run: an edge at right angles meets grid corner (key, at) of a run in direction dir.</summary>
+    static bool CrossAt(HashSet<(int x, int z, int dir)> edges, int dir, int key, int at) => dir == 0
+        ? edges.Contains((key, at, 1)) || edges.Contains((key - 1, at, 1))
+        : edges.Contains((at, key, 0)) || edges.Contains((at, key - 1, 0));
 
     /// <summary>A door leaf that swings (hinge, +1/-1 for its direction) or a roll-up curtain, and how far it is open (0..1).</summary>
     sealed class DoorLeaf
@@ -1002,9 +1051,12 @@ public partial class WorldView : Node3D
         // frame: two jambs and a head that stand a little proud of the wall on both sides, so the opening has depth
         const float jamb = 0.06f;
         var fd = depth + 0.03f;
-        Box(n, new Vector3(-w / 2f + jamb / 2, h / 2, 0), new Vector3(jamb, h, fd), frame, 0.45f, steel ? 0.55f : 0f);
-        Box(n, new Vector3(w / 2f - jamb / 2, h / 2, 0), new Vector3(jamb, h, fd), frame, 0.45f, steel ? 0.55f : 0f);
-        Box(n, new Vector3(0, h - jamb / 2, 0), new Vector3(w, jamb, fd), frame, 0.45f, steel ? 0.55f : 0f);
+        // in the cut-away view the wall stops at the door height: lift the frame a few millimetres so its top does not
+        // flicker against the top of the wall around it
+        var fh = h >= wallH - 0.001f ? h + 0.006f : h;
+        Box(n, new Vector3(-w / 2f + jamb / 2, fh / 2, 0), new Vector3(jamb, fh, fd), frame, 0.45f, steel ? 0.55f : 0f);
+        Box(n, new Vector3(w / 2f - jamb / 2, fh / 2, 0), new Vector3(jamb, fh, fd), frame, 0.45f, steel ? 0.55f : 0f);
+        Box(n, new Vector3(0, fh - jamb / 2, 0), new Vector3(w, jamb, fd), frame, 0.45f, steel ? 0.55f : 0f);
         if (walk)
             // architrave round the opening on both wall faces
             foreach (var face in new[] { -1f, 1f })
@@ -1123,6 +1175,10 @@ public partial class WorldView : Node3D
             RotationDegrees = new Vector3(-90, 0, 0),
             Billboard = BaseMaterial3D.BillboardModeEnum.Disabled,
             DoubleSided = false,
+            // the name helps from above; close by it would sit under the furniture and run under the walls, so it
+            // fades out as the camera comes in (and is never seen in first person)
+            VisibilityRangeBegin = 20, VisibilityRangeBeginMargin = 8,
+            VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self,
         };
         root.AddChild(label);
     }
@@ -1360,8 +1416,8 @@ public partial class WorldView : Node3D
     void RebuildObjects()
     {
         foreach (var c in _objects.GetChildren()) c.QueueFree();
-        _fans.Clear(); _gates.Clear(); _markers.Clear(); _speedGates.Clear();
-        if (_state == null) { _racks.Clear(); return; }
+        _fans.Clear(); _gates.Clear(); _markers.Clear(); _speedGates.Clear(); _gongs.Clear(); _hostWalls.Clear(); _binNodes.Clear(); _lifeSig = "";
+        if (_state == null) { _racks.Clear(); DrawCabling(new CableRuns()); return; }
         if (!Underground) GridStationModel();
         HallDecor();
         PowerRooms();
@@ -1398,6 +1454,9 @@ public partial class WorldView : Node3D
             if (o.Id == trophyDesk) AddStatuettes(n);
             if (o.Kind == ObjKind.LogoWall) LogoWallSign(n);
             if (o.Kind == ObjKind.SpeedGate) AddSpeedGate(n, o, pos);
+            if (o.Kind == ObjKind.Gong) AddGong(n, o, pos);
+            if (o.Kind == ObjKind.HostingWall) AddHostingWall(n);
+            if (o.Kind == ObjKind.EwasteBin) _binNodes[o.Id] = n;
             if (_state.IsPlanned(o)) { Tint(n, PlanColor); _objects.AddChild(n); continue; }
             if (o.Def.Chain && o.Status <= ObjStatus.Delivered) Tint(n, Brand.Ink);
             else if (o.Def.Chain && o.Status != ObjStatus.Live) AddMarker(o, pos);
@@ -1405,9 +1464,13 @@ public partial class WorldView : Node3D
             AddPlume(n, o);
             AddSmoke(n, o);
         }
+        ResilienceKit();
+        ToursKit();
         GenCables();
         CoolPipes();
+        HeatPipes();
         DockStaging();
+        _rackList = racks;
         _racks.Update(racks);
     }
 
@@ -1438,6 +1501,7 @@ public partial class WorldView : Node3D
     // ---------------- agents ----------------
     bool AgentVisible(Agent a)
     {
+        if (Evacuated(a)) return false;
         var b = _state.BuildingAt((int)Math.Floor(a.X), (int)Math.Floor(a.Z));
         if (b == null || b.Stage != Stage.Done) return a.Floor == 0 && !Underground;
         return Open(b) && a.Floor == _viewFloor;
@@ -1445,6 +1509,9 @@ public partial class WorldView : Node3D
 
     int _animTick;
     Vector3 _camPos;
+    // reused every frame instead of allocated: agents seen this frame and the child nodes looked up per agent
+    readonly HashSet<int> _alive = new();
+    static readonly NodePath CargoPath = "Trailer/Cargo", TrailerPath = "Trailer", CratePath = "Crate", CartPath = "Cart", RackPath = "Rack", BikePath = "Bike";
 
     void SyncAgents(double delta)
     {
@@ -1453,14 +1520,15 @@ public partial class WorldView : Node3D
         var cam = GetViewport()?.GetCamera3D();
         _camPos = cam?.GlobalPosition ?? Vector3.Zero;
         CrowdFrame();
-        var alive = new HashSet<int>();
+        var alive = _alive;
+        alive.Clear();
         var t = (float)Time.GetTicksMsec() / 1000f;
         foreach (var a in _sim.Agents)
         {
             alive.Add(a.Id);
             if (!_agentNodes.TryGetValue(a.Id, out var n))
             {
-                n = a.Role == Role.Truck ? Livery(Models.Truck(a.Load), a.Load) : Person(a.Role, a.Role == Role.Staff ? a.EmpId : a.Id, a.Staff);
+                n = a.Role == Role.Truck ? Livery(Models.Truck(a.Load), a.Load) : Person(a.Role, a.Role is Role.Staff or Role.Guest ? a.EmpId : a.Id, a.Staff);
                 _agentsRoot.AddChild(n);
                 _agentNodes[a.Id] = n;
                 n.Position = new Vector3((float)a.X, 0, (float)a.Z);
@@ -1479,23 +1547,24 @@ public partial class WorldView : Node3D
             if (a.Car) { n.Visible = false; continue; }
             if (a.Role == Role.Truck)
             {
-                var cargo = n.GetNodeOrNull<Node3D>("Trailer/Cargo");
+                var cargo = n.GetNodeOrNull<Node3D>(CargoPath);
                 if (cargo != null) cargo.Visible = a.Carry > 0;
                 FollowTrailer(n, a, delta);
                 if (n is VehicleRig truck && n.Visible)
                 {
                     var back = a.ReverseFrom >= 0 && a.WayI >= a.ReverseFrom && a.Moving;
-                    truck.Drive(delta, true, back, Indicate(a, back), Lamps.Night, n.GetNodeOrNull<Node3D>("Trailer"));
+                    truck.Drive(delta, true, back, Indicate(a, back), Lamps.Night, n.GetNodeOrNull<Node3D>(TrailerPath));
                 }
                 continue;
             }
             var fig = (PersonFigure)n;
-            n.GetNode<Node3D>("Crate").Visible = a.Role == Role.Builder && a.Loaded && a.Carry > 0 && a.Phase == 1;
+            var crate = n.GetNode<Node3D>(CratePath);
+            crate.Visible = a.Role == Role.Builder && a.Loaded && a.Carry > 0 && a.Phase == 1;
             // movers of a customer migration push a trolley of servers: in to the racks, or out to the truck
-            var cart = n.GetNode<Node3D>("Cart");
+            var cart = n.GetNode<Node3D>(CartPath);
             cart.Visible = a.Role == Role.Visitor && a.Carry > 0;
-            n.GetNode<Node3D>("Rack").Visible = a.Role == Role.Fitter && a.CarryObj != 0 && a.Phase == 2;
-            var bike = n.GetNodeOrNull<Node3D>("Bike");
+            n.GetNode<Node3D>(RackPath).Visible = a.Role == Role.Fitter && a.CarryObj != 0 && a.Phase == 2;
+            var bike = n.GetNodeOrNull<Node3D>(BikePath);
             if (a.Ride && bike == null)
             {
                 bike = new Node3D { Name = "Bike" };
@@ -1506,7 +1575,7 @@ public partial class WorldView : Node3D
             var reel = AnimateReels(n, a, t);
             var pose = a.Ride ? PersonPose.Ride
                 : a.Working && !reel ? PersonPose.Work
-                : n.GetNode<Node3D>("Crate").Visible ? PersonPose.Carry
+                : crate.Visible ? PersonPose.Carry
                 : cart.Visible ? PersonPose.Push
                 : reel && !a.Working ? PersonPose.Reel
                 : a.Moving ? PersonPose.Walk : PersonPose.Idle;
@@ -1515,11 +1584,11 @@ public partial class WorldView : Node3D
             // smooth walking, avoidance, glances and the animation (levelled by distance, only on screen)
             WalkPerson(a, fig, y, delta, pose, cam);
         }
-        foreach (var id in _agentNodes.Keys.Where(id => !alive.Contains(id)).ToList())
+        if (_agentNodes.Count > alive.Count) foreach (var id in _agentNodes.Keys.Where(id => !alive.Contains(id)).ToList())
         {
             _agentNodes[id].QueueFree(); _agentNodes.Remove(id); _trails.Remove(id); _gaits.Remove(id);
         }
-        foreach (var id in _carNodes.Keys.Where(id => !alive.Contains(id)).ToList()) { _carNodes[id].QueueFree(); _carNodes.Remove(id); }
+        if (_carNodes.Count > 0) foreach (var id in _carNodes.Keys.Where(id => !alive.Contains(id)).ToList()) { _carNodes[id].QueueFree(); _carNodes.Remove(id); }
         SyncParked();
     }
 
@@ -1695,6 +1764,7 @@ public partial class WorldView : Node3D
     {
         AnimateDoors(delta);
         AnimateSpeedGates(delta);
+        HostingLife(delta);
         AnimateDocks(delta);
         if (MovingParts)
         foreach (var c in _cranes)
@@ -1762,7 +1832,7 @@ public partial class WorldView : Node3D
             }
             // overhead: fibre tray over the rack fronts, power ladder or busbar over the backs (WorldView.Cabling.cs).
             // Trays are only laid where racks stand (placed or live), so they grow with the hall.
-            HallCabling(runs, r, racks, y);
+            HallCabling(runs, r, racks, CableRoutes.Rows(_state, r, racks), y);
         }
         // meet-me rooms: a yellow FiberRunner over the frames, routers and switches
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.MeetMe && r.Stage == Stage.Done && r.Floor == _viewFloor))
@@ -1774,6 +1844,8 @@ public partial class WorldView : Node3D
         }
         if (tiles.Count > 0) MultiMat(_objects, new QuadMesh { Size = new Vector2(0.6f, 0.6f), Orientation = PlaneMesh.OrientationEnum.Y }, tiles, HallLook.Grate);
         AislePanels(glass, frames);
+        // the runs carry on from the row ends to the meet-me room and the UPS/switch room (WorldView.CableRoutes.cs)
+        RouteCabling(runs);
         DrawCabling(runs);
     }
 
@@ -1966,7 +2038,7 @@ public partial class WorldView : Node3D
         CullMode = BaseMaterial3D.CullModeEnum.Disabled, NoDepthTest = false,
     };
 
-    public void ShowGhostDoor(Door d, bool ok)
+    public void ShowGhostDoor(Door d, bool ok, string text = null)
     {
         ClearGhost();
         var w = Catalog.Doors[d.Type].Width;
@@ -1974,6 +2046,13 @@ public partial class WorldView : Node3D
         var pos = d.Dir == 0 ? new Vector3(d.X, y + 1.1f, d.Z + w / 2f) : new Vector3(d.X + w / 2f, y + 1.1f, d.Z);
         var size = d.Dir == 0 ? new Vector3(0.4f, 2.2f, w) : new Vector3(w, 2.2f, 0.4f);
         _ghost.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, Position = pos, MaterialOverride = GhostMat(ok ? Brand.Ok : Brand.Critical) });
+        if (text != null)
+            _ghost.AddChild(new Label3D
+            {
+                Text = text, Font = _font, FontSize = 64, PixelSize = 0.014f, OutlineSize = 14, OutlineModulate = new Color("#111D2B"),
+                Modulate = Brand.Ink, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true,
+                Position = pos + new Vector3(0, 1.9f, 0),
+            });
     }
 
     /// <summary>Wall being dragged: a see-through wall on each edge, green where it goes up, red where it cannot.</summary>

@@ -40,7 +40,7 @@ public partial class GameState
     public List<KeyPerson> KeyPeople { get; set; } = new();
     public double NextHeadhunterDay { get; set; } = 30;
 
-    public bool Has(KeyRole r) => KeyPeople.Any(k => !k.Candidate && k.Role == r);
+    public bool Has(KeyRole r) => Branch ? Head.Has(r) : KeyPeople.Any(k => !k.Candidate && k.Role == r);
     [JsonIgnore] public long KeySalaries => KeyPeople.Where(k => !k.Candidate).Sum(k => k.Salary);
 
     public string CanHireKey(KeyPerson k)

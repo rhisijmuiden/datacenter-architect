@@ -15,9 +15,11 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class ProgressPanel : Modal
 {
-    public const int TabStats = 0, TabScenario = 1, TabAchievements = 2, TabTimelapse = 3, TabAwards = 4;
-    static readonly string[] Tabs = { "pg_tab_stats", "pg_tab_scenario", "pg_tab_achievements", "pg_tab_timelapse", "pg_tab_awards" };
-    static readonly string[] TabIcons = { "stats", "medal", "trophy", "film", "trophy" };
+    public const int TabStats = 0, TabScenario = 1, TabAchievements = 2, TabTimelapse = 3, TabAwards = 4, TabWeekly = 5;
+    static readonly string[] Tabs = { "pg_tab_stats", "pg_tab_scenario", "pg_tab_achievements", "pg_tab_timelapse", "pg_tab_awards", "pg_tab_weekly" };
+    static readonly string[] TabIcons = { "stats", "medal", "trophy", "film", "trophy", "calendar" };
+    /// <summary>Round Z4: opens the new-game dialog with this week's challenge picked.</summary>
+    public Action StartWeekly { get; set; }
     static readonly int[] Ranges = { 30, 365, 0 };
     static readonly string[] RangeKeys = { "pg_range_30", "pg_range_365", "pg_range_all" };
 
@@ -116,6 +118,7 @@ public partial class ProgressPanel : Modal
         var s = _state();
         if (s == null) return;
         var sig = $"{_tab}|{_range}|{Loc.Language}|{s.Stats.Count}:{(s.Stats.Count > 0 ? s.Stats[^1].Day : 0)}|{s.Achieved.Count}|{s.ScenarioMedal}{s.ScenarioEnded}|{(int)s.ScenarioDaysLeft}|{s.Awards.Count}";
+        if (_tab == TabWeekly) sig += $"|{(s.Weekly == null ? 0 : s.Weekly.Best):0.###}|{DateTime.Now:yyyyMMddHH}|{Profile.Instance.Weeks.Count}";
         if (_tab == TabTimelapse) sig = $"{_tab}|{Loc.Language}|{Timelapse.Frames(s.GameId).Count}";
         if (!force && sig == _sig) return;
         _sig = sig;
@@ -128,6 +131,7 @@ public partial class ProgressPanel : Modal
             case TabScenario: ScenarioTab(s); break;
             case TabAchievements: AchievementsTab(s); break;
             case TabAwards: AwardsTab(s); break;
+            case TabWeekly: WeeklyTab(s); break;
             default: TimelapseTab(s); break;
         }
     }

@@ -1,0 +1,84 @@
+key	en	nl
+# multi-site phase M3: the backbone between your campuses and the geo products
+bb_title	Backbone	Backbone
+bb_help	Connect your campuses with your own light: rent a wavelength, light dark fiber with DWDM, or dig your own trench. Distance is latency (RTT = 2 x route km x 5 µs + 0.2 ms per node), and latency decides what you can sell over two locations. The network team runs it all.	Verbind je campussen met je eigen licht: huur een golflengte, belicht dark fiber met DWDM of graaf een eigen tracé. Afstand is latency (RTT = 2 x tracé-km x 5 µs + 0,2 ms per knoop), en latency bepaalt wat je over twee locaties kunt verkopen. Het netwerkteam regelt de rest.
+bb_one_campus	You need a second campus first: buy a plot on the map.	Je hebt eerst een tweede campus nodig: koop een kavel op de kaart.
+bb_open	Backbone: {0} links live, {1} geo contracts	Backbone: {0} verbindingen live, {1} geo-contracten
+bb_links	Links live	Verbindingen live
+bb_cost	Leases and upkeep	Huur en onderhoud
+bb_income	Spare fibers let to carriers	Vrije vezels verhuurd aan carriers
+bb_per_month	 / month	 / maand
+bb_geo_count	Geo contracts	Geo-contracten
+bb_geo_title	Contracts over two or more locations	Contracten over twee of meer locaties
+bb_geo_edges	{0} edge locations	{0} edge-locaties
+bb_show	Show	Toon
+bb_kind_wave	Rented wavelength	Gehuurde golflengte
+bb_kind_darkfiber	Dark fiber + DWDM	Dark fiber + DWDM
+bb_kind_ownroute	Own trench	Eigen tracé
+bb_kind_wave_help	A carrier carries your light: ready in two weeks, 10 or 100 Gbit, a price per km each month. The route follows the carrier's network, with a ROADM in every city on the way.	Een carrier draagt je licht: klaar in twee weken, 10 of 100 Gbit, een prijs per km per maand. Het tracé volgt het netwerk van de carrier, met een ROADM in elke stad onderweg.
+bb_kind_darkfiber_help	Rent the glass and light it yourself: DWDM cabinets in both MMRs, 400G channels up to 96. Fewer nodes, the same detours.	Huur het glas en belicht het zelf: DWDM-kasten in beide MMR's, kanalen van 400G tot 96 stuks. Minder knopen, dezelfde omwegen.
+bb_kind_ownroute_help	Your own trench along the motorway: dear and slow, but the shortest route, and the spare fibers earn money from carriers.	Je eigen tracé langs de snelweg: duur en traag, maar de kortste route, en de vrije vezels verdienen geld bij carriers.
+bb_ordered	Ordered: live in {0} days	Besteld: live over {0} dagen
+bb_digging	Digging: {0} of {1} km, about {2} days to go	Graven: {0} van {1} km, nog ongeveer {2} dagen
+bb_map_digging	digging {0}%	graven {0}%
+bb_route	Route	Tracé
+bb_km_nodes	{0} km · {1} nodes	{0} km · {1} knopen
+bb_rtt	Round trip (RTT)	Round trip (RTT)
+bb_capacity	Capacity	Capaciteit
+bb_used	{0} of {1} Gbit/s used	{0} van {1} Gbit/s in gebruik
+bb_monthly	Per month	Per maand
+bb_setup	One-off	Eenmalig
+bb_time	Ready in	Klaar in
+bb_days	{0} days	{0} dagen
+bb_days_dig	about {0} days of digging	ongeveer {0} dagen graven
+bb_channels	{0} Gbit/s (2 x 400G, more later)	{0} Gbit/s (2 x 400G, later meer)
+bb_upgrade_100	To 100 Gbit ({0})	Naar 100 Gbit ({0})
+bb_add_channel	+ 400G channel ({0})	+ 400G-kanaal ({0})
+bb_end	End lease	Huur opzeggen
+bb_stop_dig	Stop digging	Stoppen met graven
+bb_end_tip	Geo contracts that need this link get unhappy without it.	Geo-contracten die deze verbinding nodig hebben worden ontevreden zonder.
+bb_new	New link	Nieuwe verbinding
+bb_from	From	Van
+bb_to	To	Naar
+bb_straight	Straight line: {0} km	Hemelsbreed: {0} km
+bb_preview	On the map	Op de kaart
+bb_order	Order	Bestellen
+bb_order_wave	{0} Gbit	{0} Gbit
+bb_needs_research	Research first: {0}	Eerst onderzoeken: {0}
+map_layer_backbone	Links	Verbindingen
+geo_none	None	Geen
+geo_backup	Geo-backup	Geo-backup
+geo_activepassive	Active-passive (DR)	Active-passive (DR)
+geo_activeactive	Active-active	Active-active
+geo_edge	Edge pack	Edge-pakket
+req_geo_site	Second location over the backbone	Tweede locatie via de backbone
+req_geo_latency	Latency to the second location	Latency naar de tweede locatie
+req_geo_routes	Separate routes	Gescheiden routes
+req_geo_grid	Other country or other grid operator	Ander land of andere netbeheerder
+req_geo_racks	Free racks at the second location	Vrije racks op de tweede locatie
+req_geo_gbps	Room on the backbone	Ruimte op de backbone
+req_geo_edges	Linked edge locations	Gekoppelde edge-locaties
+contracts_geo	{0} with {1} · {2}	{0} met {1} · {2}
+contracts_geo_edge	Edge pack: {0} of {1} locations linked	Edge-pakket: {0} van {1} locaties gekoppeld
+contracts_copies	Copies for other campuses	Kopieën voor andere campussen
+contracts_copy_line	{0} · {1} for {2} · {3} racks · served {4}%	{0} · {1} voor {2} · {3} racks · bediend {4}%
+msg_link_ordered	Backbone {0} ordered: live in {1} days.	Backbone {0} besteld: live over {1} dagen.
+msg_link_live	Backbone {0} is live: {1} ms round trip.	Backbone {0} is live: {1} ms round trip.
+msg_link_full	Backbone {0} is full: geo customers notice it.	Backbone {0} zit vol: geo-klanten merken het.
+msg_link_exists	There is already such a link between these campuses.	Er ligt al zo'n verbinding tussen deze campussen.
+msg_link_research	This link needs research first.	Deze verbinding vraagt eerst onderzoek.
+msg_link_max	This link is already at its biggest.	Deze verbinding is al op zijn grootst.
+msg_link_needs_network	The backbone needs a network manager.	De backbone vraagt om een netwerkmanager.
+msg_dwdm_placed	The network team placed {0} DWDM cabinet(s) in the MMR.	Het netwerkteam heeft {0} DWDM-kast(en) in de MMR gezet.
+msg_geo_mirror	{0} also moves into {1}: their second location.	{0} trekt ook in {1}: hun tweede locatie.
+msg_geo_broken	{0}: their second location does not work (route, racks or room on the backbone).	{0}: hun tweede locatie werkt niet (route, racks of ruimte op de backbone).
+msg_geo_failover	{0} switched over to {1}: their customers noticed nothing.	{0} is overgeschakeld naar {1}: hun klanten merkten niets.
+news_you_backbone	{0} lights its own fiber route {1}	{0} licht een eigen glasvezeltracé {1} aan
+obj_dwdm	DWDM / DCI cabinet	DWDM-/DCI-kast
+rs_net_dwdm	DWDM	DWDM
+rs_net_dwdm_desc	Light rented dark fiber yourself: 400G channels between your campuses.	Belicht gehuurde dark fiber zelf: kanalen van 400G tussen je campussen.
+rs_net_darkfiber	Own dark fiber	Eigen dark fiber
+rs_net_darkfiber_desc	Dig your own fiber route between campuses: the shortest route, and spare fibers to let.	Graaf je eigen glasvezeltracé tussen campussen: de kortste route, en vrije vezels om te verhuren.
+book_cost_backbone	Backbone	Backbone
+book_inc_backbone_lease	Fiber leases to carriers	Vezelverhuur aan carriers
+bb_post	{0} → {1}	{0} → {1}

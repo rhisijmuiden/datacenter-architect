@@ -185,9 +185,14 @@ public partial class NetworkPanel : Modal
                 {
                     var g = gbps;
                     var pd = Catalog.Port(g);
-                    row.AddChild(Small(Loc.T("net_order", Port(g), Ui.Money(pd.SetupFee)), () => Do(st => st.OrderCarrier(d.Id, g)), s.CanAfford(pd.SetupFee)));
+                    var fee = pd.SetupFee + s.CarrierExtraCost(d.Id);
+                    row.AddChild(Small(Loc.T("net_order", Port(g), Ui.Money(fee)), () => Do(st => st.OrderCarrier(d.Id, g)), s.CanAfford(fee)));
                 }
                 left.AddChild(row);
+                // multi-site M2: a carrier whose route does not pass this plot digs to it first
+                var extra = s.CarrierExtraDays(d.Id);
+                if (extra > 0)
+                    left.AddChild(Plain(d.Ix ? Loc.T("net_ix_far", extra, Math.Round(s.PlotDef?.IxKm ?? 0, 1)) : Loc.T("net_carrier_far", extra, Ui.Money(s.CarrierExtraCost(d.Id))), 12, Brand.Warning));
             }
             else
             {

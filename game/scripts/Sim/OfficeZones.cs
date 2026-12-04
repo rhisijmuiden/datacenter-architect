@@ -21,7 +21,7 @@ public partial class GameState
 {
     /// <summary>Room types that are self-building office zones (the lobby has its own layout in Lobby.cs).</summary>
     public static bool IsZone(RoomType t) => t is RoomType.Office or RoomType.Executive or RoomType.Meeting or RoomType.Canteen
-        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab;
+        or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn or RoomType.Gallery or RoomType.Refurbish;
 
     /// <summary>The door a zone puts in by itself, and where on the wall.</summary>
     public static (DoorType type, DoorSpot spot) ZoneDoor(RoomType t) => t switch
@@ -31,6 +31,9 @@ public partial class GameState
         RoomType.Noc or RoomType.Soc => (DoorType.Badge, DoorSpot.Back),
         RoomType.Security => (DoorType.Badge, DoorSpot.Corner),
         RoomType.Lab => (DoorType.BadgeDouble, DoorSpot.Corner),
+        RoomType.SupportFloor => (DoorType.Double, DoorSpot.Back),
+        RoomType.BurnIn => (DoorType.BadgeDouble, DoorSpot.Corner),
+        RoomType.Refurbish => (DoorType.BadgeDouble, DoorSpot.Corner),
         _ => (DoorType.Single, DoorSpot.Corner),
     };
 
@@ -104,6 +107,81 @@ public partial class GameState
         // an instantly built zone is finished already: lay it out now that all its doors are in
         if (r.Stage == Stage.Done) RoomFinished(r);
         return placed;
+    }
+
+    /// <summary>
+    /// Whether a zone dragged with the paint tool (the default room tool) should be built as a room with its own walls
+    /// and door: the brush lies in one building, on no other room, and does not cover exactly a space that is already
+    /// closed in by walls (painting a closed space just gives it the type). Bug fix 2026-12-02: painted zones on open
+    /// floor used to get neither walls nor a door.
+    /// </summary>
+    public bool ZoneWantsWalls(RoomType t, int x, int z, int w, int d, int floor)
+    {
+        if (!IsZone(t) || w < 2 || d < 2) return false;
+        var b = BuildingAt(x, z);
+        if (b == null || !b.HasFloor(floor) || !b.Contains(x + w - 1, z + d - 1)) return false;
+        var drawn = Spaces(floor, false);
+        var labels = new HashSet<int>();
+        for (var j = z; j < z + d; j++)
+            for (var i = x; i < x + w; i++)
+            {
+                if (RoomAt(i, j, floor) != null) return false;
+                labels.Add(drawn.At(i, j));
+            }
+        return !(labels.Count == 1 && drawn.Size[labels.First()] == w * d);
+    }
+
+    /// <summary>
+    /// Drag an office zone: the room with its walls, then its own door(s) on the corridor side. Returns the room (null with
+    /// the reason when it cannot be built). doorless is true when nothing around the zone could take a door.
+    /// </summary>
+    public Room DragZone(RoomType t, int x, int z, int w, int d, int floor, out string why, out bool doorless)
+    {
+        doorless = false;
+        why = CanRoom(t, x, z, w, d, floor);
+        if (why != null) return null;
+        var r = AddRoom(t, x, z, w, d, floor);
+        if (r == null) { why = "msg_nothing_changed"; return null; }
+        if (IsZone(t)) doorless = PlaceZoneDoors(r).Count == 0 && !DoorsOf(r).Any();
+        return Rooms.FirstOrDefault(q => q.Id == r.Id) ?? r;
+    }
+
+    /// <summary>
+    /// A painted zone that lies open on the floor (painted before zones built their own walls, e.g. in v0.11.0 saves)
+    /// can still get its walls and door: true when it is a rectangle and its space is bigger than the zone itself.
+    /// </summary>
+    public bool CanWallZone(Room r)
+    {
+        if (r == null || r.Walled || !IsZone(r.Type) || IsPlanned(r) || r.Area != r.W * r.D || r.W < 2 || r.D < 2) return false;
+        var drawn = Spaces(r.Floor, false);
+        var labels = r.CellList().Select(c => drawn.At(c.x, c.z)).ToHashSet();
+        return labels.Count > 1 || labels.Contains(0) || drawn.Size[labels.First()] > r.Area;
+    }
+
+    /// <summary>
+    /// Give an open painted zone its own walls and door (button in the inspector). The room keeps its id, type, style and
+    /// furniture; the walls are paid like a dragged room. A zone that was working already stays in use; one the designer
+    /// laid out is laid out again so the new doorway stays clear. Returns null or the reason.
+    /// </summary>
+    public string WallZone(Room r)
+    {
+        if (!CanWallZone(r)) return "msg_nothing_changed";
+        if (!CanAfford(Catalog.RoomCost(r.W, r.D))) return "msg_no_money";
+        var b = BuildingAt(r.X, r.Z);
+        if (b == null || !b.Contains(r.X + r.W - 1, r.Z + r.D - 1)) return "msg_room_in_building";
+        Spend(Catalog.RoomCost(r.W, r.D));
+        var n = r.Copy();
+        n.Walled = true;
+        n.Cells = new List<int>();
+        if (r.Stage != Stage.Done) n.Stage = Creative.InstantBuild ? Stage.Done : Stage.Walls;
+        n.Material = 0; n.Work = 0;
+        Rooms[Rooms.IndexOf(r)] = n;
+        RoomIssues.Remove(r.Id);
+        Touch();
+        PlaceZoneDoors(n);
+        n = Rooms.First(q => q.Id == r.Id);
+        if (n.Stage == Stage.Done && n.AutoArea > 0) Refurnish(n);
+        return null;
     }
 
     /// <summary>True while a zone puts its own doors in, so the first door does not lay the zone out before the fire door.</summary>
@@ -191,6 +269,12 @@ public partial class GameState
     /// <summary>The wall edges of a zone's glass front (the whole side with its main door), or none.</summary>
     public IEnumerable<(int x, int z, int dir)> GlassFront(Room r)
     {
+        // a viewing gallery: every wall onto a hall, the NOC or the MMR is glass (round Z1)
+        if (r is { Type: RoomType.Gallery, Stage: Stage.Done })
+        {
+            foreach (var e in GalleryGlass(r)) yield return (e.x, e.z, e.dir);
+            yield break;
+        }
         if (!HasGlassFront(r) || !DoorsOf(r).Any(d => d.Type != DoorType.Fire)) yield break;
         var side = MainSide(r);
         var len = SideLength(r, side);
@@ -435,6 +519,45 @@ public partial class GameState
                 if (W >= 6) Any(ObjKind.Whiteboard, (W - 4, 0, 0), (0, D / 2 - 1, 3), (W - 1, D / 2 - 1, 1));
                 Plants();
                 break;
+            case RoomType.SupportFloor:
+            {
+                // hosting phase C: the hosting wall (traffic map, node status, ticket queue) on the back wall, rows of
+                // headset desks facing it, the gong in a front corner, coffee within reach
+                var n = Math.Clamp((W - 1) / 4, 1, 2);
+                for (var i = 0; i < n; i++) Put(ObjKind.HostingWall, (W - 3 * n - (n - 1)) / 2 + 4 * i, 0);
+                Rows(ObjKind.Desk, 2, 1);
+                Any(ObjKind.Gong, (W - 1, D - 2, 1), (0, D - 2, 3), (W - 1, 1, 1), (0, 1, 3));
+                Any(ObjKind.Coffee, (0, D - 1, 3), (W - 1, D - 1, 1), (0, 0, 0));
+                Plants();
+                break;
+            }
+            case RoomType.Gallery:
+                // round Z1: the viewing gallery stays open along the glass; exhibit stands at the ends, a plant
+                Any(ObjKind.InfoStand, (0, 0, 0), (W - 1, 0, 0), (0, D - 1, 2));
+                if (Math.Max(W, D) >= 10) Any(ObjKind.InfoStand, (W - 1, D - 1, 2), (W - 1, 0, 0));
+                Any(ObjKind.Plant, (W - 1, D - 1, 0), (0, D - 1, 0));
+                break;
+            case RoomType.Refurbish:
+                // round Z2: test and wipe benches in rows facing the walkway, pallet racks for incoming kit along the back
+                // wall, the shredder by the door (the disks of what fails go straight in)
+                for (var x = 0; x + 3 <= W && D >= 6; x += 4) Put(ObjKind.PalletRack, x, 0, 0);
+                for (var z = D >= 6 ? 2 : 0; z + 1 <= D - 2; z += 3)
+                    for (var x = 0; x + 2 <= W; x += 3)
+                        Put(ObjKind.RefurbBench, x, z, 0);
+                if (!Objects.Any(o => o.Kind == ObjKind.RefurbBench && o.Floor == r.Floor && r.Contains(o.X, o.Z)))
+                    for (var x = 0; x + 2 <= W; x += 3) Put(ObjKind.RefurbBench, x, 0, 0);
+                Any(ObjKind.Shredder, (W - 1, D - 1, 2), (0, D - 1, 2), (W - 1, 0, 0));
+                break;
+            case RoomType.BurnIn:
+                // burn-in shelves back to back in rows with a walkway between, a workbench by the door to unbox and swap parts
+                for (var z = 1; z + 1 <= D - 2; z += 4)
+                    for (var x = 0; x + 2 <= W; x += 3)
+                        Group((ObjKind.BurnInRack, x, z, 2), (ObjKind.BurnInRack, x, z + 1, 0));
+                // too shallow for back-to-back rows: one row against the back wall
+                if (placed == 0)
+                    for (var x = 0; x + 2 <= W; x += 3) Put(ObjKind.BurnInRack, x, 0, 0);
+                Any(ObjKind.Workbench, (W - 2, D - 1, 2), (0, D - 1, 2), (W - 2, 0, 0));
+                break;
         }
         if (placed > 0) r.AutoArea = r.Area;
         return placed;
@@ -443,7 +566,8 @@ public partial class GameState
     /// <summary>Pieces the interior designer places and takes away again when a zone is laid out anew.</summary>
     public static readonly ObjKind[] ZoneKinds = { ObjKind.Desk, ObjKind.Chair, ObjKind.Plant, ObjKind.Cabinet, ObjKind.MeetingTable,
         ObjKind.Vending, ObjKind.Microwave, ObjKind.Coffee, ObjKind.Sofa, ObjKind.NocWall, ObjKind.SecurityWall, ObjKind.GlassLodge,
-        ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers };
+        ObjKind.SocDesk, ObjKind.LabBench, ObjKind.Printer, ObjKind.Whiteboard, ObjKind.Armchair, ObjKind.Lockers,
+        ObjKind.BurnInRack, ObjKind.Workbench, ObjKind.Gong, ObjKind.HostingWall, ObjKind.InfoStand, ObjKind.RefurbBench, ObjKind.PalletRack, ObjKind.Shredder };
 
     /// <summary>
     /// Lay a zone out again: its loose furniture goes (half its price back) and the designer furnishes it for its current

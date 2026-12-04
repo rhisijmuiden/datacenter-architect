@@ -180,6 +180,8 @@ ach_tourist	Tourist	Toerist
 ach_tourist_desc	Walk around your own datacenter	Loop rond in je eigen datacenter
 ach_director_cut	Director's cut	Director's cut
 ach_director_cut_desc	Watch the timelapse of your campus to the end	Kijk de timelapse van je campus helemaal af
+ach_look_inside	Look inside	Kijkje in de kast
+ach_look_inside_desc	Open a rack in first person or look through the thermal camera	Open in first person een rack of kijk door de warmtecamera
 grid_queue_place	queue place {0}	wachtrij plek {0}
 grid_queue_running	In the grid operator's queue for {0} MVA: place {1}, about {2} days until connected	In de wachtrij van de netbeheerder voor {0} MVA: plek {1}, nog ongeveer {2} dagen tot aansluiting
 grid_queue_help	The grid is congested: a heavier connection first waits in the operator's queue, about a month per place, then the works start. Battery containers on your site help the grid and move you up one place.	Het net is vol: een zwaardere aansluiting wacht eerst in de wachtrij van de netbeheerder, ongeveer een maand per plek, daarna begint het werk. Batterijcontainers op je terrein helpen het net en schuiven je één plek op.
@@ -293,3 +295,9 @@ opt_vol_music	Music	Muziek
 opt_vol_music_help	Calm music that follows where you look: the campus, a data hall, the offices, a building site or the night.	Rustige muziek die meegaat met waar je kijkt: de campus, een datahal, de kantoren, een bouwplaats of de nacht.
 opt_snd_music	Music	Muziek
 opt_snd_music_help	Play background music.	Speel achtergrondmuziek.
+ach_hosting_1k	A thousand customers	Duizend klanten
+ach_hosting_1k_desc	1,000 hosting customers	1.000 hostingklanten
+ach_hosting_clean_year	A year without an outage	Een jaar zonder storing
+ach_hosting_clean_year_desc	365 days of hosting without a major incident	365 dagen hosting zonder grote storing
+ach_hosting_black_friday	Black Friday survived	Black Friday overleefd
+ach_hosting_black_friday_desc	The hosting company held through Black Friday	Het hostingbedrijf hield het tijdens Black Friday

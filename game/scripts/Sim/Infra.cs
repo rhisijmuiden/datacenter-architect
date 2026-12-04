@@ -37,7 +37,10 @@ public class HallInfo
     public double CrahKw;
     /// <summary>What the hall can really cool: its CRAH units, limited by its share of heat rejection outside.</summary>
     public double CoolKw;
-    public double CoolRatio => CoolKw <= 0 ? (ItKw > 0 ? 9 : 0) : ItKw / CoolKw;
+    public double CoolRatio => CoolKw <= 0 ? (AirKw > 0 ? 9 : 0) : AirKw / CoolKw;
+    /// <summary>Phase E: heat that stays in the hall air (all of it for normal racks), heat GPU racks send to the CDUs,
+    /// and the CDU capacity standing in the hall.</summary>
+    public double AirKw, CduNeedKw, CduKw;
     public double Pue;
     /// <summary>Air temperature the hall moves towards.</summary>
     public double Target;
@@ -113,6 +116,9 @@ public static class Infra
         for (var i = 1; i < racks.Count && sorted; i++) sorted = racks[i - 1].Id <= racks[i].Id;
         if (!sorted) racks = racks.OrderBy(o => o.Id).ToList();
         r.LiveRacks = racks.Count;
+        // phase E: GPU racks in the hosting hall draw their design's power and send part of the heat into water
+        var roles = s.GpuRoles();
+        double Kw(PlacedObject o) => s.RackKwOf(o, roles);
         r.OtherKw = live.Where(o => o.Kind != ObjKind.Rack).Sum(o => o.Def.PowerKw);
 
         // ---- halls: distribution, cooling and PUE ----
@@ -127,12 +133,15 @@ public static class Infra
         }
         var rejectUnits = live.Where(o => o.Def.RejectKw > 0).Select(o => o.Def.RejectKw * Catalog.LevelFactor(o.Level)).ToList();
         r.RejectKw = rejectUnits.Sum() * s.RejectFactor;
-        r.HeatKw = racks.Sum(o => o.Def.PowerKw);
+        r.HeatKw = racks.Sum(Kw);
         var tree = PowerTree.Build(s, live, halls, byHall);
         r.Tree = tree;
         foreach (var h in halls)
         {
-            var info = new HallInfo { Room = h, LiveRacks = byHall[h].Count, ItKw = byHall[h].Sum(o => o.Def.PowerKw) };
+            var info = new HallInfo { Room = h, LiveRacks = byHall[h].Count, ItKw = byHall[h].Sum(Kw) };
+            info.AirKw = roles == null ? info.ItKw : byHall[h].Sum(o => s.AirKwOf(o, roles));
+            info.CduNeedKw = roles == null ? 0 : byHall[h].Sum(o => s.CduNeedOf(o, roles));
+            info.CduKw = s.CduKwIn(h);
             var inHall = live.Where(o => o.Floor == h.Floor && h.Contains(o.X, o.Z)).ToList();
             var sources = tree.SourcesIn(h).Where(n => n.Connected).ToList();
             info.Feeds = sources.Count;
@@ -233,12 +242,32 @@ public static class Infra
                     foreach (var o in list) if (!tree.RackFeeds.ContainsKey(o.Id)) r.Why[o.Id] = why;
                 }
             }
+            // GPU racks on direct liquid cooling need room on the hall's CDUs; without it they stay off
+            if (roles != null && !c.NoCoolingLimit && h.CduNeedKw > 0)
+            {
+                var cdu = h.CduKw;
+                var keep = new List<PlacedObject>(on.Count);
+                foreach (var o in on)
+                {
+                    var need = s.CduNeedOf(o, roles);
+                    if (need <= 0) { keep.Add(o); continue; }
+                    if (need <= cdu + 1e-9) { cdu -= need; keep.Add(o); continue; }
+                    r.Why[o.Id] = DownReason.NoLiquid;
+                    r.DownForHeat++;
+                }
+                on = keep;
+            }
             var allowed = on.Count;
             var heatLimit = allowed;
-            if (h.Room.Hot && !c.NoCoolingLimit) heatLimit = Math.Min(allowed, (int)Math.Floor(h.CoolKw / Catalog.RackKw + 1e-9));
+            if (h.Room.Hot && !c.NoCoolingLimit)
+            {
+                // racks in id order until the hall air holds no more heat
+                var air = 0.0; heatLimit = 0;
+                foreach (var o in on) { air += roles == null ? Kw(o) : s.AirKwOf(o, roles); if (air > h.CoolKw + 1e-9) break; heatLimit++; }
+            }
             var suppressed = s.Suppressed(h.Room);
             if (suppressed) { heatLimit = 0; h.Suppressed = true; }
-            r.DownForPower += list.Count - allowed;
+            r.DownForPower += list.Count - allowed - list.Count(o => r.Why.TryGetValue(o.Id, out var w) && w == DownReason.NoLiquid);
             r.DownForHeat += allowed - heatLimit;
             for (var i = heatLimit; i < on.Count; i++) r.Why[on[i].Id] = suppressed ? DownReason.Suppressed : DownReason.Heat;
             running.AddRange(on.Take(heatLimit));
@@ -249,7 +278,13 @@ public static class Infra
         if (!c.NoPowerLimit) foreach (var o in orphan) r.Why[o.Id] = DownReason.NoHall;
         if (!c.NoPowerLimit)
         {
+            // racks in id order until the usable IT power is used up (GPU racks count with their own kW)
             var max = (int)Math.Floor(usable / Catalog.RackKw + 1e-9);
+            if (roles != null)
+            {
+                max = 0; var sum = 0.0;
+                foreach (var o in running.OrderBy(o => o.Id)) { sum += Kw(o); if (sum > usable + 1e-9) break; max++; }
+            }
             if (running.Count > max)
             {
                 // the newest racks are switched off first
@@ -265,7 +300,7 @@ public static class Infra
         var runSet = running.ToHashSet();
         foreach (var o in racks) if (!runSet.Contains(o)) r.Down.Add(o.Id);
         r.RunningRacks = running.Count;
-        r.ItRunningKw = running.Sum(o => o.Def.PowerKw);
+        r.ItRunningKw = running.Sum(Kw);
         r.FacilityKw = r.ItRunningKw * pue + r.OtherKw;
         // cooling, offices and losses hang on the first switchboard, on a field of their own (no feeder output)
         if (tree.Msbs.Count > 0)

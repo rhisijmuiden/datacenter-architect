@@ -35,7 +35,7 @@ public static partial class TestRunner
             ("staff", StaffTests), ("faults and repairs", FaultTests), ("maintenance and parts", MaintenanceTests), ("events", EventTests), ("old saves get staff", StaffMigrationTests),
             ("research", ResearchTests), ("security", SecurityTests), ("certificates", CertTests), ("reputation", ReputationTests), ("old saves get research", ResearchMigrationTests),
             ("market and rivals", MarketTests), ("campus land", LandTests), ("locations", SiteTests), ("office tenants", OfficeLeaseTests),
-            ("hosting company", HostingTests), ("energy and ESG", EnergyTests), ("risks", RiskTests), ("key people", KeyPeopleTests), ("old saves get growth", GrowthMigrationTests),
+            ("hosting company", HostingTests), ("hosting stats", HostingStatsTests), ("hosting products and policies", HostingPolicyTests), ("energy and ESG", EnergyTests), ("risks", RiskTests), ("key people", KeyPeopleTests), ("old saves get growth", GrowthMigrationTests),
             ("seasons, weather and the sun", ClimateTests), ("customer migrations", MigrationTests), ("first-person walking", WalkTests),
             ("management rail", RailTests), ("playtest batch 1", PlaytestTests),
             ("progress (step 11)", ProgressTests),
@@ -68,6 +68,20 @@ public static partial class TestRunner
             ("people looks", PeopleLookTests),
             ("lobby", LobbyTests),
             ("office zones", OfficeZoneTests),
+            ("cable routes", CableRouteTests),
+            ("wall snapping", WallSnapTests),
+            ("build input", BuildInputTests),
+            ("hosting hall", HostingHallTests),
+            ("hosting life", HostingLifeTests),
+            ("gpu cloud", GpuCloudTests),
+            ("campuses", CampusTests),
+            ("region map", RegionMapTests),
+            ("backbone", BackboneTests),
+            ("disasters", DisasterTests),
+            ("audits and tours", AuditTourTests),
+            ("heat and lifecycle", HeatLifecycleTests),
+            ("rack inspection", RackInspectTests),
+            ("weekly challenge", WeeklyTests),
         };
         // DCA_TESTS=basement,stairs runs only the groups whose name contains one of the words
         var only = System.Environment.GetEnvironmentVariable("DCA_TESTS")?.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -208,7 +222,7 @@ public static partial class TestRunner
         used.AddRange(Org.Customers.Values.Select(c => c.Key));
         used.AddRange(Enum.GetNames<HallZone>().Select(n => "zone_" + n.ToLowerInvariant()));
         used.AddRange(new[] { "inc_contracts", "inc_network", "cost_energy", "cost_network", "cost_crew", "cost_salaries", "cost_site", "cost_sla", "cost_interest", "cost_build", "fin_loans", "fin_investors", "fin_repay", "fin_dividend",
-            "inc_heat", "inc_office_rent", "cost_compliance", "cost_proposals", "cost_research" }.Select(k => "book_" + k));
+            "inc_heat", "inc_office_rent", "cost_compliance", "cost_proposals", "cost_research", "inc_refurb", "cost_ewaste" }.Select(k => "book_" + k));
         // step 8: research, certificates, reviews, proposals and policies build keys from the catalogue
         foreach (var r in ResearchTree.All) used.AddRange(new[] { "rs_" + r.Id, "rs_" + r.Id + "_desc" });
         used.AddRange(Enum.GetNames<Branch>().Select(n => "branch_" + n.ToLowerInvariant()));
@@ -295,7 +309,7 @@ public static partial class TestRunner
             Shadows = false, AmbientOcclusion = false, Fog = false, Msaa = 4, BlinkingLights = false, MovingParts = false, SmoothCamera = false,
             MasterVolume = 55, AmbienceVolume = 10, InterfaceVolume = 0, AmbienceSound = false, ClickSounds = false, NotificationSounds = false, MuteInBackground = false,
             Language = "nl", AutosaveMinutes = 15,
-            DayNight = false, Weather = false, Seasons = false, MouseSensitivity = 150, InvertMouse = true,
+            DayNight = false, Weather = false, Seasons = false, MouseSensitivity = 150, InvertMouse = true, FunnyTexts = false,
             Smoothing = 2, Upscale = 1, Sharpness = 80, EyeAdaptation = false,
         };
         a.Save(path);
@@ -307,6 +321,7 @@ public static partial class TestRunner
         Check(b.Language == "nl" && b.AutosaveMinutes == 15, "general settings round-trip");
         Check(!b.DayNight && !b.Weather && !b.Seasons && b.MouseSensitivity == 150 && b.InvertMouse, "day/night, weather and walking settings round-trip");
         Check(b.Smoothing == 2 && b.Upscale == 1 && b.Sharpness == 80 && !b.EyeAdaptation, "smoothing, upscaling and eye adaptation round-trip");
+        Check(!b.FunnyTexts && new AppSettings().FunnyTexts, "funny texts are on by default and the switch round-trips");
 
         // broken values fall back to something safe
         var cfg = new ConfigFile();
@@ -787,15 +802,16 @@ public static partial class TestRunner
     static void RailTests()
     {
         // every screen tab is reachable from exactly the section the rail promises
-        Check(Sections.All.Length == 8, "eight sections on the rail (F8 progress since step 11)");
-        Check(Sections.All.Select(x => x.Hotkey).Distinct().Count() == 8 && Sections.ForKey(Key.F1) == 0 && Sections.ForKey(Key.F7) == 6 && Sections.ForKey(Key.F8) == 7, "F1 to F8 open the sections");
+        Check(Sections.All.Length == 9, "nine sections on the rail (F8 progress since step 11, F10 hosting since hosting phase A)");
+        Check(Sections.All.Select(x => x.Hotkey).Distinct().Count() == 9 && Sections.ForKey(Key.F1) == 0 && Sections.ForKey(Key.F7) == 6 && Sections.ForKey(Key.F8) == 7 && Sections.ForKey(Key.F10) == Sections.Hosting, "F1 to F8 and F10 open the sections");
         var keys = Sections.All.SelectMany(x => x.Tabs.Select(t => t.Key).Append(x.Key).Append(x.ShortKey)).ToList();
         Check(keys.All(k => Loc.T(k) != k), "every section and tab has a text: " + string.Join(", ", keys.Where(k => Loc.T(k) == k)));
         var icons = Sections.All.SelectMany(x => x.Tabs.Select(t => t.Icon).Append(x.Icon)).Distinct().ToList();
         Check(icons.All(i => ResourceLoader.Exists($"res://assets/icons/{i}.svg")), "every section icon exists");
-        foreach (var (kind, count) in new[] { (PanelKind.Company, 5), (PanelKind.Staff, 4), (PanelKind.Reputation, 5), (PanelKind.Growth, 7), (PanelKind.Overview, 3) })
+        foreach (var (kind, count) in new[] { (PanelKind.Company, 5), (PanelKind.Staff, 4), (PanelKind.Reputation, 5), (PanelKind.Growth, 7), (PanelKind.Overview, 3), (PanelKind.Hosting, HostingPanel.Tabs.Length) })
             for (var t = 0; t < count; t++)
             {
+                if (kind == PanelKind.Growth && t == GrowthPanel.TabHosting) continue; // moved to its own section
                 var (sec, tab) = Sections.Find(kind, t);
                 var e = Sections.All[sec].Tabs[tab];
                 Check(e.Kind == kind && e.Tab == t, $"{kind} tab {t} has a place on the rail");
@@ -1281,9 +1297,10 @@ public static partial class TestRunner
         var heights = new HashSet<int>();
         var models = new HashSet<World.ServerFill.Model>();
         var ok = true;
-        for (var id = 1; id <= 300; id++)
+        for (var id = 1; id <= 340; id++)
         {
-            var units = World.ServerFill.For(id);
+            // the last 40 are hosting racks: VPS nodes, dedicated, storage and gameservers in turn
+            var units = id <= 300 ? World.ServerFill.For(id) : World.ServerFill.ForHost(id, id % 7);
             var used = new bool[World.ServerFill.RackUnits];
             foreach (var u in units)
             {
@@ -1768,7 +1785,9 @@ public static partial class TestRunner
         Check(Enumerable.Range(0, 300).Any(_ => s.MakeLead(1, rng).Type == CustomerType.Ai), "liquid cooling brings AI customers");
         // waste heat is sold
         s.Researched.Add("cool_heat");
-        Check(s.HeatIncomePerMonth > 0, "waste heat earns money");
+        s.HeatLegacy = true;
+        Check(s.HeatIncomePerMonth > 0, "an old waste-heat contract earns money");
+        s.HeatLegacy = false;
         // office rental with an office manager
         Check(s.CanResearch("biz_office_rent") is "msg_needs_office_mgr" or "msg_research_needs", "office rental needs an office manager");
         s.Researched.AddRange(new[] { "biz_crm", "biz_office_rent" });

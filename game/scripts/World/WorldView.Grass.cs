@@ -155,18 +155,29 @@ void fragment() {
         var s = _state.PlotSize;
         const int m = 96;
         var w = s + 2 * m;
-        var img = Image.CreateEmpty(w, w, false, Image.Format.L8);
+        // filled as plain bytes (one SetPixel call per texel was hundreds of thousands of engine calls on a big plot)
+        var data = new byte[w * w];
+        var blocked = new bool[s * s];
+        foreach (var b in _state.Buildings)
+            for (var z = Math.Max(0, b.Z); z < Math.Min(s, b.Z + b.D); z++)
+                for (var x = Math.Max(0, b.X); x < Math.Min(s, b.X + b.W); x++)
+                    blocked[z * s + x] = true;
+        foreach (var o in _state.Objects)
+            if (o.Floor == 0)
+                foreach (var (x, z) in GameState.Cells(o))
+                    if (_state.InPlot(x, z)) blocked[z * s + x] = true;
         for (var iz = 0; iz < w; iz++)
             for (var ix = 0; ix < w; ix++)
             {
                 int x = ix - m, z = iz - m;
                 bool g;
                 if (x >= 0 && z >= 0 && x < s && z < s)
-                    g = _state.SurfaceAt(x, z) == Surface.Grass && _state.BuildingAt(x, z) == null && !_state.InStation(x, z) && _state.ObjectAt(x, z, 0) == null;
+                    g = !blocked[z * s + x] && _state.SurfaceAt(x, z) == Surface.Grass && !_state.InStation(x, z);
                 else
                     g = !(z >= s && z < s + 9) && !(x >= -13 && x < -5 && z < s + 9) && z < s + 44;
-                img.SetPixel(ix, iz, new Color(g ? 1 : 0, 0, 0));
+                if (g) data[iz * w + ix] = 255;
             }
+        var img = Image.CreateFromData(w, w, false, Image.Format.L8, data);
         if (_grassMask == null || _grassMask.GetWidth() != w) _grassMask = ImageTexture.CreateFromImage(img);
         else _grassMask.Update(img);
         _grassFieldMat.SetShaderParameter("mask", _grassMask);

@@ -1,0 +1,46 @@
+key	en	nl
+# multi-site phase M1: own campuses in other cities, campus tabs, background campuses, managed sites that become a campus
+campus_hq	HQ	HQ
+campus_tabs	Campuses	Campussen
+campus_tab_tip	{0}: Ctrl+{1}	{0}: Ctrl+{1}
+campus_tab_hq_tip	{0}, the head office: Ctrl+{1}	{0}, het hoofdkantoor: Ctrl+{1}
+campus_new_tip	Open the region map and buy a plot for a new campus (M)	Open de regiokaart en koop een kavel voor een nieuwe campus (M)
+campus_city_amsterdam	The busiest internet exchange in Europe next door, but land is scarce and dear.	De drukste internetknoop van Europa om de hoek, maar grond is schaars en duur.
+campus_city_middenmeer	Polder land with room for hyperscale halls, wind power and cheap plots.	Polderland met ruimte voor hyperscale-hallen, windstroom en goedkope kavels.
+campus_city_eemshaven	Seaport in the far north: landing point for sea cables, lots of wind, cheapest land.	Zeehaven in het hoge noorden: aanlandpunt van zeekabels, veel wind, de goedkoopste grond.
+campus_city_rotterdam	Port city with heavy industry and a strong grid, a good second Dutch location.	Havenstad met zware industrie en een sterk net, een goede tweede locatie in Nederland.
+campus_city_brussels	Seat of the EU institutions: government and public customers close by.	Zetel van de EU-instellingen: overheden en publieke klanten dichtbij.
+campus_city_frankfurt	Home of one of the largest internet exchanges; big banks, dear energy.	Thuis van een van de grootste internetknopen; grote banken, dure energie.
+campus_city_paris	Big market with low-carbon power at a fair price; land is very dear.	Grote markt met CO2-arme stroom tegen een redelijke prijs; grond is erg duur.
+campus_city_dublin	Gateway to America for many cloud firms; the grid is full and slow to connect.	Poort naar Amerika voor veel cloudbedrijven; het net zit vol en aansluiten duurt lang.
+campus_city_copenhagen	Wind power and district heating that buys your waste heat.	Windstroom en stadsverwarming die je restwarmte afneemt.
+campus_city_stockholm	Cheap green hydropower and a cold climate for free cooling.	Goedkope groene waterkracht en een koud klimaat voor vrije koeling.
+campus_city_madrid	Growing market with lots of sun, but water is scarce in summer.	Groeiende markt met veel zon, maar water is schaars in de zomer.
+city_amsterdam	Amsterdam	Amsterdam
+city_middenmeer	Middenmeer	Middenmeer
+city_eemshaven	Eemshaven	Eemshaven
+city_rotterdam	Rotterdam	Rotterdam
+city_brussels	Brussels	Brussel
+city_frankfurt	Frankfurt	Frankfurt
+city_paris	Paris	Parijs
+city_dublin	Dublin	Dublin
+city_copenhagen	Copenhagen	Kopenhagen
+city_stockholm	Stockholm	Stockholm
+city_madrid	Madrid	Madrid
+msg_campus_bought	Plot bought in {0}: a new campus to build on.	Kavel gekocht in {0}: een nieuwe campus om op te bouwen.
+msg_campus_switched	Now at campus {0}.	Je bent nu op campus {0}.
+msg_campus_max	The company already has the maximum of 8 own campuses.	Het bedrijf heeft al het maximum van 8 eigen campussen.
+news_you_campus	{0} buys land in {1} for a new datacenter campus	{0} koopt grond in {1} voor een nieuwe datacentercampus
+campus_own	Own campuses ({0} of {1})	Eigen campussen ({0} van {1})
+campus_own_help	Every campus has its own grid connection, customers, staff and books; money, research and management are shared. Switch with the tabs at the top or Ctrl+1 to Ctrl+8.	Elke campus heeft een eigen netaansluiting, klanten, personeel en boekhouding; geld, research en directie zijn gedeeld. Wissel met de tabs bovenin of Ctrl+1 t/m Ctrl+8.
+campus_km	{0} km	{0} km
+campus_line	plot {0} m · {1} live racks · {2} kW IT	kavel {0} m · {1} actieve racks · {2} kW IT
+campus_profit	result {0}	resultaat {0}
+campus_go	Go there	Ga erheen
+campus_rename_tip	Name of the campus in view (empty = the city)	Naam van de campus in beeld (leeg = de stad)
+campus_new	+ New campus	+ Nieuwe campus
+loc_convert	Own campus in {0}	Eigen campus in {0}
+loc_convert_tip	The land is yours already: start an own campus beside this managed site and build it yourself. The managed site keeps running.	De grond is al van jou: begin een eigen campus naast deze beheerde locatie en bouw hem zelf. De beheerde locatie draait gewoon door.
+loc_goto_campus	Go to campus {0}	Ga naar campus {0}
+loc_managed	Managed site: the local team builds, sells and runs it.	Beheerde locatie: het lokale team bouwt, verkoopt en beheert hem.
+loc_managed_campus	Managed site with your own campus beside it.	Beheerde locatie met je eigen campus ernaast.

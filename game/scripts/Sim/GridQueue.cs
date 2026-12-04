@@ -30,6 +30,8 @@ public partial class GameState
         if (Options.Difficulty >= 2) n += 1;
         if (Options.Difficulty == 0) n -= 1;
         if (Objects.Any(o => o.Kind == ObjKind.BatteryContainer && o.Status == ObjStatus.Live)) n -= 1;
+        // multi-site M2: a busy substation near the plot has a longer queue
+        n += PlotQueue;
         return Math.Max(0, n);
     }
 

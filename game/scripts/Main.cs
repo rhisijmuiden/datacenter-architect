@@ -69,7 +69,7 @@ public partial class Main : Node3D
         _fp = new FirstPerson { Name = "Walker" }; AddChild(_fp);
         _fp.Exit = StopWalk; _fp.Moved = WalkView;
         _fp.Shut = (cx, cz, tx, tz, f) => _world.DoorShut(cx, cz, tx, tz, f);
-        _fp.BadgeIn = () => _world.Badge(_fp.Feet, _fp.Floor);
+        _fp.BadgeIn = UseKey;
         _sound = new Ambience(); AddChild(_sound);
         _music = new Music(); AddChild(_music);
         AddChild(new LogoArt());
@@ -119,6 +119,7 @@ public partial class Main : Node3D
     void SetState(GameState s)
     {
         _state = s;
+        _company = Company.Of(s);
         _sim = new Simulation(s);
         _world.Build(s, _sim);
         _landRev = s.LandRevision;
@@ -126,6 +127,8 @@ public partial class Main : Node3D
 
     void StartNew(NewGameOptions o)
     {
+        if (o.Weekly != null && Sim.Weekly.TryParse(o.Weekly, out var wy, out var ww)) { StartGame(Sim.Weekly.Start(Sim.Weekly.For(wy, ww), o), true); return; }
+        o.Weekly = null;
         var sc = o.Scenario != null && Scenarios.ById.TryGetValue(o.Scenario, out var d) ? d : null;
         StartGame(sc != null ? Scenarios.Start(sc, o) : GameState.New(o), true);
     }
@@ -141,7 +144,7 @@ public partial class Main : Node3D
     void StartGame(GameState s, bool fresh)
     {
         StopWalk(); StopPhoto(); ResetOutages();
-        Profile.Instance.Merge(s.Achieved, s.ScenarioId, s.ScenarioMedal, s.Date.ToString("yyyy-MM-dd"));
+        Profile.Instance.Merge(s.Head.Achieved, s.Head.ScenarioId, s.Head.ScenarioMedal, s.Date.ToString("yyyy-MM-dd"));
         _menu?.QueueFree(); _menu = null;
         _hud?.QueueFree();
         _coach?.QueueFree(); _coach = null;
@@ -175,6 +178,7 @@ public partial class Main : Node3D
             OpenInfo = OpenInfo, OpenHelp = () => OpenHelp(), OpenOptions = OpenOptions, OpenMenu = OpenPause, ToggleLanguage = ToggleLanguage,
             OpenSection = ToggleSection,
             Undo = DoUndo, Redo = DoRedo, TogglePlan = TogglePlan, OpenBlueprints = OpenBlueprintLibrary,
+            SwitchCampus = SwitchCampus, NewCampus = OpenNewCampus,
             OpenPower = OpenPower, OpenNetwork = OpenNetwork, OpenCompany = OpenCompany, OpenStaff = OpenStaff, OpenReputation = OpenReputation, OpenGrowth = OpenGrowth, ShowGenerators = ShowGenerators, ToggleOverlay = m => SetOverlay(_world.Overlay.Mode == (OverlayMode)m ? OverlayMode.None : (OverlayMode)m),
         };
         _ui.AddChild(_hud);
@@ -191,6 +195,7 @@ public partial class Main : Node3D
         _hud.UpdateStats(_state);
         _history.Clear(); RefreshUndo();
         UpdateGoals();
+        RefreshCampuses();
         if (fresh)
         {
             _hud.Notify(Loc.T(s.Options.AiCompetitors ? "msg_welcome_ai" : "msg_welcome", s.Options.Company));
@@ -257,6 +262,7 @@ public partial class Main : Node3D
     void OnTool(BuildItem item)
     {
         _item = item; _rot = 0; _bpMirror = false; _dragStart = null; _curveA = _curveB = null; _world.ClearGhost();
+        if (item.Mode != Mode.Door) _offer = null;
         if (item.Mode == Mode.Curve) _curveWidth = CurvePath.DefaultWidth[(Surface)item.Arg];
         var inside = item.Mode is Mode.Room or Mode.Door or Mode.Row or Mode.Blueprint ||
             (item.Mode == Mode.Object && Catalog.Objects[(ObjKind)item.Arg].Where is Where.Room or Where.Hall or Where.Building);
@@ -367,10 +373,13 @@ public partial class Main : Node3D
             PanelKind.Overview => new OverviewPanel(() => _state, () => _hud?.Goals ?? Array.Empty<(string, bool)>(), () => _hud?.History ?? new List<HudMessage>(), OpenPanel, want) { Fix = FixOutage },
             PanelKind.Company => new CompanyPanel(() => _state, Fail, want),
             PanelKind.Staff => new StaffPanel(() => _state, Fail, want),
-            PanelKind.Reputation => new ReputationPanel(() => _state, Fail, want),
-            PanelKind.Growth => new GrowthPanel(() => _state, Fail, want),
+            PanelKind.Reputation => new ReputationPanel(() => _state, Fail, want) { ShowFinding = ShowFinding, FixFinding = FixFinding },
+            PanelKind.Growth => new GrowthPanel(() => _state.Head, Fail, want) { ConvertSite = ConvertSite, GoToCampus = GoToCampus, NewCampus = OpenNewCampus, Campuses = () => _company, RenameCampus = RenameCampus, ViewCampus = () => _state,
+                ShowHall = id => { if (_state.Rooms.FirstOrDefault(r => r.Id == id) is { } hall) { CloseDrawer(); ShowRoom(hall); } } },
             PanelKind.Power => new PowerPanel(() => _state, Fail, want),
-            PanelKind.Progress => new ProgressPanel(() => _state, StartPhoto, want),
+            PanelKind.Progress => new ProgressPanel(() => _state.Head, StartPhoto, want) { StartWeekly = OpenWeeklyDialog },
+            PanelKind.Hosting => new HostingPanel(() => _state.Head, Fail, want),
+            PanelKind.Map => new RegionMapPanel(() => _company, BuyPlot, GoToCampus),
             PanelKind.Building => new BuildingPanel(() => _state, Fail, r => { CloseDrawer(); ShowRoom(r); }, LevelUpHalls),
             _ => new NetworkPanel(() => _state, Fail, want, item => _hud.Pick(item), ShowObject),
         };
@@ -522,6 +531,7 @@ public partial class Main : Node3D
         if (!_playing || _state == null) return;
         SyncCamera();
         SaveSystem.Autosave(_state);
+        Profile.Instance.SaveIfChanged();
     }
 
     async System.Threading.Tasks.Task BackgroundUpdateCheck()
@@ -550,7 +560,7 @@ public partial class Main : Node3D
         _swSim.Restart();
         if (hours > 0)
         {
-            if (_playing) _state.Advance(hours);
+            if (_playing) _company.Advance(hours);
             _sim.Tick(hours);
         }
         _swSim.Stop();
@@ -560,6 +570,7 @@ public partial class Main : Node3D
         _world.GameRate = delta > 0 ? hours / Math.Min(delta, 0.1) : 0;
         _world.Sync(delta);
         if (_walking && _walkHint?.GetMeta("badge").AsGodotObject() is Control bh) bh.Visible = _world.CanBadge(_fp.Feet, _fp.Floor);
+        UpdateInspect(delta);
         _swWorld.Stop();
         _benchSample?.Add(delta, Bench.Ms(_swSim), Bench.Ms(_swWorld));
         UpdateSound(delta);
@@ -567,30 +578,44 @@ public partial class Main : Node3D
         {
             _cam.Yaw += (float)delta * 0.04f; // slow spin behind the title screen
             _cam.SetView(_cam.Yaw, _cam.Pitch, _cam.Distance, _cam.Position);
-            _sim.ClearMessages(); _state.ClearNotes();
+            _sim.ClearMessages(); _state.ClearNotes(); _company?.Inbox.Clear();
             return;
         }
-        var notes = _sim.Messages.Select((m, i) => (m.key, m.arg, at: _sim.Places.TryGetValue(i, out var p) ? p : (NotePlace?)null))
-            .Concat(_state.Notes.Select((m, i) => (m.key, m.arg, at: _state.NotePlaces.TryGetValue(i, out var p) ? p : (NotePlace?)null)));
-        foreach (var (key, arg, at) in notes)
-        {
-            ProgressNote(key, arg);
-            var text = arg != null && arg.Contains('¦') ? Loc.T(key, arg.Split('¦').Select(ArgText).ToArray<object>()) : Loc.T(key, ArgText(arg));
-            Action go = at is { } place ? () => ShowPlace(place) : null;
-            // a grid failure jumps to the generators
-            if (key is "msg_ev_outage_gen" or "msg_ev_outage_dark") go = ShowGenerators;
-            _hud.Notify(text, NoteStyle.Color(key), go, key);
-        }
+        if (_sim.Messages.Count > 0 || _state.Notes.Count > 0) ShowNotes();
         _sim.ClearMessages(); _state.ClearNotes();
-        if (_state.Bankrupt) ShowBankrupt();
+        // notes from the campuses that are not in view (and from the HQ on behalf of this one)
+        _company.CollectAll();
+        if (_company.Inbox.Count > 0) ShowCampusNotes();
+        if (_state.Head.Bankrupt) ShowBankrupt();
+        FollowDrag(delta);
         CheckLand();
         // the status bar formats a dozen numbers and counts all devices: ten times a second is plenty
         _hudTimer -= delta;
         if (_hudTimer <= 0) { _hudTimer = 0.1; _hud.UpdateStats(_state); }
         _goalTimer -= delta;
-        if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); }
+        if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); WeeklyRecord(false); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); RefreshCampuses(); }
         _autosaveTimer += delta;
         if (_autosaveTimer > AppSettings.Instance.AutosaveMinutes * 60) { _autosaveTimer = 0; Autosave(); _hud.Notify(Loc.T("msg_autosaved"), Brand.Ok); }
+    }
+
+    /// <summary>Turns this frame's notes from the simulation and the state into toasts (only called when there are any).</summary>
+    void ShowNotes()
+    {
+        var notes = _sim.Messages.Select((m, i) => (m.key, m.arg, at: _sim.Places.TryGetValue(i, out var p) ? p : (NotePlace?)null))
+            .Concat(_state.Notes.Select((m, i) => (m.key, m.arg, at: _state.NotePlaces.TryGetValue(i, out var p) ? p : (NotePlace?)null)));
+        foreach (var (key, arg, at) in notes)
+        {
+            ProgressNote(key, arg);
+            // hosting phase D: a note with a dry, funny version uses it while funny texts are on
+            var shown = AppSettings.Instance.FunnyTexts && Loc.Has(key + "_fun") ? key + "_fun" : key;
+            // a single count of 1 picks the singular text where there is one ("a new customer request")
+            var text = arg != null && arg.Contains('¦') ? Loc.T(shown, arg.Split('¦').Select(ArgText).ToArray<object>())
+                : arg == "1" ? Loc.N(shown, 1, ArgText(arg)) : Loc.T(shown, ArgText(arg));
+            Action go = at is { } place ? () => ShowPlace(place) : null;
+            // a grid failure jumps to the generators
+            if (key is "msg_ev_outage_gen" or "msg_ev_outage_dark") go = ShowGenerators;
+            _hud.Notify(text, NoteStyle.Color(key), go, key);
+        }
     }
 
     /// <summary>
@@ -622,7 +647,7 @@ public partial class Main : Node3D
         if (slow) AreaSound(t, floor, zoom);
     }
 
-    static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security };
+    static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security, RoomType.SupportFloor, RoomType.Gallery };
 
     /// <summary>Step 11 round 3: what the area under the camera sounds like, and the music mood that goes with it.</summary>
     void AreaSound(Vector3 t, int floor, float zoom)
@@ -709,6 +734,7 @@ public partial class Main : Node3D
         badge.AddChild(Ui.Pad(bt, 12, 5, 12, 5));
         _walkHint.SetMeta("badge", badge);
         _ui.AddChild(badge);
+        InspectStart();
         WalkView();
     }
 
@@ -767,6 +793,7 @@ public partial class Main : Node3D
     {
         if (_state == null || arg == null) return;
         if (key == "msg_achievement" && arg.StartsWith("ach_")) Profile.Instance.Earn(arg[4..], _state.Date.ToString("yyyy-MM-dd"));
+        if (key is "msg_medal" or "msg_wk_over" && _state.Head.Weekly != null) { WeeklyRecord(true); return; }
         if (key is "msg_medal" or "msg_scenario_won" or "msg_scenario_over" && _state.ScenarioId != null) Profile.Instance.Medal(_state.ScenarioId, _state.ScenarioMedal);
     }
 
@@ -774,6 +801,7 @@ public partial class Main : Node3D
     {
         if (!_walking) return;
         _walking = false;
+        InspectStop();
         _fp.End();
         _world.Walker = null;
         _world.Indoor = false;
@@ -849,12 +877,69 @@ public partial class Main : Node3D
         return p == null ? null : new Vector2(p.Value.X, p.Value.Z);
     }
 
+    /// <summary>Points the build tool at the ground under a screen position (mouse moves, and camera moves during a drag).</summary>
+    void HoverAt(Vector2 screen)
+    {
+        var p = WallTool ? WallPoint(screen) : PointAt(screen);
+        if (p == null) return;
+        if (_offer != null && !_offerLeft && p.Value.DistanceTo(_offerAnchor) >= 1.5f) _offerLeft = true;
+        var cell = RoofItem ? RoofCell(screen) ?? CellOf(p.Value) : CellOf(p.Value);
+        var doorMoved = _item.Mode == Mode.Door && SnappedDoor(p.Value) is var a && SnappedDoor(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
+        _hoverPoint = p.Value;
+        if (_item.Mode is Mode.Curve or Mode.Wall) { _hoverCell = cell; UpdateGhost(); }
+        else if (cell != _hoverCell || doorMoved) { _hoverCell = cell; UpdateGhost(); }
+    }
+
+    bool DragActive => _dragStart != null || _wallStart != null;
+
+    /// <summary>Edge band (HUD units) at the border of the open world area that pans the camera while a drag is held.</summary>
+    public const float EdgeBand = 40f;
+
+    /// <summary>
+    /// Edge pan direction for a mouse position: -1..1 per axis (screen right/down), stronger closer to and past the
+    /// edge of <paramref name="area"/>, zero further inside. Over the HUD (outside the area) it keeps pulling.
+    /// </summary>
+    public static Vector2 EdgePan(Vector2 mouse, Rect2 area, float band)
+    {
+        float Push(float inset) => Mathf.Clamp(1 - inset / band, 0, 1);
+        var l = Push(mouse.X - area.Position.X); var r = Push(area.End.X - mouse.X);
+        var t = Push(mouse.Y - area.Position.Y); var b = Push(area.End.Y - mouse.Y);
+        return new Vector2(r - l, b - t);
+    }
+
+    Transform3D _dragCamWas;
+
+    /// <summary>
+    /// While a build drag is held the camera keeps moving: WASD, the wheel and the edges of the world area
+    /// pan/zoom, and the drag start stays put on the ground (it is a world cell), so the far corner follows the
+    /// mouse over the moved view.
+    /// </summary>
+    void FollowDrag(double delta)
+    {
+        if (!DragActive || _walking || _photo != null || !_cam.InputEnabled) return;
+        if (DisplayServer.WindowIsFocused() && Input.IsMouseButtonPressed(MouseButton.Left))
+        {
+            var dir = EdgePan(_hud.GetLocalMousePosition(), _hud.WorldArea(), EdgeBand);
+            if (dir != Vector2.Zero) _cam.Nudge(dir, (float)delta);
+        }
+        var now = _cam.Camera.GlobalTransform;
+        if (!now.IsEqualApprox(_dragCamWas)) { _dragCamWas = now; HoverAt(GetViewport().GetMousePosition()); }
+    }
+
     static Vector2I CellOf(Vector2 p) => new(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Y));
 
     /// <summary>Alt+Enter and F11 switch between windowed and fullscreen, on any screen.</summary>
     public override void _Input(InputEvent e)
     {
         if (_ui == null) return;
+        // a drag that ends with the mouse over the HUD (edge panning pulls it there) still ends the drag
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } && DragActive && _playing && !_walking && _photo == null
+            && GetViewport().GuiGetHoveredControl() != null)
+        {
+            _UnhandledInput(e);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (e is InputEventKey { Pressed: true, Echo: false } k && (k.Keycode == Key.F11 || (k.Keycode == Key.Enter && k.AltPressed)))
         {
             DisplaySettings.ToggleFullscreen(AppSettings.Instance, GetTree().Root);
@@ -869,6 +954,8 @@ public partial class Main : Node3D
         {
             if (_curveA != null) { _curveA = _curveB = null; UpdateGhost(); }
             else if (_dragStart != null) { _dragStart = null; UpdateGhost(); }
+            else if (_wallStart != null) { _wallStart = null; UpdateGhost(); }
+            else if (_offer != null) EndOffer();
             else if (_item.Mode != Mode.Select) _hud.Pick(BuildItem.Select);
             else OpenPause();
             GetViewport().SetInputAsHandled(); return;
@@ -877,6 +964,8 @@ public partial class Main : Node3D
         {
             if (k.Keycode == Key.R) { _rot = (_rot + 1) % 4; UpdateGhost(); }
             if (k.Keycode == Key.M && _item.Mode == Mode.Blueprint) { _bpMirror = !_bpMirror; UpdateGhost(); }
+            // multi-site M2: M opens (or closes) the region map
+            else if (k.Keycode == Key.M && !(k.CtrlPressed || k.MetaPressed)) { ToggleMap(); GetViewport().SetInputAsHandled(); return; }
             if (k.Keycode == Key.F) { StartWalk(); GetViewport().SetInputAsHandled(); return; }
             if (k.Keycode == Key.F9) { StartPhoto(); GetViewport().SetInputAsHandled(); return; }
             if (_item.Mode == Mode.Curve && k.Keycode is Key.Bracketleft or Key.Bracketright)
@@ -885,6 +974,12 @@ public partial class Main : Node3D
                 UpdateGhost();
             }
             if (k.Keycode == Key.Space) { var s = _speed == 0 ? 1 : 0; _speed = s; _hud.SetSpeed(s); }
+            // multi-site: Ctrl+1..9 shows campus 1..9 (Ctrl+1 = HQ)
+            if ((k.CtrlPressed || k.MetaPressed) && k.Keycode is >= Key.Key1 and <= Key.Key9)
+            {
+                SwitchCampus((int)(k.Keycode - Key.Key1));
+                GetViewport().SetInputAsHandled(); return;
+            }
             if (k.Keycode is Key.Key1 or Key.Key2 or Key.Key3 or Key.Key4) { _speed = (int)(k.Keycode - Key.Key0); _hud.SetSpeed(_speed); }
             // Cmd on a Mac works like Ctrl
             var ctrl = k.CtrlPressed || k.MetaPressed;
@@ -901,23 +996,16 @@ public partial class Main : Node3D
             if (k.Keycode == Key.H) SetOverlay(_world.Overlay.Mode == OverlayMode.Cooling ? OverlayMode.None : OverlayMode.Cooling);
             if (k.Keycode == Key.N) SetOverlay(_world.Overlay.Mode == OverlayMode.Network ? OverlayMode.None : OverlayMode.Network);
         }
-        if (e is InputEventMouseMotion mm)
-        {
-            var p = PointAt(mm.Position);
-            if (p == null) return;
-            var cell = RoofItem ? RoofCell(mm.Position) ?? CellOf(p.Value) : CellOf(p.Value);
-            var doorMoved = _item.Mode == Mode.Door && DoorAt(p.Value) is var a && DoorAt(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
-            _hoverPoint = p.Value;
-            if (_item.Mode is Mode.Curve or Mode.Wall) { _hoverCell = cell; UpdateGhost(); }
-            else if (cell != _hoverCell || doorMoved) { _hoverCell = cell; UpdateGhost(); }
-        }
+        if (e is InputEventMouseMotion mm) HoverAt(mm.Position);
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left } mb)
         {
-            var p = PointAt(mb.Position);
+            var p = WallTool ? WallPoint(mb.Position) : PointAt(mb.Position);
             if (p == null) return;
             var c = CellOf(p.Value);
             if (mb.Pressed)
             {
+                // a click in the world takes the keyboard back from any field in the build bar
+                GetViewport().GuiReleaseFocus();
                 switch (_item.Mode)
                 {
                     case Mode.Select:
@@ -926,7 +1014,7 @@ public partial class Main : Node3D
                         else Inspect(roof ?? c, roof != null);
                         break;
                     case Mode.Object: PlaceObject(RoofItem ? RoofCell(mb.Position) ?? c : c); break;
-                    case Mode.Door: PlaceDoor(DoorAt(p.Value)); break;
+                    case Mode.Door: PlaceDoor(SnappedDoor(p.Value)); break;
                     case Mode.Curve: CurveClick(Snap(p.Value)); break;
                     case Mode.Wall: _wallStart = Corner(p.Value); break;
                     case Mode.Blueprint: _hoverCell = c; PlaceHeldBlueprint(); break;
@@ -936,7 +1024,8 @@ public partial class Main : Node3D
             }
             else if (_wallStart != null)
             {
-                PlaceWall(_wallStart.Value, Corner(p.Value));
+                var end = Corner(p.Value);
+                PlaceWall(_wallStart.Value, end, p.Value);
                 _wallStart = null; UpdateGhost();
             }
             else if (_dragStart != null)
@@ -974,32 +1063,152 @@ public partial class Main : Node3D
 
     string Dim(Rect2I r) => $"{r.Size.X} × {r.Size.Y} m";
 
-    /// <summary>The grid corner closest to a point: walls are drawn from corner to corner.</summary>
-    static Vector2I Corner(Vector2 p) => new(Mathf.RoundToInt(p.X), Mathf.RoundToInt(p.Y));
+    /// <summary>The wall and door tools aim at walls, which are drawn up to 1.5 m tall in the build view.</summary>
+    bool WallTool => _item.Mode is Mode.Wall or Mode.Door;
+
+    /// <summary>Wall edges (facades, walled rooms, free walls) of the floor in view, kept until the layout changes.</summary>
+    HashSet<(int x, int z, int dir)> ViewWalls()
+    {
+        var key = (_state.LayoutRevision, _world.ViewFloor, _state.Walls.Count, _state.Rooms.Count, _state.Doors.Count);
+        if (_viewWalls == null || !_viewWallsKey.Equals(key)) { _viewWalls = _state.WallEdges(_world.ViewFloor, false).ToHashSet(); _viewWallsKey = key; }
+        return _viewWalls;
+    }
+    HashSet<(int x, int z, int dir)> _viewWalls;
+    (int, int, int, int, int) _viewWallsKey;
+
+    /// <summary>
+    /// The floor point the wall and door tools work with: where the mouse ray first touches a wall (between the wall top and
+    /// the floor), else the floor point under the cursor. Pointing at the top of a wall no longer lands a metre behind it.
+    /// </summary>
+    Vector2? WallPoint(Vector2 screen)
+    {
+        var ground = PointAt(screen);
+        if (ground == null || _state == null) return ground;
+        var h = WorldView.Base(_world.ViewFloor) + WorldView.CutH;
+        var top = _cam.GroundAt(screen, h);
+        if (top == null) return ground;
+        var hit = WallSnap.OnWall(ViewWalls(), (top.Value.X, top.Value.Z), (ground.Value.X, ground.Value.Y));
+        return hit is { } w ? new Vector2(w.at.x, w.at.z) : ground;
+    }
+
+    /// <summary>The grid corner a wall starts or ends at: the nearest one, or a corner on an existing wall close by.</summary>
+    Vector2I Corner(Vector2 p)
+    {
+        var (x, z) = WallSnap.SnapCorner(ViewWalls(), p.X, p.Y);
+        return new Vector2I(x, z);
+    }
+
+    /// <summary>The wall being dragged, stretched by a metre at an end that stops just short of another wall.</summary>
+    (Vector2I a, Vector2I b) JoinedWall(Vector2I a, Vector2I b)
+    {
+        var (ja, jb) = WallSnap.Join(ViewWalls(), (a.X, a.Y), (b.X, b.Y));
+        return (new Vector2I(ja.x, ja.z), new Vector2I(jb.x, jb.z));
+    }
 
     /// <summary>The edges of the wall being dragged, or the one edge under the mouse before the drag starts.</summary>
     List<(int x, int z, int dir)> WallDrag()
     {
-        if (_wallStart is { } a) { var b = Corner(_hoverPoint); return GameState.WallLine(a.X, a.Y, b.X, b.Y); }
+        if (_wallStart is { } s) return DragEdges(s, Corner(_hoverPoint));
         var d = DoorAt(_hoverPoint);
         return new List<(int x, int z, int dir)> { (d.X, d.Z, d.Dir) };
     }
 
-    void PlaceWall(Vector2I a, Vector2I b)
+    /// <summary>
+    /// The door the door tool shows and places: slid onto the nearest stretch of wall within reach where it fits (or onto
+    /// a door it can replace), so it turns green without hunting for the exact edge. Without such a spot: the edge under
+    /// the cursor, shown red.
+    /// </summary>
+    Door SnappedDoor(Vector2 p)
+    {
+        // a box of walls just drawn: its door stays on offer until the mouse moves off, then follows it near other walls
+        if (OfferedDoor() is { } offer)
+        {
+            if (!_offerLeft || p.DistanceTo(_offerAnchor) < 1.5f) return offer;
+            return SnapOnly(p) ?? offer;
+        }
+        return SnapOnly(p) ?? DoorAt(p);
+    }
+
+    Door SnapOnly(Vector2 p)
+    {
+        var raw = DoorAt(p);
+        var walls = ViewWalls();
+        var doorEdges = _state.Doors.Where(o => o.Floor == raw.Floor).SelectMany(o => o.Edges()).ToHashSet();
+        var w = Catalog.Doors[raw.Type].Width;
+        bool Good(Door d)
+        {
+            if (WallSnap.Fits(d, walls, doorEdges)) return _state.CanDoor(d) is null or "msg_no_money" or "msg_needs_research";
+            return SwapTarget(d) != null;
+        }
+        return WallSnap.SnapDoor(raw.Type, w, raw.Floor, p.X, p.Y, Good);
+    }
+
+    /// <summary>
+    /// The new wall edges of a drag from corner a to corner b: the sides of a box when the drag is at least
+    /// <see cref="GameState.BoxFrom"/> metres both ways (like the fence tool), else a straight wall joined to the walls it
+    /// stops just short of. Edges that already have a wall (or the facade) are left out.
+    /// </summary>
+    List<(int x, int z, int dir)> DragEdges(Vector2I a, Vector2I b)
+    {
+        var walls = ViewWalls();
+        List<(int x, int z, int dir)> edges;
+        if (GameState.WallBox(a.X, a.Y, b.X, b.Y) != null) edges = GameState.WallDragEdges(a.X, a.Y, b.X, b.Y);
+        else { var (ja, jb) = JoinedWall(a, b); edges = GameState.WallLine(ja.X, ja.Y, jb.X, jb.Y); }
+        return edges.Where(e => !walls.Contains(e)).ToList();
+    }
+
+    void PlaceWall(Vector2I a, Vector2I b, Vector2 mouse)
     {
         var glass = _item.Arg == 1;
-        var line = GameState.WallLine(a.X, a.Y, b.X, b.Y);
+        var line = DragEdges(a, b);
         if (line.Count == 0) return;
+        var floor = _world.ViewFloor;
         _state.Planning = _planMode;
-        var why = _state.CanWalls(_world.ViewFloor, line, out _, glass);
+        var why = _state.CanWalls(floor, line, out _, glass);
         _state.Planning = false;
         if (why != null) { if (why != "msg_nothing_changed") Fail(why); return; }
         var before = UndoHistory.Take(_state);
         PlanBegin(true);
-        _state.AddWalls(_world.ViewFloor, a.X, a.Y, b.X, b.Y, glass);
+        _state.AddWallEdges(floor, line, glass);
         PlanEnd();
         Record(before, _item.NameKey);
         _hud.UpdateStats(_state);
+        // a box of walls straight away offers its door: the door tool opens with the door on the best spot
+        if (GameState.WallBox(a.X, a.Y, b.X, b.Y) is { } box) OfferDoor(floor, box, mouse);
+    }
+
+    // ---------------- door offer after a box of walls ----------------
+    /// <summary>The box whose door is on offer (floor, cell rectangle), or null.</summary>
+    (int floor, (int x, int z, int w, int d) box)? _offer;
+    /// <summary>Where the mouse was when the box was drawn; the offer stays put until it moves away from there.</summary>
+    Vector2 _offerAnchor;
+    bool _offerLeft;
+    /// <summary>The wall tool to go back to once the door is in (or skipped).</summary>
+    BuildItem _offerReturn;
+
+    void OfferDoor(int floor, (int x, int z, int w, int d) box, Vector2 mouse)
+    {
+        var type = _state.BoxDoorType(box.x, box.z);
+        if (_state.SuggestDoor(floor, box.x, box.z, box.w, box.d, type) == null) return;
+        var back = _item;
+        _hud.Pick(new BuildItem(Mode.Door, (int)type));
+        _offer = (floor, box); _offerAnchor = mouse; _offerLeft = false; _offerReturn = back;
+        UpdateGhost();
+    }
+
+    /// <summary>The offered door in the door type picked now (the player may pick another type in the tray), or null.</summary>
+    Door OfferedDoor()
+    {
+        if (_offer is not { } o || _item.Mode != Mode.Door || o.floor != _world.ViewFloor) return null;
+        return _state.SuggestDoor(o.floor, o.box.x, o.box.z, o.box.w, o.box.d, (DoorType)_item.Arg);
+    }
+
+    /// <summary>Door placed or skipped: back to the wall tool.</summary>
+    void EndOffer()
+    {
+        if (_offer == null) return;
+        _offer = null;
+        _hud.Pick(_offerReturn);
     }
 
     /// <summary>The cells the paint tool would colour now: the drag, or with "whole space" every cell of the spaces under it.</summary>
@@ -1089,10 +1298,10 @@ public partial class Main : Node3D
                 var cellar = _basement && GameState.BasementAllowed(kind);
                 var why = _dragStart == null ? null : _state.CanBuild(kind, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _floors, cellar);
                 var cost = GameState.BuildingCost(kind, r.Size.X, r.Size.Y, _floors, cellar);
-                var text = _dragStart == null ? null : $"{Dim(r)} · {Loc.T("hud_floors_n", _floors)}" + (cellar ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Ui.Money(cost)}" + (why != null ? "\n" + Loc.T(why) : "");
+                var text = _dragStart == null ? null : $"{Dim(r)} · {Loc.T(_floors == 1 ? "hud_floors_one" : "hud_floors_n", _floors)}" + (cellar ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Ui.Money(cost)}" + (why != null ? "\n" + Loc.T(why) : "");
                 _world.ShowGhostRect(r, why == null ? Brand.Ok : Brand.Critical, 0, text);
                 break;
-            case Mode.Room when !_roomWalls:
+            case Mode.Room when !_roomWalls && !ZoneDrag(r):
             {
                 // the paint tool: tint the cells in the room colour; a room of another type under the brush changes as a whole
                 var pt = (RoomType)_item.Arg;
@@ -1111,22 +1320,25 @@ public partial class Main : Node3D
                 var line = WallDrag();
                 var glass = _item.Arg == 1;
                 var wwhy = _state.CanWalls(_world.ViewFloor, line, out var free, glass);
-                var wtext = _wallStart == null ? null : $"{Loc.T(_item.NameKey)} · {free.Count} m · {Ui.Money(GameState.WallCost(free.Count, glass))}" + (wwhy != null && wwhy != "msg_nothing_changed" ? "\n" + Loc.T(wwhy) : "");
+                var boxed = _wallStart is { } ws && Corner(_hoverPoint) is var we && GameState.WallBox(ws.X, ws.Y, we.X, we.Y) != null;
+                var wtext = _wallStart == null ? null : (boxed ? Loc.T("hud_wall_box") + "\n" : "") + $"{Loc.T(_item.NameKey)} · {free.Count} m · {Ui.Money(GameState.WallCost(free.Count, glass))}" + (wwhy != null && wwhy != "msg_nothing_changed" ? "\n" + Loc.T(wwhy) : "");
                 _world.ShowGhostWalls(line, free.ToHashSet(), _world.ViewFloor, wtext, glass);
                 break;
             }
             case Mode.Room:
                 var rt = (RoomType)_item.Arg;
                 var rwhy = _dragStart == null ? null : _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
-                var rtext = _dragStart == null ? null : $"{Loc.T(Catalog.Rooms[rt].NameKey)} · {Dim(r)} · {Ui.Money(Catalog.RoomCost(r.Size.X, r.Size.Y))}" + (rwhy != null ? "\n" + Loc.T(rwhy) : "");
+                var rtext = _dragStart == null ? null : $"{Loc.T(Catalog.Rooms[rt].NameKey)} · {Dim(r)} · {Ui.Money(Catalog.RoomCost(r.Size.X, r.Size.Y))}"
+                    + (rwhy == null && GameState.IsZone(rt) ? "\n" + Loc.T("hud_zone_walls") : "") + (rwhy != null ? "\n" + Loc.T(rwhy) : "");
                 // rooms are drawn on the building's floor slab, not on the ground under it
                 _world.ShowGhostRect(r, rwhy == null ? new Color(Catalog.Rooms[rt].Color) : Brand.Critical, WorldView.Base(_world.ViewFloor), rtext, outline: true);
                 break;
             case Mode.Door:
-                var door = DoorAt(_hoverPoint);
+                var door = SnappedDoor(_hoverPoint);
                 if (SwapTarget(door) is { } swap)
                     _world.ShowGhostDoor(new Door { Type = door.Type, X = swap.X, Z = swap.Z, Dir = swap.Dir, Floor = swap.Floor }, _state.CanSwapDoor(swap, door.Type) == null);
-                else _world.ShowGhostDoor(door, _state.CanDoor(door) == null);
+                else _world.ShowGhostDoor(door, _state.CanDoor(door) == null,
+                    OfferedDoor() is { } od && od.X == door.X && od.Z == door.Z && od.Dir == door.Dir ? Loc.T("hud_door_offer") : null);
                 break;
             case Mode.Object:
                 var gk = (ObjKind)_item.Arg;
@@ -1251,6 +1463,11 @@ public partial class Main : Node3D
         _hud.UpdateStats(_state);
     }
 
+    /// <summary>An office zone dragged with the paint tool on open floor is built with its own walls and door, like
+    /// "Room with walls" (painting a space that walls already close in, or over a room, stays painting).</summary>
+    bool ZoneDrag(Rect2I r) => _item.Mode == Mode.Room && !_roomFill
+        && _state.ZoneWantsWalls((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
+
     void ApplyDrag(Vector2I a, Vector2I b, Rect2I r)
     {
         var before = UndoHistory.Take(_state);
@@ -1267,7 +1484,7 @@ public partial class Main : Node3D
                 if (uw != null && uw != "msg_nothing_changed") Fail(uw);
                 else if (uw == null && _state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
                 break;
-            case Mode.Room when !_roomWalls:
+            case Mode.Room when !_roomWalls && !ZoneDrag(r):
                 var pw = _state.PaintRoom((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _roomFill);
                 if (pw != null && pw != "msg_nothing_changed") Fail(pw);
                 else if (_state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
@@ -1298,14 +1515,11 @@ public partial class Main : Node3D
                 if (!_sim.YardCells().Any()) _hud.Notify(Loc.T("msg_need_yard"), Brand.Amber);
                 break;
             case Mode.Room:
-                var rt = (RoomType)_item.Arg;
-                var rw = _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
-                if (rw != null) { Fail(rw); break; }
-                var added = _state.AddRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
-                // an office zone puts its own door in on the corridor side (Sim/OfficeZones.cs)
-                if (added != null && GameState.IsZone(rt) && _state.PlaceZoneDoors(added).Count == 0 && !_state.DoorsOf(added).Any())
-                    _hud.Notify(Loc.T("msg_zone_no_door"), Brand.Amber);
-                FocusRoom(_state.Rooms.FirstOrDefault(x => x.Id == added?.Id) ?? added);
+                // a room with its own walls; an office zone also puts its own door in on the corridor side (Sim/OfficeZones.cs)
+                var added = _state.DragZone((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, out var rw, out var doorless);
+                if (added == null) { Fail(rw); break; }
+                if (doorless) _hud.Notify(Loc.T("msg_zone_no_door"), Brand.Amber);
+                FocusRoom(added);
                 break;
             case Mode.Row:
                 var k = (ObjKind)_item.Arg;
@@ -1363,6 +1577,7 @@ public partial class Main : Node3D
         PlanEnd();
         Record(before, Catalog.Doors[d.Type].NameKey);
         _hud.UpdateStats(_state);
+        EndOffer();
     }
 
     bool RoofItem => _item.Mode == Mode.Object && Catalog.Objects[(ObjKind)_item.Arg].Where == Where.OutsideOrRoof;
@@ -1558,6 +1773,7 @@ public partial class Main : Node3D
                 {
                     DownReason.Heat or DownReason.Suppressed => "⚠ " + Loc.T("inspect_down_heat"),
                     DownReason.NoPdu => "⚠ " + Loc.T("inspect_down_nopdu"),
+                    DownReason.NoLiquid => "⚠ " + Loc.T("inspect_down_liquid"),
                     DownReason.PduFull => "⚠ " + Loc.T("inspect_down_pdufull"),
                     DownReason.NoHall => "⚠ " + Loc.T("inspect_down_nohall"),
                     DownReason.Chain => "⚠ " + Loc.T("inspect_down_chain"),
@@ -1568,6 +1784,12 @@ public partial class Main : Node3D
                     : Loc.T("inspect_rack_feed_one", fa.Kind == PowerNodeKind.Busbar ? PowerPanel.NodeName(fa) : fa.Name, fa.Side == FeedSide.A ? "B" : "A"));
                 if (!infra.Down.Contains(o.Id)) lines.Add(_state.Net.Offline.Contains(o.Id) ? "⚠ " + Loc.T("inspect_offline") : Loc.T("inspect_online"));
                 if (hall?.Type == RoomType.DataHall) lines.Add(Loc.T("inspect_hall_code", _state.HallCode(hall)));
+                if (_state.HostRackOf(o) == HostRack.Gpu)
+                {
+                    // phase E: a GPU rack of the hosting company's AI cloud
+                    var t = _state.GpuRackTier;
+                    lines.Add(Loc.T("inspect_gpu_rack", Loc.T(t.Key), t.Kw.ToString("0"), t.Gpus));
+                }
                 var outage = OutageFor(o, infra);
                 if (outage != null)
                 {
@@ -1576,6 +1798,11 @@ public partial class Main : Node3D
                 }
                 var owner = _state.RackOwners().TryGetValue(o.Id, out var dealId) ? _state.DealById(dealId) : null;
                 lines.Add(owner != null ? Loc.T("inspect_rented", CompanyPanel.DealName(owner)) : hall?.Zone == HallZone.PerU ? Loc.T("inspect_peru") : Loc.T("inspect_for_sale"));
+            }
+            if (o.Kind == ObjKind.Cdu && _state.RoomAt(o.X, o.Z, o.Floor) is { } cduHall)
+            {
+                var hi = infra.Halls.FirstOrDefault(h => h.Room == cduHall);
+                lines.Add(Loc.T("inspect_cdu", HostingCatalog.CduKw.ToString("0"), Math.Round(hi?.CduNeedKw ?? 0).ToString("0"), Math.Round(hi?.CduKw ?? 0).ToString("0")));
             }
             if (d.Ports > 0) lines.Add(Loc.T("inspect_ports", d.Ports) + (d.Gbps > 0 ? $" · {d.Gbps:0} Gbit/s" : ""));
             if (o.Kind == ObjKind.FiberPit)
@@ -1687,6 +1914,10 @@ public partial class Main : Node3D
                     actions.Add((OutageUi.FixText(outage), () => FixOutage(fix), true));
                 }
                 var hall = r;
+                // multi-site M4: fire protection of the hall
+                lines.Add(r.GasSuppression ? "✓ " + Loc.T("inspect_gas") : r.Upgrade == 3 ? "⟳ " + Loc.T("res_gas_busy") : "• " + Loc.T("inspect_no_gas"));
+                if (!r.GasSuppression && r.Upgrade != 3 && r.Stage == Stage.Done)
+                    actions.Add((Loc.T("action_gas", Ui.Money(GameState.GasCost(r))), () => Act(_state.InstallGas(hall)), _state.CanGas(r) == null));
                 hallBody = (report.Sig() + Loc.Language + HallCard.Tab, () => HallCard.Build(_state, report, u => ApplyHallUpgrade(hall, u),
                     () => OpenPowerTree(infra.Tree?.SourcesIn(hall).FirstOrDefault(n => n.Obj != null)?.Obj), () => OpenPanel(PanelKind.Network, NetworkPanel.TabTree), RefreshInspectNow));
                 // what the hall is sold as and for whom is set only in Company › Contracts (sketch board 7); here it is shown
@@ -1707,8 +1938,21 @@ public partial class Main : Node3D
                 var chairs = _state.Objects.Count(x => x.Kind == ObjKind.Chair && x.Floor == r.Floor && r.Contains(x.X, x.Z));
                 lines.Add(r.Type == RoomType.Executive
                     ? (desks > 0 && chairs > 0 && r.Stage == Stage.Done ? Loc.T("inspect_office_ready") : "⚠ " + Loc.T("inspect_office_needs"))
-                    : Loc.T("inspect_workplaces", desks));
+                    : Loc.N("inspect_workplaces", desks, desks));
                 actions.Add((Loc.T("co_tab_org"), () => OpenCompany(CompanyPanel.TabOrg), true));
+            }
+            if (_state.CanWallZone(r))
+            {
+                // a zone painted on open floor (before zones built their own walls): give it walls and a door
+                var open = r;
+                lines.Add("⚠ " + Loc.T("inspect_zone_open"));
+                actions.Add((Loc.T("action_zone_walls", Ui.Money(Catalog.RoomCost(r.W, r.D))), () =>
+                {
+                    var before = UndoHistory.Take(_state);
+                    var why = _state.WallZone(open);
+                    Record(before, "action_zone_walls");
+                    Act(why);
+                }, true));
             }
             if (GameState.Furnishable(r.Type) && r.Stage == Stage.Done)
             {
@@ -1762,7 +2006,7 @@ public partial class Main : Node3D
         {
             var lines = new List<string>
             {
-                $"{b.W} × {b.D} m · {Loc.T("hud_floors_n", b.Floors)}" + (b.Basement ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Loc.T("facade_" + b.Facade.ToString().ToLowerInvariant())}",
+                $"{b.W} × {b.D} m · {Loc.T(b.Floors == 1 ? "hud_floors_one" : "hud_floors_n", b.Floors)}" + (b.Basement ? $" + {Loc.T("hud_floor_basement")}" : "") + $" · {Loc.T("facade_" + b.Facade.ToString().ToLowerInvariant())}",
                 b.Stage == Stage.Done ? Loc.T("inspect_ready") : $"{Loc.T("stage_" + b.Stage.ToString().ToLowerInvariant())} · {Mathf.RoundToInt(GameState.Progress(b) * 100)}%",
             };
             if (b.Stage != Stage.Done) lines.Add(Loc.T("inspect_material", b.Material, GameState.MaterialNeed(b)));
@@ -1774,6 +2018,11 @@ public partial class Main : Node3D
                 var tb = b;
                 bActions.Add((b.Floors >= Catalog.MaxFloors ? Loc.T("action_add_level_max") : Loc.T("action_add_level", Ui.Money(GameState.LevelCost(b))),
                     () => Act(_state.AddLevel(tb)), _state.CanAddLevel(b) == null));
+                // multi-site M4: lightning rods and flood barriers
+                if (b.LightningRods || b.FloodGuard)
+                    lines.Add("✓ " + string.Join(" · ", new[] { b.LightningRods ? Loc.T("insp_rods") : null, b.FloodGuard ? Loc.T("insp_guard") : null }.Where(x => x != null)));
+                if (!b.LightningRods) bActions.Add((Loc.T("action_rods", Ui.Money(GameState.RodsCost(b))), () => Act(_state.Protect(tb, true)), _state.CanProtect(b, true) == null));
+                if (!b.FloodGuard) bActions.Add((Loc.T("action_guard", Ui.Money(_state.GuardCost(b))), () => Act(_state.Protect(tb, false)), _state.CanProtect(b, false) == null));
             }
             _hud.Inspect(Loc.T(Catalog.Buildings[b.Kind].NameKey), lines, bActions);
             return;
@@ -1788,14 +2037,19 @@ public partial class Main : Node3D
     string ZoneCapacity(Room r)
     {
         int N(params ObjKind[] k) => _state.In(r, k).Count();
+        static string Cap(string key, int n) => Loc.N(key, n, n);
         return r.Type switch
         {
-            RoomType.Office or RoomType.Executive => Loc.T("zone_cap_desks", N(ObjKind.Desk)),
-            RoomType.Meeting or RoomType.Canteen => Loc.T("zone_cap_seats", N(ObjKind.Chair)),
-            RoomType.Lounge => Loc.T("zone_cap_seats", N(ObjKind.Sofa) * 2 + N(ObjKind.Chair, ObjKind.Armchair)),
-            RoomType.Noc or RoomType.Security => Loc.T("zone_cap_consoles", N(ObjKind.Desk)),
-            RoomType.Soc => Loc.T("zone_cap_consoles", N(ObjKind.SocDesk)),
-            RoomType.Lab => Loc.T("zone_cap_benches", N(ObjKind.LabBench)),
+            RoomType.Office or RoomType.Executive => Cap("zone_cap_desks", N(ObjKind.Desk)),
+            RoomType.Meeting or RoomType.Canteen => Cap("zone_cap_seats", N(ObjKind.Chair)),
+            RoomType.Lounge => Cap("zone_cap_seats", N(ObjKind.Sofa) * 2 + N(ObjKind.Chair, ObjKind.Armchair)),
+            RoomType.Noc or RoomType.Security => Cap("zone_cap_consoles", N(ObjKind.Desk)),
+            RoomType.Soc => Cap("zone_cap_consoles", N(ObjKind.SocDesk)),
+            RoomType.Lab => Cap("zone_cap_benches", N(ObjKind.LabBench)),
+            RoomType.SupportFloor => Cap("zone_cap_desks", N(ObjKind.Desk)),
+            RoomType.Gallery => Cap("zone_cap_view", _state.GallerySpots(r).Count),
+            RoomType.BurnIn => Cap("zone_cap_burnin", N(ObjKind.BurnInRack) * HostingCatalog.BurnInSlots),
+            RoomType.Refurbish => Cap("zone_cap_refurb", N(ObjKind.RefurbBench) * GameState.BenchPerDay),
             _ => "",
         } + " · " + Loc.T("zone_cap_area", r.Area);
     }
@@ -1836,6 +2090,14 @@ public partial class Main : Node3D
         // time what placing one more rack costs (state change plus rebuilding the 3D world), as the player feels it
         sw.Restart(); s.AddObject(ObjKind.Rack, 67, 6, 0, 0); _world.Sync(0); var rebuildMs = Bench.Ms(sw);
         sw.Restart(); s.Touch(); _world.Sync(0); var fullMs = Bench.Ms(sw);
+        // one rebuild of each overlay (they rebuild twice a second while shown)
+        var overlay = new List<string>();
+        foreach (var m in new[] { OverlayMode.Power, OverlayMode.Cooling, OverlayMode.Network })
+        {
+            _world.Overlay.Mode = m;
+            sw.Restart(); _world.Overlay.Sync(s, 0); overlay.Add($"\"{m.ToString().ToLowerInvariant()}\": {Bench.Ms(sw):0}");
+        }
+        _world.Overlay.Mode = OverlayMode.None;
         var parts = new List<string>();
         var views = new (string name, float dist, Vector3 target)[]
         {
@@ -1853,7 +2115,7 @@ public partial class Main : Node3D
             _benchSample = null;
         }
         var live = s.Objects.Count(o => o.Kind == ObjKind.Rack);
-        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
+        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"overlay_rebuild_ms\": {{{string.Join(", ", overlay)}}}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
         GD.Print(json);
         if (oi >= 0) System.IO.File.WriteAllText(args[oi + 1], json);
         GetTree().Quit();
@@ -1946,6 +2208,7 @@ public partial class Main : Node3D
             if (args.Contains("--glass")) _cam.SetView(0.35f, 0.42f, 13, new Vector3(22, 0.8f, 15));
             if (args.Contains("--inspect")) Inspect(new Vector2I(10, 10));
         }
+        else if (args.Contains("--tour-demo")) TourDemo(args);
         else if (args.Contains("--lobby-demo"))
         {
             // the lobby at the main entrance: counter facing the doors, logo wall, kiosk, waiting corner, speed gates and a guard
@@ -2043,6 +2306,36 @@ public partial class Main : Node3D
                     _hud.OpenCategory("cat_rooms");
                     _hud.Pick(new BuildItem(Mode.Wall, 0));
                     _wallStart = new Vector2I(4, 15); _hoverPoint = new Vector2(16, 15);
+                    UpdateGhost();
+                    break;
+                case "join":
+                    // forgiving walls: the drag stops a metre short at both ends and is joined to the facade and the cross wall
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Wall, 0));
+                    _wallStart = new Vector2I(5, 15); _hoverPoint = new Vector2(15.1f, 15.3f);
+                    UpdateGhost();
+                    break;
+                case "box":
+                    // walls as a box: corner to corner in the hall's corner, only the two missing sides go up
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Wall, 0));
+                    _wallStart = new Vector2I(4, 4); _hoverPoint = new Vector2(10.1f, 7.1f);
+                    UpdateGhost();
+                    break;
+                case "offer":
+                    // the box is up and its door is on offer
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Wall, 0));
+                    PlaceWall(new Vector2I(4, 4), new Vector2I(10, 7), new Vector2(10.1f, 7.1f));
+                    _hoverPoint = new Vector2(10.1f, 7.1f);
+                    UpdateGhost();
+                    _cam.SetView(0.4f, 0.95f, 15, new Vector3(9, 0, 7));
+                    break;
+                case "door":
+                    // forgiving doors: the cursor is half a metre off the wall, the door slides onto it and shows green
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Door, (int)DoorType.Double));
+                    _hoverPoint = new Vector2(15.4f, 9.8f);
                     UpdateGhost();
                     break;
                 case "paint":
@@ -2453,6 +2746,8 @@ public partial class Main : Node3D
             _fp.Yaw = v[3]; _fp.Pitch = v.Length > 4 ? v[4] : -0.1f;
             if (args.Contains("--badged")) { _world.Sync(0); _world.Badge(_fp.Feet, _fp.Floor); }
         }
+        // --inspect-demo [card|fault|thermal|locked]: round Z3, rack inspection in first person
+        if (args.Contains("--inspect-demo") && _state != null) InspectDemo(args);
         if (args.Contains("--rack-closeup") && _state != null)
         {
             // first person in front of a rack that stands with its front door open (cold aisle side), looking at the servers
@@ -2480,7 +2775,28 @@ public partial class Main : Node3D
         }
         if (args.Contains("--rep-demo")) RepDemo();
         if (args.Contains("--growth-demo")) GrowthDemo();
+        if (args.Contains("--hosting-demo"))
+        {
+            HostingDemo(args.Contains("--hosting-hall"));
+            // hosting phase D: --hosting-event Viral|Miner|DnsIntern|Oops|RivalDown puts an event on the overview,
+            // --host-vans x[,x..] puts the hosting company's vans on the public road
+            var hev = Array.IndexOf(args, "--hosting-event");
+            if (hev >= 0 && hev + 1 < args.Length && Enum.TryParse<HostEventKind>(args[hev + 1], out var hk)) { _state.TriggerHostEvent(hk, 3); _state.ClearNotes(); }
+            var hvi = Array.IndexOf(args, "--host-vans");
+            if (hvi >= 0 && hvi + 1 < args.Length)
+                foreach (var (x, i) in args[hvi + 1].Split(',').Select((v, i) => (float.Parse(v, System.Globalization.CultureInfo.InvariantCulture), i))) _world.DemoVan(x, i % 2 == 0);
+            if (args.Contains("--overlay-network")) SetOverlay(OverlayMode.Network);
+            // the demo resets the camera: --cam yaw,pitch,distance,x,z wins again
+            var hci = Array.IndexOf(args, "--cam");
+            if (hci >= 0 && hci + 1 < args.Length)
+            {
+                var v = args[hci + 1].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                _cam.SetView(v[0], v[1], v[2], new Vector3(v[3], 0, v[4]));
+            }
+        }
         if (args.Contains("--progress-demo")) await ProgressDemo();
+        var wdi = Array.IndexOf(args, "--weekly-demo");
+        if (wdi >= 0 && _state != null) WeeklyDemo(wdi + 1 < args.Length ? args[wdi + 1] : "panel");
         if (args.Contains("--photo")) StartPhoto();
         if (args.Contains("--award-demo")) AwardDemo(args.Contains("--close"));
         if (args.Contains("--plan-demo")) PlanDemo();
@@ -2598,6 +2914,18 @@ public partial class Main : Node3D
                 Inspect(free);
             }
         }
+        // --campus-demo [map|growth|switched]: multi-site M1/M2, a second campus in Frankfurt being built (tabs, region map, Growth › Locations);
+        // --map-city <id> and --map-plot <id> open the map on a city or plot, --map-layers plots,power,fiber,rivals picks the layers, --map-hour H sets the clock
+        if (args.Contains("--campus-demo") && _state != null) CampusDemo(args);
+        // --backbone-demo [map|card|plan|contracts|mmr|post]: multi-site M3, the backbone between campuses and geo contracts
+        if (args.Contains("--backbone-demo") && _state != null) BackboneDemo(args);
+        // --disaster-demo [flood|lightning|fire|gas|drill|map|panel]: multi-site M4, disasters and the DR test
+        if (args.Contains("--disaster-demo") && _state != null) DisasterDemo(args);
+        // --audit-demo [card|plaque]: round Z1, the inspector's red flags and the findings card; --tour-demo is a new site (above)
+        if (args.Contains("--audit-demo") && _state != null) AuditDemo(args);
+        // --heat-demo [panel|map] and --lifecycle-demo [panel|racks|ewaste|pickup]: round Z2, waste heat and the server lifecycle
+        if (args.Contains("--heat-demo") && _state != null) HeatDemo(args);
+        if (args.Contains("--lifecycle-demo") && _state != null) LifecycleDemo(args);
         // --bms-demo: a second datacenter with three more halls in different states, then building management (infra sketch board 9)
         if (args.Contains("--bms-demo") && _state != null)
         {
@@ -2948,6 +3276,64 @@ public partial class Main : Node3D
         s.SetInsurance(1);
         for (var d = 0; d < 200; d++) s.Advance(24);
         SetState(s);
+    }
+
+    /// <summary>Hosting phase A screenshots: a hosting company that has been running for most of a year on two cloud halls.</summary>
+    void HostingDemo(bool withHall = false)
+    {
+        var s = _state;
+        if (withHall) HostingHallDemo(s);
+        s.Options.Creative = false; s.Options.Events = false;
+        s.Grandfathered = Enum.GetValues<Exec>().ToList();
+        s.Money = 400_000_000;
+        foreach (var o in s.Objects) if (o.Status != ObjStatus.Live && o.Kind != ObjKind.Rack) o.Status = ObjStatus.Live;
+        s.StartHosting("PolderCloud");
+        foreach (var hall in s.Rooms.Where(r => r.Type == RoomType.DataHall).Take(2)) hall.Zone = HallZone.OwnCloud;
+        s.Researched.Add("cool_liquid");
+        s.SetHostPolicy(HostPolicy.Stock, 2);
+        s.SetHostPolicy(HostPolicy.Marketing, 2);
+        s.OrderServers(80);
+        s.Support247 = true;
+        for (var d = 0; d < 300; d++)
+        {
+            if (d == 120) s.StartCampaign(2);
+            var deal = s.Hosting.BigDeals.FirstOrDefault(b => !b.Signed);
+            if (deal != null && s.Hosting.BigDeals.Count(b => b.Signed) == 0) s.SignHostDeal(deal);
+            s.Advance(24);
+        }
+        s.Hours = Math.Floor(s.Hours / 24) * 24 + 20.5;
+        s.ClearNotes();
+        SetState(s);
+        if (withHall)
+        {
+            // daylight, looking into the ground floor; the gongs mid-swing
+            s.Hours = Math.Floor(s.Hours / 24) * 24 + 14;
+            SetView(0, false);
+            _world.StrikeGongs(0.35f);
+        }
+    }
+
+    /// <summary>Hosting phase C screenshots (--hosting-demo --hosting-hall): the lounge becomes the support floor (wall,
+    /// desks, gong), the warehouse a burn-in room, and the meet-me room gets a DDoS scrubber.</summary>
+    static void HostingHallDemo(GameState s)
+    {
+        var lounge = s.Rooms.First(r => r.Type == RoomType.Lounge && r.Floor == 0);
+        s.SetRoomType(lounge, RoomType.SupportFloor);
+        var sf = s.Rooms.First(r => r.Type == RoomType.SupportFloor);
+        var a = s.Refurnish(sf);
+        var wh = s.Buildings.First(b => b.Kind == BuildingKind.Warehouse);
+        wh.Stage = Stage.Done;
+        var burn = s.AddRoom(RoomType.BurnIn, wh.X, wh.Z, wh.W, wh.D, 0);
+        burn.Stage = Stage.Done;
+        s.PlaceZoneDoors(burn);
+        var b2 = s.Refurnish(burn);
+        PlacedObject scrub = null;
+        foreach (var (x, z) in new[] { (33, 25), (33, 22), (30, 25), (32, 25), (31, 25) })
+            if ((scrub = s.AddObject(ObjKind.DdosScrubber, x, z, 0, 0)) != null) break;
+        foreach (var o in s.Objects) if (o.Status != ObjStatus.Live && o.Kind != ObjKind.Rack) o.Status = ObjStatus.Live;
+        GD.Print($"hosting hall demo: support floor {a} pieces, burn-in {b2} pieces, scrubber {(scrub == null ? "none" : $"{scrub.X},{scrub.Z}")}, plot {s.PlotSize}, " +
+                 $"wall {string.Join(";", s.Objects.Where(o => o.Kind == ObjKind.HostingWall).Select(o => $"{o.X},{o.Z},r{o.Rot}"))}, gong {string.Join(";", s.Objects.Where(o => o.Kind == ObjKind.Gong).Select(o => $"{o.X},{o.Z},r{o.Rot}"))}, " +
+                 $"hosting halls {string.Join(";", s.Rooms.Where(GameState.IsHostingHall).Select(r => $"{r.X},{r.Z},{r.W}x{r.D}"))}");
     }
 
     void RepDemo()

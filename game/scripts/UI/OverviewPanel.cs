@@ -108,7 +108,7 @@ public partial class OverviewPanel : Modal
         var inf = s.Infra; var net = s.Net; var c = s.Creative;
         var faults = s.Objects.Count(o => o.Broken && o.Noticed);
         var leads = s.Deals.Count(d => d.State == DealState.Lead);
-        var active = s.Deals.Count(d => d.State == DealState.Active);
+        var active = s.Deals.Count(d => d.State == DealState.Active && !d.Mirror);
         string Pct(double r) => N(Math.Round(r * 100)) + "%";
         var powerRatio = inf.UsableItKw > 0 ? inf.ItDemandKw / inf.UsableItKw : 0;
         return new()

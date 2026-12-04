@@ -14,7 +14,7 @@ public record AchievementDef(string Id, string Icon, Func<GameState, bool> Check
 /// <summary>Step 11: achievements. Checked once a game day; also remembered over all savegames (Core.Profile).</summary>
 public static class Achievements
 {
-    public const string Photo = "photographer", Walk = "tourist", Timelapse = "director_cut";
+    public const string Photo = "photographer", Walk = "tourist", Timelapse = "director_cut", Inspect = "look_inside";
 
     public static readonly AchievementDef[] All =
     {
@@ -32,8 +32,8 @@ public static class Achievements
         new("carriers_4", "cat_network", s => s.Net.Carriers.Count(c => c.Up && !c.Def.Ix) >= 4),
         new("tbit", "cat_network", s => s.Net.DemandGbps >= 1000),
         new("first_contract", "contract", s => s.Deals.Any(d => d.State == DealState.Active && !d.Legacy)),
-        new("clients_25", "cat_customers", s => s.Deals.Count(d => d.State == DealState.Active) >= 25),
-        new("clients_100", "cat_customers", s => s.Deals.Count(d => d.State == DealState.Active) >= 100),
+        new("clients_25", "cat_customers", s => s.Deals.Count(d => d.State == DealState.Active && !d.Mirror) >= 25),
+        new("clients_100", "cat_customers", s => s.Deals.Count(d => d.State == DealState.Active && !d.Mirror) >= 100),
         new("millionaire", "money", s => s.Money >= 1_000_000, Money: true),
         new("revenue_1m", "money", s => s.MonthlyRevenue + s.HostingMonthly >= 1_000_000, Money: true),
         new("profit_month", "money", s => s.LastMonthProfit > 0 && s.Stats.Count >= 30, Money: true),
@@ -47,16 +47,22 @@ public static class Achievements
         new("second_site", "globe", s => s.Sites.Count >= 1),
         new("countries_3", "globe", s => s.OpenCountries.Count >= 3),
         new("hosting", "cloud", s => s.Hosting.Started),
+        new("hosting_1k", "cloud", s => s.Hosting.TotalCustomers >= 1_000),
         new("hosting_10k", "cloud", s => s.Hosting.TotalCustomers >= 10_000),
+        new("hosting_clean_year", "check", s => s.Hosting.Started && s.DaysWithoutMajor >= 365 && s.Hosting.TotalCustomers >= 200),
+        new("hosting_black_friday", "star", s => s.Hosting.BlackFridays >= 1),
         new("uptime_30", "check", s => s.UptimeStreak >= 30 && s.LiveRacks >= 20),
         new("uptime_365", "check", s => s.UptimeStreak >= 365 && s.LiveRacks >= 50),
         new("year_1", "dashboard", s => s.Hours >= 365 * 24),
         new("year_10", "dashboard", s => s.Hours >= 3650 * 24),
         new("campus_256", "cat_land", s => s.PlotSize >= 256),
         new("dc_of_year", "trophy", null),
+        new("weekly_medal", "medal", s => s.Weekly != null && s.ScenarioMedal >= 1),
+        new("weekly_gold", "medal", s => s.Weekly != null && s.ScenarioMedal >= 3),
         new(Photo, "camera", null),
         new(Walk, "walk", null),
         new(Timelapse, "film", null),
+        new(Inspect, "walk", null),
     };
 
     public static readonly Dictionary<string, AchievementDef> ById = All.ToDictionary(a => a.Id);
@@ -75,6 +81,7 @@ public partial class GameState
     /// <summary>Earn an achievement; returns false when it was already earned, unknown or does not count here.</summary>
     public bool Unlock(string id)
     {
+        if (Branch) return Head.Unlock(id);
         if (!Achievements.ById.TryGetValue(id, out var def) || Achieved.Contains(id) || !Achievements.Counts(this, def)) return false;
         Achieved.Add(id);
         Notes.Add(("msg_achievement", "ach_" + id));

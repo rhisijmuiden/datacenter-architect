@@ -1,0 +1,122 @@
+key	en	nl
+# multi-site phase M4: visible disasters, countermeasures, failover to the partner campus and the DR test
+dis_flood	Flood	Overstroming
+dis_lightning	Lightning strike	Blikseminslag
+dis_fire	Fire in a hall	Brand in een hal
+dis_drill	DR test	DR-test
+obj_wadi	Wadi (rain garden)	Wadi (regentuin)
+obj_wadi_desc	A planted dip that takes the rain off roofs and paving in a downpour. One wadi takes 1,400 m².	Een beplante laagte die bij een wolkbreuk het water van daken en bestrating opvangt. Eén wadi neemt 1.400 m².
+msg_dis_flood	Flood: water got into {0}. The hall is out until it has dried.	Overstroming: er kwam water in {0}. De hal ligt eruit tot hij droog is.
+msg_dis_flood_held	Flood on the campus: the sills and barriers kept the water outside.	Wateroverlast op de campus: drempels en schotten hielden het water buiten.
+msg_dis_lightning	Lightning struck {0}: overvoltage took out equipment.	Blikseminslag bij {0}: overspanning legde apparatuur plat.
+msg_dis_lightning_held	Lightning struck the roof: the rods took it to earth, nothing broke.	Blikseminslag op het dak: de afleiders leidden hem af, er ging niets kapot.
+msg_dis_fire	Fire in {0}: sprinklers and the fire brigade. The hall is out for days.	Brand in {0}: sprinklers en brandweer. De hal ligt dagen plat.
+msg_dis_fire_held	Fire in {0}: the gas suppression put it out within a minute.	Brand in {0}: de gasblussing had hem binnen een minuut uit.
+msg_dis_over_flood	The water has gone. Report in Infrastructure › Resilience.	Het water is weg. Rapport bij Infrastructuur › Weerbaarheid.
+msg_dis_over_lightning	The storm has passed. Report in Infrastructure › Resilience.	Het onweer is voorbij. Rapport bij Infrastructuur › Weerbaarheid.
+msg_dis_over_fire	The fire brigade has left {0}. Report in Infrastructure › Resilience.	De brandweer is weg bij {0}. Rapport bij Infrastructuur › Weerbaarheid.
+msg_dis_over_drill	DR test of {0} done: everything is back home.	DR-test van {0} klaar: alles draait weer thuis.
+msg_drill_clean	DR test: {0} switched over to the partner campus without a hitch.	DR-test: {0} schakelde zonder problemen over naar de partnercampus.
+msg_drill_findings	DR test of {0}: the report has findings.	DR-test van {0}: het rapport heeft bevindingen.
+msg_dr_ask	Customers with a standby site ask when you last tested a failover.	Klanten met een uitwijklocatie vragen wanneer je de failover voor het laatst hebt getest.
+msg_rods_done	Lightning rods are on the roof.	De bliksemafleiders staan op het dak.
+msg_guard_done	Flood barriers are in place.	De waterkering is geplaatst.
+msg_gas_done	Gas suppression in {0} is done.	De gasblussing in {0} is klaar.
+ev_dis_flood	Flood: water in {0}	Overstroming: water in {0}
+ev_dis_flood_held	Flood: kept outside	Overstroming: buiten gehouden
+ev_dis_lightning	Lightning strike at {0}	Blikseminslag bij {0}
+ev_dis_lightning_held	Lightning strike: rods held	Blikseminslag: afleiders hielden
+ev_dis_fire	Fire in {0}	Brand in {0}
+ev_dis_fire_held	Fire in {0}: put out by gas	Brand in {0}: geblust met gas
+ev_drill	DR test of {0}	DR-test van {0}
+news_dis_flood	Flooding at a campus of {0}.	Wateroverlast op een campus van {0}.
+news_dis_lightning	Lightning hits a datacenter of {0}.	Bliksem slaat in bij een datacenter van {0}.
+news_dis_fire	Fire in a data hall of {0}.	Brand in een datazaal van {0}.
+book_cost_dr_drill	DR tests	DR-tests
+nav_tab_resilience	Resilience	Weerbaarheid
+gr_tab_resilience	Resilience	Weerbaarheid
+res_help	Floods, lightning and fire hit one campus at a time. Countermeasures keep the damage small, and customers with a copy on another campus run on there. The insurance of the head office pays part of the damage.	Overstromingen, bliksem en brand treffen steeds één campus. Tegenmaatregelen houden de schade klein, en klanten met een kopie op een andere campus draaien daar gewoon door. De verzekering van het hoofdkantoor betaalt een deel van de schade.
+res_off	Disasters are switched off for this game (New game › Disasters).	Rampen staan uit in dit spel (Nieuw spel › Rampen).
+res_ready	How ready is {0}?	Hoe goed is {0} voorbereid?
+res_flood	Flood	Overstroming
+res_lightning	Lightning	Bliksem
+res_fire	Fire	Brand
+res_flood_line	{0} wadis take {1} of the run-off · barriers on {2} of {3} buildings	{0} wadi's vangen {1} van het water op · waterkering bij {2} van {3} gebouwen
+res_lightning_line	Rods on {0} of {1} buildings · highest roof: {2}	Afleiders op {0} van {1} gebouwen · hoogste dak: {2}
+res_fire_line	Gas suppression in {0} of {1} data halls	Gasblussing in {0} van {1} datazalen
+res_yes	protected	beschermd
+res_no	not protected	niet beschermd
+res_wadi_tip	Place wadis from Build › Land on grass beside the paving.	Zet wadi's neer via Bouwen › Terrein, op gras naast de bestrating.
+res_buildings	Buildings	Gebouwen
+res_rods	Lightning rods {0}	Bliksemafleiders {0}
+res_guard	Flood barriers {0}	Waterkering {0}
+res_rods_have	✓ Rods	✓ Afleiders
+res_guard_have	✓ Barriers	✓ Waterkering
+res_floors	{0} floors	{0} verdiepingen
+res_basement	+ basement	+ kelder
+res_halls	Data halls	Datazalen
+res_gas	Gas suppression {0}	Gasblussing {0}
+res_gas_have	✓ Gas suppression	✓ Gasblussing
+res_gas_busy	Fitting gas suppression…	Gasblussing wordt aangelegd…
+res_drill	DR test	DR-test
+res_drill_help	Every quarter, on the first Sunday at 03:00, the NOC moves the hall with the most geo customers to the partner campus for four hours and back. Nothing goes down. You get a report, and a clean test gives reputation. Customers with active-passive or active-active expect it.	Elk kwartaal, op de eerste zondag om 03:00, schakelt het NOC de hal met de meeste geo-klanten vier uur om naar de partnercampus en weer terug. Er gaat niets plat. Je krijgt een rapport, en een schone test levert reputatie op. Klanten met active-passive of active-active verwachten het.
+res_drill_on	DR test every quarter ({0} per test)	DR-test elk kwartaal ({0} per test)
+res_drill_last	Last test: {0} · next: {1}	Laatste test: {0} · volgende: {1}
+res_drill_never	never	nooit
+res_drill_none	not planned	niet gepland
+res_drill_geo	Customers on two campuses here: {0} active-active, {1} active-passive	Klanten op twee campussen hier: {0} active-active, {1} active-passive
+res_drill_now	Run a DR test now	Nu een DR-test doen
+res_failover	A standby customer is back up in about {0} min (NOC and a recent test make it faster).	Een klant met uitwijk draait na ongeveer {0} min weer (een NOC en een recente test maken het sneller).
+res_reports	Incident reports	Incidentrapporten
+res_none	No incidents yet.	Nog geen incidenten.
+res_show	Report	Rapport
+res_hide	Close	Sluiten
+res_insurance	Insurance: {0} · Company › Risks	Verzekering: {0} · Bedrijf › Risico's
+inc_title	{0} · {1}	{0} · {1}
+inc_partner	{0} takes over · {1} Gbit/s →	{0} neemt over · {1} Gbit/s →
+inc_partner_drill	{0} takes the test load · {1} Gbit/s →	{0} neemt de testlast over · {1} Gbit/s →
+inc_no_partner	No other campus takes over	Geen andere campus neemt over
+inc_active	Failover active · {0}	Failover actief · {0}
+inc_test_running	Test running · {0}	Test loopt · {0}
+inc_done	Over · lasted {0}	Voorbij · duurde {0}
+inc_held	Countermeasure held	Tegenmaatregel hield stand
+inc_aa	Active-active ({0}): no outage	Active-active ({0}): geen uitval
+inc_ap	Active-passive ({0}): {1} min, within SLA	Active-passive ({0}): {1} min, binnen SLA
+inc_backup	Geo-backup ({0}): data safe, racks wait for repair	Geo-backup ({0}): data veilig, racks wachten op herstel
+inc_plain	Not geo-redundant: {0} racks down	Niet geo-redundant: {0} racks plat
+inc_nothing	No customer racks were hit	Geen klantracks geraakt
+inc_depth	Water {0} m deep at the peak	Water {0} m diep op het hoogst
+inc_broken	{0} racks and {1} devices broken (the team repairs them)	{0} racks en {1} apparaten kapot (het team repareert ze)
+inc_damage	Damage {0}	Schade {0}
+inc_payout	Insurance pays {0}	Uitkering {0}
+inc_penalties	SLA penalties {0}	SLA-boetes {0}
+inc_rep	Reputation {0}	Reputatie {0}
+inc_findings	What we learned	Wat we leerden
+inc_recovery	Switch-over time {0} min	Omschakeltijd {0} min
+find_no_rods	No lightning rods on the highest roof.	Geen bliksemafleiders op het hoogste dak.
+find_rods_held	The rods took the strike to earth.	De afleiders leidden de inslag naar de aarde.
+find_no_guard	{0} buildings took water: no sills or barriers at the doors.	{0} gebouwen kregen water binnen: geen drempels of schotten bij de deuren.
+find_few_wadis	Only {0} wadis: most rain runs straight to the buildings.	Maar {0} wadi's: het meeste regenwater loopt meteen naar de gebouwen.
+find_wadis_helped	The wadis kept the water low.	De wadi's hielden het water laag.
+find_no_gas	No gas suppression: the sprinklers ruined more than the fire.	Geen gasblussing: de sprinklers vernielden meer dan de brand.
+find_gas_held	VESDA smelled it early and the gas put it out.	De VESDA rook het vroeg en het gas doofde de brand.
+find_no_fire_safety	No fire safety officer on the team.	Geen brandveiligheidsmedewerker in het team.
+find_plain	{0} racks had no copy on another campus.	{0} racks hadden geen kopie op een andere campus.
+find_drill_no_noc	No NOC team: switching over by hand took longer.	Geen NOC-team: met de hand omschakelen duurde langer.
+find_drill_no_geo	No geo customers in this hall: there was little to test.	Geen geo-klanten in deze hal: er viel weinig te testen.
+find_drill_no_partner	There is no second campus to fail over to.	Er is geen tweede campus om naar uit te wijken.
+find_drill_no_copy	{0} customers have no working copy or route on the partner campus.	{0} klanten hebben geen werkende kopie of route op de partnercampus.
+find_drill_copy_down	{0} copies on the partner campus had racks down.	Bij {0} kopieën op de partnercampus stonden racks uit.
+find_drill_one_route	{0} active-active customers run over a single route.	{0} active-active klanten lopen over één route.
+find_drill_link_full	The backbone was {0} Gbit/s short during the switch-over.	De backbone kwam {0} Gbit/s tekort tijdens het omschakelen.
+find_drill_backup	{0} customers only have a backup: a restore takes hours.	{0} klanten hebben alleen een back-up: terugzetten duurt uren.
+insp_rods	Lightning rods	Bliksemafleiders
+insp_guard	Flood barriers	Waterkering
+action_rods	Lightning rods ({0})	Bliksemafleiders ({0})
+action_guard	Flood barriers ({0})	Waterkering ({0})
+action_gas	Gas suppression ({0})	Gasblussing ({0})
+inspect_gas	Gas suppression with VESDA	Gasblussing met VESDA
+inspect_no_gas	No gas suppression (sprinklers only)	Geen gasblussing (alleen sprinklers)
+map_failover	Failover	Failover
+map_drill	DR test	DR-test
+sign_assembly	ASSEMBLY POINT	VERZAMELPLAATS

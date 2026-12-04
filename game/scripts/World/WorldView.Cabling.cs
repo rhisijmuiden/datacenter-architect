@@ -41,7 +41,7 @@ public partial class WorldView
     static Basis CableBasis(int rot) => Basis.Identity.Rotated(Vector3.Up, -(rot % 4) * Mathf.Pi / 2);
 
     /// <summary>Collects the cabling over the racks of one data hall.</summary>
-    static void HallCabling(CableRuns runs, Room hall, IEnumerable<PlacedObject> racks, float y)
+    static void HallCabling(CableRuns runs, Room hall, IEnumerable<PlacedObject> racks, List<RackRun> rows, float y)
     {
         foreach (var o in racks)
         {
@@ -67,6 +67,29 @@ public partial class WorldView
                 if (hang) runs.Add(true, "cable_hanger_ladder", o.X, o.Z, xf);
             }
         }
+        // short gaps in a row: the runs carry on over them, without drops
+        foreach (var run in rows)
+            foreach (var a in run.Gaps)
+            {
+                var (x, z) = run.Cell(a);
+                var xf = new Transform3D(CableBasis(run.Rot), new Vector3(x + 0.5f, y, z + 0.5f));
+                var hang = (x + z) % 2 == 0;
+                runs.Add(true, "cable_tray_fiber", x, z, xf);
+                runs.Add(false, "cable_tray_fiber_far", x, z, xf);
+                if (hang) runs.Add(true, "cable_hanger_fiber", x, z, xf);
+                if (hall.Busbar)
+                {
+                    runs.Add(true, "busbar_a", x, z, xf);
+                    runs.Add(true, "busbar_b", x, z, xf);
+                    runs.Add(false, "busbar_far", x, z, xf);
+                }
+                else
+                {
+                    runs.Add(true, "cable_ladder", x, z, xf);
+                    runs.Add(false, "cable_ladder_far", x, z, xf);
+                    if (hang) runs.Add(true, "cable_hanger_ladder", x, z, xf);
+                }
+            }
     }
 
     /// <summary>The yellow FiberRunner over the frames of a meet-me room, with a drop into each frame.</summary>
@@ -82,24 +105,50 @@ public partial class WorldView
         }
     }
 
+    /// <summary>
+    /// Cabling chunks that are already in the world, by model, near/far and 16 m chunk, with a hash of their segments.
+    /// They live under their own node so a rebuild of the objects (placing one rack) only replaces the chunks whose
+    /// segments changed instead of recreating every tray in every hall.
+    /// </summary>
+    readonly Dictionary<(string model, bool near, (int, int) chunk), (MultiMeshInstance3D mi, int hash)> _cableChunks = new();
+    Node3D _cablingRoot;
+
     void DrawCabling(CableRuns runs)
     {
-        _cabling.RemoveAll(c => !IsInstanceValid(c.mi));
+        if (_cablingRoot == null || !IsInstanceValid(_cablingRoot)) { _cablingRoot = new Node3D { Name = "Cabling" }; AddChild(_cablingRoot); _cableChunks.Clear(); }
+        var keep = new HashSet<(string, bool, (int, int))>();
         foreach (var (near, map) in new[] { (true, runs.Near), (false, runs.Far) })
             foreach (var (model, chunks) in map)
             {
-                var mesh = Assets.Mesh("made/" + model + ".glb", Models.MadeMat);
-                if (mesh == null) continue;
+                Mesh mesh = null;
                 // drops, taps and hangers are thin: no shadows. Trays, ladders and busbars cast them close by.
-                var shadow = near && !model.EndsWith("_drop") && !model.Contains("hanger") && model != "busbar_tap";
-                foreach (var xf in chunks.Values)
+                var shadow = near && !model.EndsWith("_drop") && !model.Contains("hanger") && model != "busbar_tap" && !model.Contains("sleeve") && !model.Contains("feed");
+                foreach (var (chunk, xf) in chunks)
                 {
-                    var mi = Assets.Many(_objects, mesh, xf, null, shadow);
+                    var key = (model, near, chunk);
+                    var h = new HashCode();
+                    h.Add(xf.Count);
+                    foreach (var t in xf) h.Add(t);
+                    var hash = h.ToHashCode();
+                    if (_cableChunks.TryGetValue(key, out var old) && old.hash == hash && IsInstanceValid(old.mi)) { keep.Add(key); continue; }
+                    if (old.mi != null && IsInstanceValid(old.mi)) old.mi.QueueFree();
+                    _cableChunks.Remove(key);
+                    mesh ??= Assets.Mesh("made/" + model + ".glb", Models.MadeMat);
+                    if (mesh == null) break;
+                    var mi = Assets.Many(_cablingRoot, mesh, xf, null, shadow);
                     if (mi == null) continue;
-                    _cabling.Add((mi, near));
                     CableLod(mi, near);
+                    _cableChunks[key] = (mi, hash);
+                    keep.Add(key);
                 }
             }
+        foreach (var key in _cableChunks.Keys.Where(k => !keep.Contains(k)).ToList())
+        {
+            if (IsInstanceValid(_cableChunks[key].mi)) _cableChunks[key].mi.QueueFree();
+            _cableChunks.Remove(key);
+        }
+        _cabling.Clear();
+        foreach (var (key, c) in _cableChunks) _cabling.Add((c.mi, key.near));
     }
 
     void CableLod(MultiMeshInstance3D mi, bool near)

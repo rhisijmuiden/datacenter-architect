@@ -37,15 +37,30 @@ public class Nav
         _doors = new Dictionary<(int, int, int), int>[floors];
         _truck = new bool[_n * _n];
         _cost = new float[_n * _n];
+        // which building stands on each cell (the first in the list wins, as in GameState.BuildingAt): one pass over
+        // the buildings instead of a search through them for every cell of every floor
+        var bAt = new Building[_n * _n];
+        foreach (var b in _s.Buildings)
+            for (var z = Math.Max(0, b.Z); z < Math.Min(_n, b.Z + b.D); z++)
+                for (var x = Math.Max(0, b.X); x < Math.Min(_n, b.X + b.W); x++)
+                    if (b.Contains(x, z)) bAt[z * _n + x] ??= b;
         foreach (var f in GameState.FloorIds)
         {
             var w = new bool[_n * _n];
+            // upper floors and the basement only exist inside buildings that have them
+            if (f != 0 && !_s.Buildings.Any(b => b.Stage == Stage.Done && b.HasFloor(f)))
+            {
+                _walls[f] = new();
+                _doors[f] = new();
+                _walk[f] = w;
+                continue;
+            }
             for (var z = 0; z < _n; z++)
                 for (var x = 0; x < _n; x++)
                 {
                     bool ok;
                     if (f == 0) ok = !_s.InStation(x, z);
-                    else { var b = _s.BuildingAt(x, z); ok = b != null && b.Stage == Stage.Done && b.HasFloor(f); }
+                    else { var b = bAt[z * _n + x]; ok = b != null && b.Stage == Stage.Done && b.HasFloor(f); }
                     if (ok && f == 0 && _s.FenceAt(x, z) != FenceType.None)
                     {
                         var g = _s.ObjectAt(x, z);
@@ -71,7 +86,7 @@ public class Nav
                 var i = z * _n + x;
                 var surf = _s.SurfaceAt(x, z);
                 _cost[i] = surf == Surface.Grass ? 1f : 0.8f;
-                var t = _walk[0][i] && Catalog.Surfaces[surf].Trucks && _s.BuildingAt(x, z) == null;
+                var t = _walk[0][i] && Catalog.Surfaces[surf].Trucks && bAt[i] == null;
                 if (t && _s.FenceAt(x, z) != FenceType.None) t = _s.ObjectAt(x, z) is { } gate && Catalog.IsVehicleGate(gate.Kind);
                 _truck[i] = t;
             }

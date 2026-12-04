@@ -111,7 +111,8 @@ cat_interior	Interior	Inrichting
 hud_creative	Creative	Creatief
 hud_unlimited	no limit	geen limiet
 hud_floors	Floors	Verdiepingen
-hud_floors_n	{0} floor(s)	{0} verdieping(en)
+hud_floors_n	{0} floors	{0} verdiepingen
+hud_floors_one	{0} floor	{0} verdieping
 hud_facade	Facade	Gevel
 hud_needs_research	Needs research first (Research tree), or creative mode with everything unlocked.	Vraagt eerst research (Research tree), of de creatieve modus met alles ontgrendeld.
 hud_roofs	Show or hide roofs (T)	Daken tonen of verbergen (T)
@@ -660,7 +661,8 @@ msg_tender_delivered	Delivered on time: {0} now uses its capacity and pays rent.
 msg_tender_failed	Deadline missed for {0}: the contract is cancelled, you pay a fine and lose reputation.	Deadline gemist voor {0}: het contract vervalt, je betaalt een boete en verliest reputatie.
 msg_tender_lost	A rival won the tender of {0}.	Een concurrent heeft de aanbesteding van {0} gewonnen.
 msg_new_tender	New tender: {0} is looking for a datacenter.	Nieuwe aanbesteding: {0} zoekt een datacenter.
-msg_new_leads	Sales brought in {0} new customer request(s).	Sales heeft {0} nieuwe klantaanvraag/-aanvragen binnengehaald.
+msg_new_leads	Sales brought in {0} new customer requests.	Sales heeft {0} nieuwe klantaanvragen binnengehaald.
+msg_new_leads_one	Sales brought in a new customer request.	Sales heeft een nieuwe klantaanvraag binnengehaald.
 msg_hired	Hired: {0}.	Aangenomen: {0}.
 msg_trained	Training finished: {0}.	Training afgerond: {0}.
 msg_renewed	{0} renewed its contract.	{0} heeft zijn contract verlengd.
@@ -694,7 +696,8 @@ inspect_for_sale	For sale	Te koop
 inspect_zone	Sold as: {0}	Verkocht als: {0}
 inspect_office_ready	Furnished: directors can work here	Ingericht: hier kunnen directeuren werken
 inspect_office_needs	Needs a desk and a chair	Heeft een bureau en een stoel nodig
-inspect_workplaces	{0} workplace(s) for the sales team	{0} werkplek(ken) voor het salesteam
+inspect_workplaces	{0} workplaces for the sales team	{0} werkplekken voor het salesteam
+inspect_workplaces_one	{0} workplace for the sales team	{0} werkplek voor het salesteam
 hud_money_tip	Click for the finances	Klik voor de financiën
 supplier_fee	Leaving your fixed contract early costs {0}	Je vaste contract voortijdig opzeggen kost {0}
 supplier_term_free	Variable contract: switch any time	Variabel contract: altijd opzegbaar
@@ -782,7 +785,8 @@ leads_title	Customer requests	Klantaanvragen
 leads_none	No open requests. Your sales team is working on it.	Geen open aanvragen. Je salesteam is ermee bezig.
 leads_no_sales	No sales team yet.	Nog geen salesteam.
 prod_peru	{0} U colocation	{0} U colocatie
-prod_racks	{0} full rack(s) · {1}	{0} volle rack(s) · {1}
+prod_racks	{0} full racks · {1}	{0} volle racks · {1}
+prod_racks_one	{0} full rack · {1}	{0} volle rack · {1}
 prod_cage	Cage with {0} racks · {1}	Kooi met {0} racks · {1}
 prod_hall	Private hall with {0} racks · {1}	Eigen hal met {0} racks · {1}
 deal_carriers	{0} carriers	{0} carriers
@@ -1290,7 +1294,7 @@ rs_cool_ecfans_desc	CRAH units cool 10% more.	CRAH-units koelen 10% meer.
 rs_cool_free	Free cooling	Vrije koeling
 rs_cool_free_desc	Outside air cools when it is cold enough: PUE 0.08 lower in every hall.	Buitenlucht koelt als het koud genoeg is: PUE 0,08 lager in elke hal.
 rs_cool_heat	Sell waste heat	Restwarmte verkopen
-rs_cool_heat_desc	A heat exchanger to the district heating: € 4 per kW of IT load per month.	Een warmtewisselaar naar de stadsverwarming: € 4 per kW IT-last per maand.
+rs_cool_heat_desc	Unlocks the heat exchanger: sell waste heat to the neighbours (greenhouses, district heating or a pool), paid per MWh, most in winter.	Ontgrendelt de warmtewisselaar: verkoop restwarmte aan de buren (kassen, stadsverwarming of een zwembad), betaald per MWh, het meest in de winter.
 rs_cool_liquid	Liquid cooling	Vloeistofkoeling
 rs_cool_liquid_desc	Direct-to-chip cooling for dense racks: AI and GPU companies start asking for space.	Direct-to-chip-koeling voor dichte racks: AI- en GPU-bedrijven gaan om ruimte vragen.
 rs_net_optics	Coherent optics	Coherente optiek
@@ -1536,7 +1540,7 @@ off_customer	customer	klant
 off_whole	whole building	heel pand
 off_month	{0} / month	{0} / maand
 off_end	End lease	Huur opzeggen
-host_help	Your own hosting company sells VPS, dedicated and GPU servers, storage and backup. It runs on racks in halls you mark as own cloud. Dedicated servers come from the warehouse: the team prepares them at the workbenches and a hosting engineer installs them. You choose prices, stock and campaigns; the team does the rest.	Je eigen hostingbedrijf verkoopt VPS'en, dedicated en GPU-servers, opslag en back-up. Het draait op racks in zalen die je als eigen cloud markeert. Dedicated servers komen uit het warehouse: het team maakt ze klaar aan de werkbanken en een hosting engineer installeert ze. Jij kiest prijzen, voorraad en campagnes; het team doet de rest.
+host_help	Your own hosting company sells webhosting, VPS, dedicated and GPU servers, gameservers, storage, backup, and domains with SSL. It runs on racks in halls you mark as own cloud. Dedicated servers come from the warehouse: the team prepares them at the workbenches and a hosting engineer installs them. You choose prices, policies and campaigns; the team does the rest.	Je eigen hostingbedrijf verkoopt webhosting, VPS'en, dedicated en GPU-servers, gameservers, opslag, back-up en domeinen met SSL. Het draait op racks in zalen die je als eigen cloud markeert. Dedicated servers komen uit het warehouse: het team maakt ze klaar aan de werkbanken en een hosting engineer installeert ze. Jij kiest prijzen, beleid en campagnes; het team doet de rest.
 host_start	Start the hosting company ({0})	Start het hostingbedrijf ({0})
 host_customers	Customers	Klanten
 host_revenue	Revenue / month	Omzet / maand
@@ -1568,7 +1572,7 @@ host_storage_desc	Storage servers: 25 customers per server.	Opslagservers: 25 kl
 host_backup	Backup as a service	Back-up as a service
 host_backup_desc	Backup servers: 60 customers per server.	Back-upservers: 60 klanten per server.
 host_stock_title	Server stock	Servervoorraad
-host_stock_help	Servers are bought from fictional brands and delivered to the warehouse. The team reorders by itself below the minimum stock. Pallet racks hold 24 servers each.	Servers worden ingekocht bij verzonnen merken en geleverd in het warehouse. Het team bestelt zelf bij onder de minimumvoorraad. Een palletstelling houdt 24 servers.
+host_stock_help	Servers are bought from fictional brands and delivered to the warehouse. The team reorders by itself to the stock the stock policy asks for. Pallet racks hold 24 servers each.	Servers worden ingekocht bij verzonnen merken en geleverd in het warehouse. Het team bestelt zelf bij tot de voorraad die het voorraadbeleid vraagt. Een palletstelling houdt 24 servers.
 host_min_stock	Minimum stock: {0}	Minimumvoorraad: {0}
 host_order	Order {0} now ({1})	Bestel nu {0} ({1})
 host_order_line	{0} servers from {1}, arrive in {2} days	{0} servers van {1}, over {2} dagen binnen
@@ -1638,7 +1642,7 @@ esg_pue_tip	Containment, free cooling and EC fans lower the PUE.	Containment, fr
 esg_water	Water use	Waterverbruik
 esg_water_tip	Cooling towers evaporate water; chillers and dry coolers use none.	Koeltorens verdampen water; chillers en dry coolers gebruiken niets.
 esg_heat	Waste heat reused	Restwarmte hergebruikt
-esg_heat_tip	Sell waste heat to the district heating (research).	Verkoop restwarmte aan de stadsverwarming (research).
+esg_heat_tip	Place heat exchangers and sell your waste heat to the neighbours: the more of the IT heat you reuse, the more points.	Zet warmtewisselaars neer en verkoop je restwarmte aan de buren: hoe meer IT-warmte je hergebruikt, hoe meer punten.
 esg_waste	Data-safe recycling	Dataveilig recyclen
 esg_waste_tip	A disk shredder in the warehouse destroys old disks with a certificate.	Een schijvenvernietiger in het warehouse vernietigt oude schijven met certificaat.
 esg_team	Sustainability team	Duurzaamheidsteam
@@ -1755,7 +1759,7 @@ news_disaster_fire	Fire in a building of {0}.	Brand in een gebouw van {0}.
 news_disaster_site	Disaster at the datacenter in {0}.	Ramp bij het datacenter in {0}.
 hud_walk	Walk around in first person (F)	Rondlopen in first-person (F)
 hud_weather	Weather, temperature and season. Only for looks: the weather never changes how your datacenter works.	Weer, temperatuur en seizoen. Alleen voor de sfeer: het weer verandert niets aan je datacenter.
-walk_hint	WASD walk · Shift run · mouse look · E badge in · Page Up/Down stairs or lift · Esc or F back	WASD lopen · Shift rennen · muis kijken · E pasje · Page Up/Down trap of lift · Esc of F terug
+walk_hint	WASD walk · Shift run · mouse look · E badge in or open a rack · T thermal camera · Page Up/Down stairs or lift · Esc or F back	WASD lopen · Shift rennen · muis kijken · E pasje of rack openen · T warmtecamera · Page Up/Down trap of lift · Esc of F terug
 walk_badge	E  Hold your badge to the reader	E  Houd je pasje bij de lezer
 wx_clear	Sunny	Zonnig
 wx_clear_night	Clear	Helder
@@ -1808,7 +1812,7 @@ nav_growth	Growth	Groei
 nav_growth_short	Growth	Groei
 nav_tab_power	Power and cooling	Stroom en koeling
 nav_tab_network	Network	Netwerk
-drawer_keys	F1–F8 switch section · Esc closes	F1–F8 wisselt onderdeel · Esc sluit
+drawer_keys	F1–F8 and F10 switch section · Esc closes	F1–F8 en F10 wisselen onderdeel · Esc sluit
 crew_title	Construction crew	Bouwploeg
 hud_goals_tip	Click to show or hide the checklist	Klik om de checklist te tonen of te verbergen
 ov_tab_dashboard	Dashboard	Dashboard
@@ -2082,7 +2086,7 @@ sec_doors_ok	All hall and MMR doors have a badge reader.	Alle hal- en MMR-deuren
 msg_doors_secured	{0} doors got a badge reader.	{0} deuren hebben een paslezer gekregen.
 wall_inner	Inner wall	Binnenmuur
 wall_glass	Glass wall	Glazen wand
-hint_wall	Drag along the grid lines inside a building to put up a wall. Close a space with walls and a door, then paint it with a room type.	Sleep langs de rasterlijnen binnen een gebouw om een muur te zetten. Sluit een ruimte af met muren en een deur en verf hem daarna met een ruimtesoort.
+hint_wall	Drag along a grid line for one wall, or drag corner to corner for a box with all its walls and a door ready to place. Then paint the space with a room type.	Sleep langs een rasterlijn voor één muur, of van hoek naar hoek voor een blok met alle muren en meteen een deur om te plaatsen. Verf de ruimte daarna met een ruimtesoort.
 msg_wall_done	Wall finished.	Muur klaar.
 msg_wall_in_building	Walls go inside a finished building.	Muren horen binnen een afgebouwd gebouw.
 msg_wall_through_object	A wall cannot go through equipment.	Een muur kan niet door apparatuur heen.
@@ -2208,8 +2212,45 @@ inspect_lobby	Check-in: {0} counter places, {1} kiosks, {2} speed gates; {3} vis
 msg_zone_no_door	No door yet: this zone has no corridor or open floor next to it. Draw a corridor and place a door.	Nog geen deur: deze zone grenst niet aan een gang of open vloer. Trek een gang en zet een deur.
 msg_zone_relaid	The interior designer laid the zone out again for its new size.	De interieurbouwer heeft de zone opnieuw ingericht voor de nieuwe maat.
 action_refurnish	Lay out again	Opnieuw inrichten
-zone_cap_desks	{0} desk(s)	{0} bureau(s)
-zone_cap_seats	{0} seat(s)	{0} zitplaats(en)
-zone_cap_consoles	{0} console(s)	{0} console(s)
-zone_cap_benches	{0} lab bench(es)	{0} labtafel(s)
+hud_zone_walls	Gets its own walls and a door on the corridor side.	Krijgt eigen muren en een deur aan de gangkant.
+inspect_zone_open	This zone lies open on the floor: it has no walls of its own yet.	Deze zone ligt open op de vloer: hij heeft nog geen eigen muren.
+action_zone_walls	Build walls and door ({0})	Muren en deur bouwen ({0})
+zone_cap_desks	{0} desks	{0} bureaus
+zone_cap_desks_one	{0} desk	{0} bureau
+zone_cap_seats	{0} seats	{0} zitplaatsen
+zone_cap_seats_one	{0} seat	{0} zitplaats
+zone_cap_consoles	{0} consoles	{0} consoles
+zone_cap_consoles_one	{0} console	{0} console
+zone_cap_benches	{0} lab benches	{0} labtafels
+zone_cap_benches_one	{0} lab bench	{0} labtafel
 zone_cap_area	{0} m²	{0} m²
+hud_door_offer	Click to place this door · Esc to skip	Klik om deze deur te plaatsen · Esc slaat over
+hud_wall_box	Box: all four sides	Blok: alle vier de kanten
+room_burnin	Burn-in room	Inbrandruimte
+room_support_floor	Support floor	Supportvloer
+obj_burnin_rack	Burn-in shelf	Inbrandrek
+obj_ddos_scrubber	DDoS scrubber	DDoS-scrubber
+obj_gong	Gong	Gong
+obj_hosting_wall	Hosting wall	Hostingwand
+zone_cap_burnin	{0} burn-in slots	{0} inbrandplekken
+zone_cap_burnin_one	{0} burn-in slot	{0} inbrandplek
+msg_host_ddos_scrubbed	DDoS attack of {0} Gbit/s on a gameserver, cleaned by the scrubber. Nobody noticed.	DDoS-aanval van {0} Gbit/s op een gameserver, opgeschoond door de scrubber. Niemand merkte iets.
+msg_host_ddos_partly	DDoS attack of {0} Gbit/s: too big for the scrubbers, part of it got through.	DDoS-aanval van {0} Gbit/s: te groot voor de scrubbers, een deel kwam erdoor.
+msg_host_ddos_down	DDoS attack of {0} Gbit/s on a gameserver. Without a scrubber the hosting hall choked for a while.	DDoS-aanval van {0} Gbit/s op een gameserver. Zonder scrubber liep de hostinghal een tijd vast.
+msg_host_gong_customers	GONG! {0} hosting customers.	GONG! {0} hostingklanten.
+msg_host_gong_deal	GONG! Big hosting contract: {0}.	GONG! Groot hostingcontract: {0}.
+msg_host_site_started	Hosting location {0}: the build has started.	Hostinglocatie {0}: de bouw is begonnen.
+news_you_host_site	{0} builds its own hosting location in {1}.	{0} bouwt een eigen hostinglocatie in {1}.
+obj_cdu	CDU (liquid cooling)	CDU (vloeistofkoeling)
+inspect_gpu_rack	GPU rack of the GPU cloud · {0} · {1} kW · {2} GPUs	GPU-rack van de GPU-cloud · {0} · {1} kW · {2} GPU's
+inspect_cdu	Coolant distribution unit: {0} kW to the facility water · GPU racks in this hall need {1} kW of {2} kW	Coolant distribution unit: {0} kW naar het gebouwwater · GPU-racks in deze hal vragen {1} kW van {2} kW
+inspect_down_liquid	Off: no room on the CDUs for liquid cooling	Uit: geen ruimte op de CDU's voor vloeistofkoeling
+msg_gpu_deal_new	AI start-up {0} wants {1} GPUs. See Hosting › GPU cloud.	AI-startup {0} wil {1} GPU's. Zie Hosting › GPU-cloud.
+msg_gpu_deal_new_fun	AI start-up {0} wants {1} GPUs. For yesterday. See Hosting › GPU cloud.	AI-startup {0} wil {1} GPU's. Voor gisteren. Zie Hosting › GPU-cloud.
+msg_gpu_deal_signed	Signed: {1} GPUs for {0}.	Getekend: {1} GPU's voor {0}.
+msg_gpu_deal_done	{0} has all {1} GPUs.	{0} heeft alle {1} GPU's.
+msg_gpu_deal_late	{0} is still waiting for {1} GPUs: penalty paid.	{0} wacht nog op {1} GPU's: boete betaald.
+msg_gpu_deal_end	The GPU contract with {0} has ended.	Het GPU-contract met {0} is afgelopen.
+msg_gpu_no_money	The GPU team wants to order {0} GPU servers but there is not enough money.	Het GPU-team wil {0} GPU-servers bestellen maar er is niet genoeg geld.
+msg_gpu_no_room	The GPU cloud is full: add racks to the hosting hall.	De GPU-cloud zit vol: zet meer racks in de hostinghal.
+msg_gpu_cloud_open	New: the GPU cloud has its own tab under Hosting, with GPU racks, CDUs and AI start-ups.	Nieuw: de GPU-cloud heeft een eigen tabblad onder Hosting, met GPU-racks, CDU's en AI-startups.

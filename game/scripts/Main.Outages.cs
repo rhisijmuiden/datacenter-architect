@@ -58,6 +58,7 @@ public partial class Main
             DownReason.Chain => new[] { OutageCause.Chain, OutageCause.Blackout },
             DownReason.Heat => new[] { OutageCause.NoCrah, OutageCause.NoReject },
             DownReason.Suppressed => new[] { OutageCause.Suppressed },
+            DownReason.NoLiquid => new[] { OutageCause.NoCdu },
             _ => Array.Empty<OutageCause>(),
         };
         return list.FirstOrDefault(x => want.Contains(x.Cause) && (x.Hall == null || (x.Hall.Floor == rack.Floor && x.Hall.Contains(rack.X, rack.Z))));

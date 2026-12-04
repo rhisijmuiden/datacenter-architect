@@ -14,9 +14,9 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class ReputationPanel : Modal
 {
-    public const int TabReputation = 0, TabSecurity = 1, TabCerts = 2, TabResearch = 3, TabProposals = 4;
-    static readonly string[] Tabs = { "rp_tab_reputation", "rp_tab_security", "rp_tab_certs", "rp_tab_research", "rp_tab_proposals" };
-    static readonly string[] TabIcons = { "star", "shield", "certificate", "flask", "bulb" };
+    public const int TabReputation = 0, TabSecurity = 1, TabCerts = 2, TabResearch = 3, TabProposals = 4, TabVisitors = 5;
+    static readonly string[] Tabs = { "rp_tab_reputation", "rp_tab_security", "rp_tab_certs", "rp_tab_research", "rp_tab_proposals", "rp_tab_visitors" };
+    static readonly string[] TabIcons = { "star", "shield", "certificate", "flask", "bulb", "coach" };
 
     readonly Func<GameState> _state;
     readonly Action<string> _fail;
@@ -107,6 +107,7 @@ public partial class ReputationPanel : Modal
             case TabSecurity: SecurityTab(s); break;
             case TabCerts: CertsTab(s); break;
             case TabResearch: ResearchTab(s); break;
+            case TabVisitors: VisitorsTab(s); break;
             default: ProposalsTab(s); break;
         }
         NoWrapInRows(_content);
@@ -124,7 +125,7 @@ public partial class ReputationPanel : Modal
     string Signature(GameState s) =>
         $"{_tab}|{Loc.Language}|{(int)s.Day}|{s.Money / 10000}|{(int)s.Reputation}|{s.Reviews.Count}:{s.Reviews.FirstOrDefault()?.Day}|{s.SecurityLevel}|{s.PolicyIdCheck}{s.PolicyEscort}{s.PolicyOfficeHours}|" +
         $"{string.Join(",", s.Certs.Select(c => $"{c.Kind}{c.Valid}{c.AuditEnds}"))}|{string.Join(",", s.Researched)}|{string.Join(",", s.ResearchQueue)}|{(int)s.ResearchProgress}|" +
-        $"{s.OpenProposals.Count}|{s.Upgrades.Count}|{s.Execs.Count}|{s.Staff.Count}|{s.Revision / 50}";
+        $"{s.OpenProposals.Count}|{s.Upgrades.Count}|{s.Execs.Count}|{s.Staff.Count}|{s.Revision / 50}|{VisitSig(s)}";
 
     static void Mark(Button b, bool on)
     {
@@ -346,6 +347,7 @@ public partial class ReputationPanel : Modal
             acts.AddChild(Act(Loc.T(c?.Valid == true ? "cert_renew" : "cert_audit", Ui.Money(def.Cost), def.AuditDays), st => st.RequestAudit(kind), s.CanAudit(k) == null, c == null));
             acts.AddChild(Plain(Loc.T("cert_reward", N(def.Reputation)), 13, Brand.InkDim));
             v.AddChild(acts);
+            VisitBlock(s, k, c, v);
             _content.AddChild(card);
         }
     }

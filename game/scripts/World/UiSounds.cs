@@ -11,7 +11,7 @@ namespace DatacenterArchitect.World;
 public partial class UiSounds : Node
 {
     public static UiSounds Instance { get; private set; }
-    AudioStreamPlayer _click, _chime, _beep, _alarm;
+    AudioStreamPlayer _click, _chime, _beep, _alarm, _gong;
     ulong _lastChime;
 
     public override void _Ready()
@@ -23,7 +23,9 @@ public partial class UiSounds : Node
         _beep = new AudioStreamPlayer { Stream = Tone(new[] { 2300f, 2300f }, 0.18f, 0.18f), Bus = AudioMixer.Interface };
         // grid failure alarm: a falling two-tone, three times
         _alarm = new AudioStreamPlayer { Stream = Tone(new[] { 988f, 698f, 988f, 698f, 988f, 698f }, 1.5f, 0.24f), Bus = AudioMixer.Interface };
-        AddChild(_click); AddChild(_chime); AddChild(_beep); AddChild(_alarm);
+        // hosting phase C: the gong on the support floor, a long shimmering metallic crash
+        _gong = new AudioStreamPlayer { Stream = GongSound(), Bus = AudioMixer.Interface };
+        AddChild(_click); AddChild(_chime); AddChild(_beep); AddChild(_alarm); AddChild(_gong);
         // every button in the game clicks, including the ones created later
         GetTree().NodeAdded += OnNodeAdded;
     }
@@ -56,6 +58,41 @@ public partial class UiSounds : Node
         if (!AppSettings.Instance.NotificationSounds || !IsInsideTree()) return;
         _lastChime = Time.GetTicksMsec();
         _alarm.Play();
+    }
+
+    /// <summary>The gong (with notification sounds on); louder close by.</summary>
+    public void Gong(float volume = 1f)
+    {
+        if (!AppSettings.Instance.NotificationSounds || !IsInsideTree()) return;
+        _lastChime = Time.GetTicksMsec();
+        _gong.VolumeDb = Mathf.LinearToDb(Mathf.Clamp(volume, 0.05f, 1f));
+        _gong.Play();
+    }
+
+    /// <summary>A struck gong: inharmonic partials that bloom and beat against each other, with a slow fade.</summary>
+    static AudioStreamWav GongSound()
+    {
+        const int rate = 22050;
+        const float seconds = 4f;
+        var n = (int)(rate * seconds);
+        var data = new byte[n * 2];
+        var partials = new (float f, float a, float decay)[] { (98f, 1f, 0.9f), (151f, 0.6f, 1.1f), (243f, 0.55f, 1.4f), (338f, 0.4f, 1.9f), (467f, 0.3f, 2.4f), (612f, 0.22f, 3.2f), (871f, 0.12f, 4.5f) };
+        for (var i = 0; i < n; i++)
+        {
+            var t = i / (float)rate;
+            var v = 0.0;
+            foreach (var (f, a, decay) in partials)
+            {
+                // the higher partials bloom a moment after the strike, the shimmer of a real gong
+                var bloom = 1 - MathF.Exp(-t * 6f / (1 + f / 300f));
+                v += a * bloom * MathF.Exp(-t * decay) * Math.Sin(2 * Math.PI * f * t + 0.4 * Math.Sin(2 * Math.PI * 3.1 * t));
+            }
+            var strike = MathF.Exp(-t * 60f) * (float)Math.Sin(2 * Math.PI * 1900 * t) * 0.3f;
+            var env = Math.Min(1f, t * 300f);
+            var sample = (short)Math.Clamp((v * 0.28 + strike) * env * short.MaxValue, short.MinValue, short.MaxValue);
+            data[i * 2] = (byte)(sample & 0xff); data[i * 2 + 1] = (byte)((sample >> 8) & 0xff);
+        }
+        return new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = rate, Stereo = false, Data = data };
     }
 
     public void Chime()

@@ -51,6 +51,8 @@ public partial class Simulation
             case StaffRole.Noc: foreach (var o in In(RoomType.Noc, ObjKind.Desk)) Add(o, true); break;
             case StaffRole.SocAnalyst: foreach (var o in In(RoomType.Soc, ObjKind.SocDesk, ObjKind.Desk)) Add(o, true); break;
             case StaffRole.Researcher: foreach (var o in In(RoomType.Lab, ObjKind.LabBench)) Add(o, false); break;
+            // hosting phase C: the hosting engineers answer tickets at the desks of the support floor
+            case StaffRole.HostingEngineer: foreach (var o in In(RoomType.SupportFloor, ObjKind.Desk)) Add(o, true); break;
         }
         _posts[r] = list;
         return list;

@@ -235,8 +235,12 @@ public partial class GameState
         {
             var down = d.RackIds.Count(id => !working.Contains(id)) / (double)Math.Max(1, d.Racks);
             if (down <= 0) continue;
+            // multi-site M4: a geo customer running on its second site notices nothing (active-passive only the switch-over)
+            if (d.Geo != GeoKind.None && NoPenalty(d)) continue;
             d.Satisfaction = Math.Max(0, d.Satisfaction - 0.6 * down * dt);
-            Pay("cost_sla", (long)Math.Round(d.Monthly / 720.0 * down * dt * 0.5));
+            var fine = (long)Math.Round(d.Monthly / 720.0 * down * dt * 0.5);
+            Pay("cost_sla", fine);
+            PenaltyDuring(Creative.UnlimitedMoney ? 0 : fine);
         }
     }
 
@@ -360,7 +364,7 @@ public partial class GameState
         }
         if (rng.NextDouble() < 1 / 240.0)
         {
-            var deals = Deals.Where(d => d.State == DealState.Active && !d.Legacy && !d.Tender).ToList();
+            var deals = Deals.Where(d => d.State == DealState.Active && !d.Legacy && !d.Tender && !d.Mirror).ToList();
             if (deals.Count >= 3)
             {
                 var d = deals[rng.Next(deals.Count)];

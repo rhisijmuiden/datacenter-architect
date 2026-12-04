@@ -6,7 +6,7 @@ using Godot;
 namespace DatacenterArchitect.World;
 
 /// <summary>
-/// First-person walking (step 10): look and listen only, nothing to click. WASD or the arrow keys walk,
+/// First-person walking (step 10): look and listen only, nothing to click (round Z3: E opens a rack to look inside, T is a thermal camera). WASD or the arrow keys walk,
 /// Shift runs, the mouse looks around, Page Up/Down rides a freight lift, Esc or F walks back out.
 /// The walker uses the same walls, doors and fences as the staff, so you go through doors, not through walls.
 /// </summary>
@@ -27,8 +27,10 @@ public partial class FirstPerson : Node3D
     public Action Exit;
     /// <summary>A closed door leaf between two cells (from, to, floor): the walker stops in front of it.</summary>
     public Func<int, int, int, int, int, bool> Shut;
-    /// <summary>E: hold the pass to the nearest badge reader.</summary>
+    /// <summary>E: hold the pass to the nearest badge reader, or open/close the rack in front of the walker (round Z3).</summary>
     public Action BadgeIn;
+    /// <summary>Round Z3: T switches the thermal camera, R reports the fault in the open rack.</summary>
+    public Action Thermal, Report;
 
     public override void _Ready()
     {
@@ -99,6 +101,8 @@ public partial class FirstPerson : Node3D
         {
             if (k.Keycode is Key.Escape or Key.F) { Exit?.Invoke(); GetViewport().SetInputAsHandled(); }
             else if (k.Keycode == Key.E) { BadgeIn?.Invoke(); GetViewport().SetInputAsHandled(); }
+            else if (k.Keycode == Key.T) { Thermal?.Invoke(); GetViewport().SetInputAsHandled(); }
+            else if (k.Keycode == Key.R) { Report?.Invoke(); GetViewport().SetInputAsHandled(); }
             else if (k.Keycode is Key.Pageup or Key.Pagedown) { Lift(k.Keycode == Key.Pageup ? 1 : -1); GetViewport().SetInputAsHandled(); }
         }
     }

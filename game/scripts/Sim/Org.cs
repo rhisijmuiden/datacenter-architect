@@ -38,7 +38,7 @@ public record CustomerDef(CustomerType Type, string Key, Product[] Products, int
 public enum DealState { Lead, Tender, Bid, Building, Active, Ended, Lost }
 
 /// <summary>A customer: first a lead (or a tender), then a signed contract with racks or units in your halls.</summary>
-public class Deal
+public partial class Deal
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
@@ -249,9 +249,10 @@ public partial class GameState
     [JsonIgnore] public double Day => Hours / 24;
 
     // ---------------- organisation ----------------
-    public ExecHire Hire(Exec e) => Execs.FirstOrDefault(x => x.Role == e);
-    public bool Has(Exec e) => Creative.AllUnlocks || Grandfathered.Contains(e) || Hire(e) != null;
-    public int Training(Exec e) => Creative.AllUnlocks || Grandfathered.Contains(e) ? 2 : Hire(e)?.Training ?? 0;
+    // the management sits at the head office and works for every campus (multi-site)
+    public ExecHire Hire(Exec e) => Branch ? Head.Hire(e) : Execs.FirstOrDefault(x => x.Role == e);
+    public bool Has(Exec e) => Branch ? Head.Has(e) : Creative.AllUnlocks || Grandfathered.Contains(e) || Hire(e) != null;
+    public int Training(Exec e) => Branch ? Head.Training(e) : Creative.AllUnlocks || Grandfathered.Contains(e) ? 2 : Hire(e)?.Training ?? 0;
 
     bool Furnished(Room r) => r.Stage == Stage.Done &&
         Objects.Any(o => o.Kind == ObjKind.Desk && o.Floor == r.Floor && r.Contains(o.X, o.Z)) &&
@@ -277,6 +278,7 @@ public partial class GameState
 
     public string CanHire(Exec e)
     {
+        if (Branch) return Head.CanHire(e);
         if (Hire(e) != null) return "msg_nothing_changed";
         foreach (var req in Org.Execs[e].Requires)
             if (!Has(req)) return "msg_needs_exec";
@@ -288,6 +290,7 @@ public partial class GameState
 
     public string HireExec(Exec e)
     {
+        if (Branch) return Head.HireExec(e);
         var why = CanHire(e);
         if (why != null) return why;
         Spend(Org.Execs[e].HireFee);
@@ -300,6 +303,7 @@ public partial class GameState
 
     public string CanDismiss(Exec e)
     {
+        if (Branch) return Head.CanDismiss(e);
         if (Hire(e) == null) return "msg_nothing_changed";
         if (Execs.Any(x => Org.Execs[x.Role].Requires.Contains(e))) return "msg_exec_needed";
         return null;
@@ -307,6 +311,7 @@ public partial class GameState
 
     public string DismissExec(Exec e)
     {
+        if (Branch) return Head.DismissExec(e);
         var why = CanDismiss(e);
         if (why != null) return why;
         Execs.RemoveAll(x => x.Role == e);
@@ -318,6 +323,7 @@ public partial class GameState
 
     public string CanTrain(Exec e)
     {
+        if (Branch) return Head.CanTrain(e);
         var h = Hire(e);
         if (h == null) return "msg_needs_exec";
         if (h.TrainingDaysLeft > 0) return "msg_upgrade_busy";
@@ -328,6 +334,7 @@ public partial class GameState
 
     public string Train(Exec e)
     {
+        if (Branch) return Head.Train(e);
         var why = CanTrain(e);
         if (why != null) return why;
         var h = Hire(e); var def = Org.Execs[e];
@@ -563,6 +570,7 @@ public partial class GameState
         }
         foreach (var (cert, must) in CertsWanted(d.Type))
             list.Add(new Req("req_" + CertCatalog.Defs[cert].Key, "", "", HasCert(cert) ? ReqStatus.Ok : must ? ReqStatus.Fail : ReqStatus.Warn));
+        GeoReqs(d, list);
         return list;
     }
 
@@ -598,6 +606,9 @@ public partial class GameState
         d.StartDay = Day;
         d.EndDay = Day + d.Months * 30;
         d.Served = 1;
+        GeoActivate(d);
+        AssignGen(d);
+        SyncRackGens();
         Notes.Add(("msg_signed", DisplayArg(d)));
         Touch(false);
     }
@@ -819,6 +830,7 @@ public partial class GameState
         d.Months = d.Product switch { Product.PerU => 12, Product.Rack => rng.Next(2) == 0 ? 12 : 24, _ => 36 };
         d.Monthly = (long)Math.Round(Org.ListPrice(d) * (1 + 0.05 * Training(Exec.Sales)) * (Done("biz_sla") ? 1.05 : 1) / 10) * 10;
         d.ExpiresDay = day + 12 + rng.Next(10);
+        MaybeGeo(d);
         return d;
     }
 
@@ -839,6 +851,7 @@ public partial class GameState
         d.Monthly = (long)Math.Round(d.Kw * Org.TenderPerKw * def.PriceFactor / 100) * 100;
         d.ExpiresDay = day + 10;
         d.DeliveryDays = 90 + 30 * rng.Next(4);
+        MaybeGeo(d);
         Deals.Add(d);
         Notes.Add(("msg_new_tender", DisplayArg(d)));
         return d;
@@ -891,8 +904,13 @@ public partial class GameState
             d.Served = d.Product == Product.PerU ? perUServed
                 : d.Legacy ? (d.RackIds.Count == 0 ? 0 : d.RackIds.Count(working.Contains) / (double)d.RackIds.Count)
                 : d.RackIds.Count(working.Contains) / (double)Math.Max(1, d.Racks);
+            // multi-site: a copy on this campus follows its contract; a geo contract can fail over to its second site
+            if (d.Mirror) { MirrorDay(d); continue; }
+            var primary = d.Served;
+            d.Served = GeoServed(d, primary, out var geoBroken);
             if (d.Served >= 0.999) d.Satisfaction = Math.Min(100, d.Satisfaction + 0.4 + 0.2 * cs);
             else d.Satisfaction = Math.Max(0, d.Satisfaction - (1 - d.Served) * (cs > 0 ? 25.0 / (1 + cs * 0.5) : 25));
+            if (d.Geo != GeoKind.None) GeoWarn(d, geoBroken, primary);
             if (d.Satisfaction < 15 && !d.Legacy)
             {
                 d.State = DealState.Ended; d.EndDay = day; d.RackIds.Clear();
@@ -949,6 +967,8 @@ public partial class GameState
             Money += amount; Book(key, amount);
         }
         if (day % 30 == 0 && day > 0) MonthEnd();
+        // one bank account: the HQ keeps an eye on it for the whole company
+        if (Branch) return;
         if (Money < 0)
         {
             DaysInRed++;
@@ -979,6 +999,7 @@ public partial class GameState
                 Money -= div; Book("fin_dividend", -div);
             }
         }
+        if (Branch) return;
         var lastMonth = Books.FirstOrDefault(b => b.Month == MonthIndex - 1);
         GrowthMonthEnd(lastMonth?.Lines.Where(kv => kv.Key.StartsWith("inc_") || kv.Key.StartsWith("cost_")).Sum(kv => kv.Value) ?? 0);
     }

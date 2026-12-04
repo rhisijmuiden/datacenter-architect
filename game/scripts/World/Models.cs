@@ -260,7 +260,7 @@ public static class Models
         [ObjKind.Generator] = "generator", [ObjKind.NocWall] = "noc_wall", [ObjKind.SecurityWall] = "security_wall", [ObjKind.SocDesk] = "soc_desk", [ObjKind.Transformer] = "transformer", [ObjKind.Switchgear] = "switchgear",
         [ObjKind.Ups] = "ups", [ObjKind.Battery] = "battery", [ObjKind.Pdu] = "pdu", [ObjKind.Pdu75] = "pdu", [ObjKind.Pdu300] = "pdu", [ObjKind.DieselTank] = "diesel_tank",
         [ObjKind.UndergroundTank] = "underground_tank", [ObjKind.Chiller] = "chiller", [ObjKind.DryCooler] = "dry_cooler",
-        [ObjKind.CoolingTower] = "cooling_tower", [ObjKind.Crah] = "crah", [ObjKind.CoreRouter] = "core_router",
+        [ObjKind.CoolingTower] = "cooling_tower", [ObjKind.Crah] = "crah", [ObjKind.Cdu] = "cdu", [ObjKind.CoreRouter] = "core_router",
         [ObjKind.Spine] = "spine", [ObjKind.EdgeSwitch24] = "spine", [ObjKind.EdgeSwitch48] = "spine", [ObjKind.DistSwitch] = "core_router", [ObjKind.Odf] = "odf", [ObjKind.BatteryContainer] = "battery_container",
         [ObjKind.LampPost] = "lamp_post", [ObjKind.Bench] = "bench", [ObjKind.ParkBench] = "park_bench", [ObjKind.PicnicTable] = "picnic_table", [ObjKind.TerraceSet] = "terrace_set", [ObjKind.BikeRack] = "bike_rack", [ObjKind.BikeShed] = "bike_shed", [ObjKind.EvCharger] = "ev_charger",
         [ObjKind.Bollard] = "bollard", [ObjKind.CameraPole] = "camera_pole",
@@ -270,6 +270,10 @@ public static class Models
         [ObjKind.ReceptionDesk] = "reception_desk", [ObjKind.LogoWall] = "logo_wall", [ObjKind.SpeedGate] = "speed_gate", [ObjKind.CheckInKiosk] = "checkin_kiosk", [ObjKind.GuardPodium] = "guard_podium",
         [ObjKind.Printer] = "printer", [ObjKind.Whiteboard] = "whiteboard", [ObjKind.Armchair] = "armchair", [ObjKind.Lockers] = "lockers",
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
+        [ObjKind.BurnInRack] = "burnin_rack", [ObjKind.DdosScrubber] = "ddos_scrubber", [ObjKind.HostingWall] = "hosting_wall", [ObjKind.Gong] = "gong",
+        [ObjKind.Dwdm] = "dwdm",
+        [ObjKind.Wadi] = "wadi", [ObjKind.InfoStand] = "info_stand",
+        [ObjKind.HeatExchanger] = "heat_exchanger", [ObjKind.RefurbBench] = "refurb_bench", [ObjKind.EwasteBin] = "ewaste_bin",
     };
 
     /// <summary>Glowing brand colours and lamp heads of the made models.</summary>
@@ -280,14 +284,19 @@ public static class Models
         "glow_fiber" => Mat(Brand.Fiber, 0.4f, 0, true),
         "glow_ok" => Mat(Brand.Ok, 0.4f, 0, true),
         "glow_alert" => Mat(Brand.Critical, 0.4f, 0, true),
+        "glow_wave" => Mat(Leds.Violet, 0.4f, 0, true),
         "lamp" => LampMat,
         "led_port" => Leds.Port,
         "led_port_amber" => Leds.PortAmber,
         "led_status" => Leds.Status,
+        "led_burnin" => Leds.BurnIn,
+        "led_wave" => Leds.Wave,
+        "beacon_blue" => Leds.Beacon,
         "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
         "aisle_glass" => World.WorldView.AisleGlass,
+        "greenhouse_glass" => World.WorldView.GreenhouseGlass,
         "chainlink" or "weldmesh" => FenceLook.For(name, m),
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };
@@ -338,6 +347,13 @@ public static class Models
                     var flap = new Node3D { Name = name, Position = new Vector3(x, 0, 0), RotationDegrees = new Vector3(0, yaw, 0) }; n.AddChild(flap);
                     Assets.Place(flap, "made/speed_gate_flap.glb", Vector3.Zero, 1, 0, MadeMat);
                 }
+                return true;
+            case ObjKind.Gong:
+                // hosting phase C: the frame, and the disc on its own node "Disc" at the hanging point (WorldView swings it)
+                if (!Assets.Has("made/gong_disc.glb")) return false;
+                Assets.Place(n, "made/gong.glb", Vector3.Zero, 1, 0, MadeMat);
+                var disc = new Node3D { Name = "Disc", Position = new Vector3(0, 1.66f, 0) }; n.AddChild(disc);
+                Assets.Place(disc, "made/gong_disc.glb", Vector3.Zero, 1, 0, MadeMat);
                 return true;
             case ObjKind.WindTurbine:
                 if (!Assets.Has("made/wind_rotor.glb")) return false;

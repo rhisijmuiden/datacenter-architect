@@ -1,0 +1,93 @@
+key	en	nl
+# round Z1: audits on site (inspector, route, findings, Tier IV) and tours (viewing gallery, guide, coaches)
+cert_tier4	Tier IV	Tier IV
+cert_tier4_desc	Fault tolerant: 2N power everywhere, cooling with a spare in every hall and two separate fibre entries. The top certificate; the plaque by the lobby gets a fourth star.	Fouttolerant: overal 2N-stroom, koeling met reserve in elke hal en twee gescheiden glasvezelinvoeren. Het hoogste certificaat; het bordje bij de lobby krijgt een vierde ster.
+cert_req_tier3	Tier III certificate	Tier III-certificaat
+cert_req_2n	Every hall 2N (two separate power paths)	Elke hal 2N (twee gescheiden stroompaden)
+cert_req_cool_n1	Cooling N+1 in every hall	Koeling N+1 in elke hal
+cert_req_entries	Two separate fibre entries	Twee gescheiden glasvezelinvoeren
+msg_inspector_arrives	The inspector for {0} has arrived and checks in at the lobby.	De inspecteur voor {0} is er en meldt zich bij de lobby.
+msg_audit_clean	Inspection for {0} done: no findings. Clean report!	Inspectie voor {0} klaar: geen bevindingen. Schoon rapport!
+msg_audit_findings	Inspection for {0} done: {1} findings, all minor. Each open one costs a little reputation.	Inspectie voor {0} klaar: {1} bevindingen, allemaal klein. Elke open bevinding kost wat reputatie.
+msg_audit_findings_major	Inspection for {0} done: {1} findings, {2} major. Fix the major ones before the audit ends or it fails.	Inspectie voor {0} klaar: {1} bevindingen, {2} groot. Los de grote op voordat de audit afloopt, anders zak je.
+msg_finding_fixed	Finding closed: {0} {1}	Bevinding opgelost: {0} {1}
+ev_audit_visit	Inspection visit for {0}	Inspectiebezoek voor {0}
+audit_visit_planned	Inspector visit: {0}	Bezoek inspecteur: {0}
+audit_visit_walking	The inspector is walking the site: stop {0} of {1}	De inspecteur loopt rond: stop {0} van {1}
+audit_visit_clean	Last visit {0}: no findings	Laatste bezoek {0}: geen bevindingen
+audit_visit_report	Last visit {0}: {1} findings, {2} still open	Laatste bezoek {0}: {1} bevindingen, {2} nog open
+audit_major_help	Major findings fail the audit when they are still open at its end. Use Fix to jump to the solution.	Grote bevindingen laten de audit zakken als ze aan het eind nog open staan. Met Repareren spring je naar de oplossing.
+audit_minor_help	Minor findings do not fail the audit, but each open one takes {0}% off the reputation it brings.	Kleine bevindingen laten de audit niet zakken, maar elke open bevinding haalt {0}% van de reputatie af.
+finding_show	Show	Tonen
+finding_fix	Fix	Repareren
+finding_fixed	fixed	opgelost
+finding_major	major	groot
+finding_minor	minor	klein
+find_upsn1	UPS not N+1	UPS niet N+1
+find_genn1	Generators not N+1	Generatoren niet N+1
+find_hallab	Hall without A+B feeds	Hal zonder A+B-voeding
+find_carriers	Too few carriers	Te weinig carriers
+find_ups2n	UPS not 2N	UPS niet 2N
+find_gen2n	Generators not 2N	Generatoren niet 2N
+find_hall2n	Hall not 2N	Hal niet 2N
+find_hallcooling	Hall cooling without a spare	Koeling van de hal zonder reserve
+find_entries	Only one fibre entry route	Maar één glasvezelinvoer
+find_notier3	No Tier III certificate yet	Nog geen Tier III-certificaat
+find_securitylow	Security level too low	Beveiligingsniveau te laag
+find_nosecuritymgr	No security manager	Geen security manager
+find_noidcheck	No ID check at the lobby	Geen ID-controle bij de lobby
+find_noescort	Visitors walk without an escort	Bezoekers lopen zonder begeleiding
+find_nomantrap	No mantrap	Geen mantrap
+find_noofficehours	Customer access around the clock	Klanttoegang dag en nacht
+find_noiso	No ISO 27001 certificate	Geen ISO 27001-certificaat
+find_badgedoors	Door without a badge reader	Deur zonder badgelezer
+find_nocamera	No camera	Geen camera
+find_aged	Equipment past its life	Apparatuur over de levensduur
+find_worn	Equipment badly worn	Apparatuur flink versleten
+find_broken	Broken equipment	Kapotte apparatuur
+find_nogentest	No generator test runs	Geen proefdraaien van generatoren
+find_firecheck	No fire safety rounds	Geen brandveiligheidsrondes
+find_portsfull	Network ports nearly full	Netwerkpoorten bijna vol
+find_green	Green label requirement	Eis groen label
+room_gallery	Viewing gallery	Kijkgang
+obj_info_stand	Info stand	Infozuil
+zone_cap_view	{0} viewing spots	{0} kijkplekken
+zone_cap_view_one	{0} viewing spot	{0} kijkplek
+rp_tab_visitors	Visitors	Bezoekers
+tour_help	Your guide shows groups round by himself: lobby, viewing gallery, the NOC wall and the canteen. Nothing to plan; tours bring reputation and now and then a sales lead.	Je gids leidt groepen zelf rond: lobby, kijkgang, de NOC-wand en de kantine. Niets te plannen; rondleidingen leveren reputatie op en af en toe een verkooplead.
+tour_gallery	Viewing gallery	Kijkgang
+tour_gallery_none	No viewing gallery yet.	Nog geen kijkgang.
+tour_gallery_ok	Glass onto running racks: {0} viewing spots.	Glas op draaiende racks: {0} kijkplekken.
+tour_gallery_blind	The gallery does not look onto running racks yet.	De kijkgang kijkt nog niet uit op draaiende racks.
+tour_gallery_help	Paint a viewing gallery (Rooms) as a corridor along a data hall: its walls onto the hall, the NOC or the MMR become glass, so visitors never have to go inside.	Schilder een kijkgang (Ruimtes) als gang langs een datahal: de wanden naar de hal, de NOC of de MMR worden glas, zodat bezoekers nooit naar binnen hoeven.
+tour_kinds	Who comes by	Wie er langskomt
+tour_kind_school	School classes	Schoolklassen
+tour_kind_vip	VIP customers	VIP-klanten
+tour_kind_press	Journalists	Journalisten
+tour_kind_carrier	Carriers	Carriers
+tour_per_week	{0} a week	{0} per week
+tour_close	Close for tours	Sluiten voor rondleidingen
+tour_open	Open for tours again	Weer open voor rondleidingen
+tour_planned	This week	Deze week
+tour_none_planned	No tours planned.	Geen rondleidingen gepland.
+tour_people	{0} people	{0} personen
+tour_here	on site now	nu op het terrein
+tour_busy_week	Busy week: coaches at the gate.	Drukke week: touringcars bij de poort.
+tour_results	What the last tours brought	Wat de laatste rondleidingen opleverden
+tour_res_rep	reputation +{0}	reputatie +{0}
+tour_res_lead	new lead: {0}	nieuwe lead: {0}
+tour_res_sat	customer satisfaction +{0}	klanttevredenheid +{0}
+tour_cancelled	cancelled	afgelast
+tour_off	Closed for tours	Gesloten voor rondleidingen
+tour_need_lobby	Needs a lobby	Heeft een lobby nodig
+tour_need_gallery	Needs a viewing gallery	Heeft een kijkgang nodig
+tour_need_customer	Needs a customer with 8 racks or more	Heeft een klant met 8 racks of meer nodig
+tour_need_mmr	Needs a finished MMR	Heeft een afgebouwde MMR nodig
+msg_tour_school	A school class from {0} is on a tour.	Een schoolklas van {0} krijgt een rondleiding.
+msg_tour_vip	{0} visits their racks with a guide.	{0} bezoekt met een gids hun racks.
+msg_tour_press	A journalist from {0} is on a tour.	Een journalist van {0} krijgt een rondleiding.
+msg_tour_carrier	{0} looks round your MMR.	{0} kijkt rond in je MMR.
+ev_tour	Tour: {0}	Rondleiding: {0}
+news_press_tour	{0} visited {1}: "a neat datacenter".	{0} bezocht {1}: "een net datacenter".
+news_press_tour_good	{0} visited {1}: "one of the best-run datacenters we have seen".	{0} bezocht {1}: "een van de best geleide datacenters die we zagen".
+req_cert_tier4	Certificate: Tier IV	Certificaat: Tier IV

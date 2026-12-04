@@ -29,7 +29,7 @@ public partial class GameState
         return r.Type switch
         {
             RoomType.Executive => InteriorStyle.Formal,
-            RoomType.Noc or RoomType.Soc or RoomType.Lab => InteriorStyle.Tech,
+            RoomType.Noc or RoomType.Soc or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn or RoomType.Refurbish => InteriorStyle.Tech,
             // the first office becomes the support desk once there are support or helpdesk people
             RoomType.Office when Staff.Any(e => e.Role is StaffRole.Helpdesk or StaffRole.Support) &&
                 Rooms.Where(x => x.Type == RoomType.Office && x.Stage == Stage.Done).OrderBy(x => x.Id).FirstOrDefault() == r => InteriorStyle.Tech,

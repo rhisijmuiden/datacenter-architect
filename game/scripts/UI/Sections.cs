@@ -5,7 +5,7 @@ using Godot;
 namespace DatacenterArchitect.UI;
 
 /// <summary>The screens that can open in the management drawer.</summary>
-public enum PanelKind { Overview, Company, Staff, Reputation, Growth, Power, Network, Progress, Building }
+public enum PanelKind { Overview, Company, Staff, Reputation, Growth, Power, Network, Progress, Building, Hosting, Map }
 
 /// <summary>One tab in a management section: which screen it opens and at which of that screen's own tabs.</summary>
 public record SectionTab(string Key, string Icon, PanelKind Kind, int Tab);
@@ -15,11 +15,11 @@ public record Section(string Key, string ShortKey, string Icon, Color Accent, Ke
 
 /// <summary>
 /// The menu structure of the management rail (GUI v2). Building lives in the build bar along the bottom,
-/// managing lives here: seven sections, F1 to F7, each with its own tabs on the left of the drawer.
+/// managing lives here: nine sections, F1 to F8 and F10 (hosting), each with its own tabs on the left of the drawer.
 /// </summary>
 public static class Sections
 {
-    public const int Overview = 0, Company = 1, Customers = 2, Infra = 3, Staff = 4, Reputation = 5, Growth = 6, Progress = 7;
+    public const int Overview = 0, Company = 1, Customers = 2, Infra = 3, Staff = 4, Reputation = 5, Growth = 6, Progress = 7, Hosting = 8;
 
     public static readonly Section[] All =
     {
@@ -53,6 +53,9 @@ public static class Sections
             new("nav_tab_own_energy", "leaf", PanelKind.Power, PowerPanel.TabEnergy),
             new("gr_tab_energy", "chart", PanelKind.Growth, GrowthPanel.TabEnergy),
             new("nav_tab_bms", "cat_halls", PanelKind.Building, 0),
+            new("nav_tab_resilience", "alert", PanelKind.Growth, GrowthPanel.TabResilience),
+            new("nav_tab_heat", "sun", PanelKind.Growth, GrowthPanel.TabHeat),
+            new("nav_tab_lifecycle", "rotate_right", PanelKind.Growth, GrowthPanel.TabLifecycle),
         }),
         new("nav_staff", "nav_staff_short", "crew", Brand.Cooling, Key.F5, new SectionTab[]
         {
@@ -68,12 +71,13 @@ public static class Sections
             new("rp_tab_certs", "certificate", PanelKind.Reputation, ReputationPanel.TabCerts),
             new("rp_tab_research", "flask", PanelKind.Reputation, ReputationPanel.TabResearch),
             new("rp_tab_proposals", "bulb", PanelKind.Reputation, ReputationPanel.TabProposals),
+            new("rp_tab_visitors", "coach", PanelKind.Reputation, ReputationPanel.TabVisitors),
         }),
         new("nav_growth", "nav_growth_short", "globe", Brand.Fiber, Key.F7, new SectionTab[]
         {
             new("gr_tab_locations", "globe", PanelKind.Growth, GrowthPanel.TabLocations),
+            new("gr_tab_map", "map", PanelKind.Map, 0),
             new("gr_tab_offices", "office", PanelKind.Growth, GrowthPanel.TabOffices),
-            new("gr_tab_hosting", "cloud", PanelKind.Growth, GrowthPanel.TabHosting),
         }),
         new("nav_progress", "nav_progress_short", "trophy", new Color("f2c94c"), Key.F8, new SectionTab[]
         {
@@ -82,6 +86,20 @@ public static class Sections
             new("pg_tab_achievements", "trophy", PanelKind.Progress, ProgressPanel.TabAchievements),
             new("pg_tab_timelapse", "film", PanelKind.Progress, ProgressPanel.TabTimelapse),
             new("pg_tab_awards", "trophy", PanelKind.Progress, ProgressPanel.TabAwards),
+            new("pg_tab_weekly", "calendar", PanelKind.Progress, ProgressPanel.TabWeekly),
+        }),
+        // hosting phase A: the own hosting company has its own section with dashboards (F10; F9 is photo mode)
+        new("nav_hosting", "nav_hosting_short", "cloud", Brand.Cooling, Key.F10, new SectionTab[]
+        {
+            new("hs_tab_overview", "dashboard", PanelKind.Hosting, HostingPanel.TabOverview),
+            new("hs_tab_bandwidth", "fiber_in", PanelKind.Hosting, HostingPanel.TabBandwidth),
+            new("hs_tab_customers", "cat_customers", PanelKind.Hosting, HostingPanel.TabCustomers),
+            new("hs_tab_capacity", "cat_halls", PanelKind.Hosting, HostingPanel.TabCapacity),
+            new("hs_tab_support", "crew", PanelKind.Hosting, HostingPanel.TabSupport),
+            new("hs_tab_products", "cloud", PanelKind.Hosting, HostingPanel.TabProducts),
+            new("hs_tab_policy", "settings", PanelKind.Hosting, HostingPanel.TabPolicy),
+            new("hs_tab_status", "star", PanelKind.Hosting, HostingPanel.TabStatus),
+            new("hs_tab_gpu", "chip", PanelKind.Hosting, HostingPanel.TabGpu),
         }),
     };
 

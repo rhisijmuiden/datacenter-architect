@@ -68,3 +68,6 @@ hall_why_suppressed	{0} off: fire suppression went off	{0} uit: de blusinstallat
 hall_why_power	{0} off: no power	{0} uit: geen stroom
 hall_why_offline	{0} running but offline: no network path	{0} draaien maar zijn offline: geen netwerkpad
 hall_why_waiting	{0} still being delivered or installed	{0} worden nog geleverd of geïnstalleerd
+hall_why_liquid	{0} off: no room on the CDUs	{0} uit: geen ruimte op de CDU's
+hall_up_cdu_short	GPU racks need {1} kW of liquid cooling · {0} each	GPU-racks vragen {1} kW vloeistofkoeling · {0} per stuk
+hall_up_cdu_n1	One CDU may fail and the GPU racks keep running · {0} each	Eén CDU mag uitvallen en de GPU-racks blijven draaien · {0} per stuk
