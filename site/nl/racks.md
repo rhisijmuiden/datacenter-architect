@@ -85,3 +85,16 @@ Een rack dat live is, draait en online is, is **te koop**. Je salesteam zoekt kl
 - **Eigen cloud** – racks voor je eigen hostingbedrijf.
 
 Meer bij [Bedrijf en klanten]({{ '/nl/company/' | relative_url }}).
+
+## Servergeneraties en vervanging
+
+De servers van klanten verouderen. Er zijn vijf generaties (Gen 1 tot Gen 5), en elke nieuwere gebruikt meer stroom per rack: van 0,8 keer het vermogen van het rack voor Gen 1 tot 1,3 keer voor Gen 5 (uit in september 2031). Je herkent ze aan de leds op de rackfronten: geel, groen, ijsblauw en violet.
+
+- Na **4 tot 6 jaar** vervangt een klant zijn servers. Komt er een nieuwe generatie uit, dan willen klanten met servers van 3 jaar of ouder eerder: een vervangingsgolf.
+- Heeft de hal ruimte voor de extra kW (stroom aan beide kanten en koeling), dan brengen vrachtwagens de nieuwe servers en nemen ze de oude mee.
+- Zo niet, dan **wacht de klant 90 dagen** op ruimte (een melding noemt de hal en het kW-tekort). Daarna vertrekt hij naar een concurrent.
+- De oude servers gaan naar je **refurbish-ruimte** (getest, gewist en dan doorverkocht, geschonken aan scholen, gerecycled of gebruikt door je eigen hosting) en het schroot naar een gele **e-wastecontainer** die een haakarmwagen ophaalt. Zonder shredder gaan schijven heel van het terrein af: de auditor schrijft dat op.
+
+Kijk bij **Infrastructuur › Levenscyclus servers** voor de generaties, de klanten op leeftijd, het beleid en het e-wasterapport.
+
+{% include shot.html src="refurbish" caption="De refurbish-ruimte met pallets oude servers die op de werkbanken wachten, en de gele e-wastecontainer buiten." %}

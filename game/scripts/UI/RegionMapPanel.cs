@@ -248,6 +248,10 @@ public partial class RegionMapPanel : Modal
         lv.AddChild(Fact("map_land_price", Ui.Money(p.LandCost), Brand.Ink));
         lv.AddChild(Fact("map_setup", Ui.Money(Cities.SetupCost), Brand.InkDim));
         lv.AddChild(Fact("map_total", Ui.Money(p.Cost), Brand.Amber));
+        // round Z2: the neighbour who would buy the waste heat
+        var heat = HeatReuse.ForPlot(p);
+        lv.AddChild(Fact("map_heat", Loc.T(HeatReuse.Def(heat).Key) + " · " + Loc.T("map_heat_mw", N(HeatReuse.Def(heat).PeakMw, "0.0")), Brand.Ok));
+        lv.AddChild(Plain(HeatReuse.NameFor(heat, p.Id, GameState.CityTitle(p.City)), 11, Brand.InkDim));
         _side.AddChild(land);
 
         // the grid

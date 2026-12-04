@@ -372,7 +372,8 @@ public partial class Main : Node3D
             PanelKind.Company => new CompanyPanel(() => _state, Fail, want),
             PanelKind.Staff => new StaffPanel(() => _state, Fail, want),
             PanelKind.Reputation => new ReputationPanel(() => _state, Fail, want) { ShowFinding = ShowFinding, FixFinding = FixFinding },
-            PanelKind.Growth => new GrowthPanel(() => _state.Head, Fail, want) { ConvertSite = ConvertSite, GoToCampus = GoToCampus, NewCampus = OpenNewCampus, Campuses = () => _company, RenameCampus = RenameCampus, ViewCampus = () => _state },
+            PanelKind.Growth => new GrowthPanel(() => _state.Head, Fail, want) { ConvertSite = ConvertSite, GoToCampus = GoToCampus, NewCampus = OpenNewCampus, Campuses = () => _company, RenameCampus = RenameCampus, ViewCampus = () => _state,
+                ShowHall = id => { if (_state.Rooms.FirstOrDefault(r => r.Id == id) is { } hall) { CloseDrawer(); ShowRoom(hall); } } },
             PanelKind.Power => new PowerPanel(() => _state, Fail, want),
             PanelKind.Progress => new ProgressPanel(() => _state.Head, StartPhoto, want),
             PanelKind.Hosting => new HostingPanel(() => _state.Head, Fail, want),
@@ -2041,6 +2042,7 @@ public partial class Main : Node3D
             RoomType.SupportFloor => Cap("zone_cap_desks", N(ObjKind.Desk)),
             RoomType.Gallery => Cap("zone_cap_view", _state.GallerySpots(r).Count),
             RoomType.BurnIn => Cap("zone_cap_burnin", N(ObjKind.BurnInRack) * HostingCatalog.BurnInSlots),
+            RoomType.Refurbish => Cap("zone_cap_refurb", N(ObjKind.RefurbBench) * GameState.BenchPerDay),
             _ => "",
         } + " · " + Loc.T("zone_cap_area", r.Area);
     }
@@ -2910,6 +2912,9 @@ public partial class Main : Node3D
         if (args.Contains("--disaster-demo") && _state != null) DisasterDemo(args);
         // --audit-demo [card|plaque]: round Z1, the inspector's red flags and the findings card; --tour-demo is a new site (above)
         if (args.Contains("--audit-demo") && _state != null) AuditDemo(args);
+        // --heat-demo [panel|map] and --lifecycle-demo [panel|racks|ewaste|pickup]: round Z2, waste heat and the server lifecycle
+        if (args.Contains("--heat-demo") && _state != null) HeatDemo(args);
+        if (args.Contains("--lifecycle-demo") && _state != null) LifecycleDemo(args);
         // --bms-demo: a second datacenter with three more halls in different states, then building management (infra sketch board 9)
         if (args.Contains("--bms-demo") && _state != null)
         {

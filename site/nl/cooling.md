@@ -60,6 +60,18 @@ Met **weer speelt mee** aan bij het begin van een spel:
 - Op koude dagen krijg je **free cooling**: de PUE daalt.
 - Een **hittegolf** in de zomer haalt 20% van je warmteafvoer af, en koelapparatuur slijt 50% sneller. Houd voor de zomer wat reservecapaciteit.
 
+## Restwarmte verkopen
+
+Na de research **Restwarmte verkopen** kun je een **warmtewisselaar** plaatsen (Koeling, 3 x 2 buiten). De leidingen leggen zichzelf: naar het gebouw net als de andere koelunits, en rode en blauwe leidingen naar de buren op de open plek oostelijk van je kavel. Wie dat is hangt af van het kavel (je ziet het op de regiokaart):
+
+- **Kassen**: tot 4,2 MW, € 19 per MWh, ook in de zomer wat warmte. Ze gloeien 's nachts roze, en één keer per jaar brengt de kweker een krat tomaten voor de kantine.
+- **Stadsverwarming**: tot 9 MW, € 24 per MWh, in de zomer bijna niets.
+- **Zwembad**: klein (1,4 MW) maar het hele jaar warm water voor € 27 per MWh.
+
+Elke wisselaar verplaatst tot 1,5 MW, en nooit meer dan 85% van de IT-last die draait. Vloeistofgekoelde AI-racks geven water van 45 °C in plaats van 30 °C, en dat levert tot de helft meer op. Hergebruikte warmte geeft tot 10 ESG-punten. Alles staat onder **Infrastructuur › Restwarmte**, met het seizoen en een maandoverzicht.
+
+{% include shot.html src="heat-night" caption="Warmtewisselaars bij het hek sturen restwarmte naar de kassen van de buren, die 's nachts roze gloeien." %}
+
 ## Checklist koeling
 
 1. Minstens één CRAH-unit per 20 racks (120 kW), plus één reserve per hal.

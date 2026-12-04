@@ -129,7 +129,7 @@ public partial class Hud : Control
             O(ObjKind.Desk), O(ObjKind.Chair), O(ObjKind.Cabinet), O(ObjKind.Plant), O(ObjKind.MeetingTable),
             O(ObjKind.Sofa), O(ObjKind.Armchair), O(ObjKind.Printer), O(ObjKind.Whiteboard), O(ObjKind.Lockers), O(ObjKind.Coffee), O(ObjKind.Vending), O(ObjKind.Microwave), O(ObjKind.Terminal), O(ObjKind.LabBench), O(ObjKind.SocDesk),
             O(ObjKind.ReceptionDesk), O(ObjKind.LogoWall), O(ObjKind.CheckInKiosk), O(ObjKind.SpeedGate), O(ObjKind.GuardPodium),
-            O(ObjKind.PalletRack), O(ObjKind.Workbench), O(ObjKind.PalletJack), O(ObjKind.Shredder),
+            O(ObjKind.PalletRack), O(ObjKind.Workbench), O(ObjKind.PalletJack), O(ObjKind.Shredder), O(ObjKind.RefurbBench), O(ObjKind.EwasteBin),
             O(ObjKind.BurnInRack), O(ObjKind.HostingWall), O(ObjKind.Gong), O(ObjKind.InfoStand),
         }),
         ("cat_halls", new[] { new BuildItem(Mode.Row, (int)ObjKind.Rack), O(ObjKind.Crah), O(ObjKind.Pdu75), O(ObjKind.Pdu), O(ObjKind.Pdu300), O(ObjKind.CrashCart), O(ObjKind.CameraDome) }),
@@ -139,7 +139,7 @@ public partial class Hud : Control
             O(ObjKind.Generator), O(ObjKind.DieselTank), O(ObjKind.UndergroundTank),
             O(ObjKind.SolarPanel), O(ObjKind.WindTurbine), O(ObjKind.BatteryContainer),
         }),
-        ("cat_cooling", new[] { O(ObjKind.Crah), O(ObjKind.Cdu), O(ObjKind.Chiller), O(ObjKind.CoolingTower), O(ObjKind.DryCooler) }),
+        ("cat_cooling", new[] { O(ObjKind.Crah), O(ObjKind.Cdu), O(ObjKind.Chiller), O(ObjKind.CoolingTower), O(ObjKind.DryCooler), O(ObjKind.HeatExchanger) }),
         ("cat_network", new[] { O(ObjKind.FiberPit), new BuildItem(Mode.Duct, 4), new BuildItem(Mode.Duct, 7), new BuildItem(Mode.Duct, 12), O(ObjKind.Odf), O(ObjKind.CoreRouter), O(ObjKind.DistSwitch), O(ObjKind.EdgeSwitch24), O(ObjKind.EdgeSwitch48), O(ObjKind.Spine), O(ObjKind.NocWall), O(ObjKind.DdosScrubber) }),
     };
 

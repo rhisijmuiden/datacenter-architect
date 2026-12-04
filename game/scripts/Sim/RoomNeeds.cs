@@ -46,6 +46,7 @@ public partial class GameState
         [RoomType.BurnIn] = new[] { ("obj_burnin_rack", new[] { ObjKind.BurnInRack }, 1) },
         [RoomType.SupportFloor] = new[] { ("obj_desk", new[] { ObjKind.Desk }, 2), ("obj_hosting_wall", new[] { ObjKind.HostingWall }, 1) },
         [RoomType.Gallery] = new[] { ("obj_info_stand", new[] { ObjKind.InfoStand }, 1) },
+        [RoomType.Refurbish] = new[] { ("obj_refurb_bench", new[] { ObjKind.RefurbBench }, 1) },
     };
 
     /// <summary>

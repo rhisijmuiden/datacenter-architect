@@ -607,6 +607,8 @@ public partial class GameState
         d.EndDay = Day + d.Months * 30;
         d.Served = 1;
         GeoActivate(d);
+        AssignGen(d);
+        SyncRackGens();
         Notes.Add(("msg_signed", DisplayArg(d)));
         Touch(false);
     }

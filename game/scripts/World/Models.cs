@@ -273,6 +273,7 @@ public static class Models
         [ObjKind.BurnInRack] = "burnin_rack", [ObjKind.DdosScrubber] = "ddos_scrubber", [ObjKind.HostingWall] = "hosting_wall", [ObjKind.Gong] = "gong",
         [ObjKind.Dwdm] = "dwdm",
         [ObjKind.Wadi] = "wadi", [ObjKind.InfoStand] = "info_stand",
+        [ObjKind.HeatExchanger] = "heat_exchanger", [ObjKind.RefurbBench] = "refurb_bench", [ObjKind.EwasteBin] = "ewaste_bin",
     };
 
     /// <summary>Glowing brand colours and lamp heads of the made models.</summary>
@@ -295,6 +296,7 @@ public static class Models
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
         "aisle_glass" => World.WorldView.AisleGlass,
+        "greenhouse_glass" => World.WorldView.GreenhouseGlass,
         "chainlink" or "weldmesh" => FenceLook.For(name, m),
         _ => Weathering.Apply(name, Foliage.ByName(name, m)),
     };

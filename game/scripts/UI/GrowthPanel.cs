@@ -15,9 +15,9 @@ namespace DatacenterArchitect.UI;
 /// </summary>
 public partial class GrowthPanel : Modal
 {
-    public const int TabLocations = 0, TabOffices = 1, TabHosting = 2, TabMarket = 3, TabEnergy = 4, TabRisks = 5, TabPeople = 6, TabResilience = 7;
-    static readonly string[] Tabs = { "gr_tab_locations", "gr_tab_offices", "gr_tab_hosting", "gr_tab_market", "gr_tab_energy", "gr_tab_risks", "gr_tab_people", "gr_tab_resilience" };
-    static readonly string[] TabIcons = { "globe", "office", "cloud", "chart", "leaf", "shield", "key", "alert" };
+    public const int TabLocations = 0, TabOffices = 1, TabHosting = 2, TabMarket = 3, TabEnergy = 4, TabRisks = 5, TabPeople = 6, TabResilience = 7, TabHeat = 8, TabLifecycle = 9;
+    static readonly string[] Tabs = { "gr_tab_locations", "gr_tab_offices", "gr_tab_hosting", "gr_tab_market", "gr_tab_energy", "gr_tab_risks", "gr_tab_people", "gr_tab_resilience", "gr_tab_heat", "gr_tab_lifecycle" };
+    static readonly string[] TabIcons = { "globe", "office", "cloud", "chart", "leaf", "shield", "key", "alert", "sun", "rotate_right" };
 
     readonly Func<GameState> _state;
     readonly Action<string> _fail;
@@ -29,7 +29,7 @@ public partial class GrowthPanel : Modal
     public Action<string> RenameCampus;
 
     /// <summary>The state a tab shows: the campus in view for offices and energy, else the head office.</summary>
-    GameState Cur => _tab is TabOffices or TabEnergy or TabResilience ? ViewCampus?.Invoke() ?? _state() : _state();
+    GameState Cur => _tab is TabOffices or TabEnergy or TabResilience or TabHeat or TabLifecycle ? ViewCampus?.Invoke() ?? _state() : _state();
     readonly List<Button> _tabBtns = new();
     readonly VBoxContainer _content;
     readonly StableScroll _scroll;
@@ -122,6 +122,8 @@ public partial class GrowthPanel : Modal
             case TabEnergy: EnergyTab(s); break;
             case TabRisks: RisksTab(s); break;
             case TabResilience: ResilienceTab(s); break;
+            case TabHeat: HeatTab(s); break;
+            case TabLifecycle: LifecycleTab(s); break;
             default: PeopleTab(s); break;
         }
         NoWrapInRows(_content);
@@ -139,7 +141,7 @@ public partial class GrowthPanel : Modal
     string Signature(GameState s) =>
         $"{_tab}|{_country}|{Loc.Language}|{(int)s.Day}|{s.CampusId}:{ViewCampus?.Invoke()?.CampusId}:{ViewCampus?.Invoke()?.PlotSize}:{Campuses?.Invoke()?.Campuses.Count}:{ViewCampus?.Invoke()?.CampusName}|{s.Money / 10000}|{s.PlotSize}|{s.Sites.Count}:{string.Join(",", s.Sites.Select(x => $"{x.Occupied}{x.Built}{x.Linked}{x.UpgradeTo}"))}|{string.Join(",", s.OpenCountries)}|" +
         $"{s.Offers.Count}|{s.Leases.Count}|{s.TenantPolicy}|{s.Hosting.Started}{s.Hosting.TotalCustomers}{s.Hosting.Stock}{s.Hosting.BigDeals.Count}{s.Hosting.Campaign}|{string.Join(",", s.Hosting.PriceLevel.Values)}|" +
-        $"{s.Listed}|{s.News.Count}:{s.News.FirstOrDefault()?.Day}|{s.Insurance}{s.Soc247}{s.BatteryUse}|{s.KeyPeople.Count}:{string.Join(",", s.KeyPeople.Select(k => $"{k.Candidate}{k.PoachedBy}"))}|{s.Execs.Count}|{s.Revision / 50}|{ResilienceSig(s)}";
+        $"{s.Listed}|{s.News.Count}:{s.News.FirstOrDefault()?.Day}|{s.Insurance}{s.Soc247}{s.BatteryUse}|{s.KeyPeople.Count}:{string.Join(",", s.KeyPeople.Select(k => $"{k.Candidate}{k.PoachedBy}"))}|{s.Execs.Count}|{s.Revision / 50}|{ResilienceSig(s)}|{HeatSig(s)}|{LifecycleSig(s)}";
 
     static void Mark(Button b, bool on)
     {

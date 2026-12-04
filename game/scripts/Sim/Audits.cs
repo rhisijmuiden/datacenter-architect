@@ -16,6 +16,8 @@ public enum FindingKind
     Aged, Worn, Broken, NoGenTest, FireCheck, PortsFull,
     // green labels
     Green,
+    // round Z2: old disks left the site whole (no shredder)
+    DataWipe,
 }
 
 /// <summary>What the "Fix" button of a finding does.</summary>
@@ -284,6 +286,8 @@ public partial class GameState
         }
         var halls = Rooms.Count(r => r.Type == RoomType.DataHall && r.Stage == Stage.Done);
         if (halls > 0 && CountOf(StaffRole.FireSafety) == 0) list.Add(Find(FindingKind.FireCheck, false, "", FirstRoom(RoomType.DataHall)));
+        // round Z2: disks of old servers that left the site in one piece in the last year
+        if (DisksOutYear > 0 && !HasShredder) list.Add(Find(FindingKind.DataWipe, false, DisksOutYear.ToString(), FirstRoom(RoomType.Refurbish) ?? FirstRoom(RoomType.Warehouse) ?? FirstRoom(RoomType.LoadingDock)));
     }
 
     /// <summary>What the Fix button of a finding does, and for Place what to put where.</summary>
@@ -303,6 +307,7 @@ public partial class GameState
         FindingKind.Aged or FindingKind.Worn or FindingKind.Broken => (FindingFix.Replace, default),
         FindingKind.PortsFull => (FindingFix.Place, ObjKind.EdgeSwitch48),
         FindingKind.Green => (FindingFix.Energy, default),
+        FindingKind.DataWipe => (FindingFix.Place, ObjKind.Shredder),
         _ => (FindingFix.None, default),
     };
 

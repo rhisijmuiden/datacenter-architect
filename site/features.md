@@ -46,6 +46,7 @@ More: [Rooms]({{ '/rooms/' | relative_url }}).
 - The **data hall card** puts power, network and cooling against what the racks need, with redundancy per system and the best upgrades first.
 - **Blueprints**: save a hall you like and place copies in any game, turned (<kbd>R</kbd>) and mirrored (<kbd>M</kbd>).
 - **Building management**: every hall in one table, level them all up in one go.
+- **Server generations**: customers replace their servers every 4 to 6 years, and each generation uses more power per rack (and has its own LED colour). No room in the hall? After 90 days the customer moves to a rival. Old servers go through a **refurbish room** (resell, donate to schools, recycle or reuse in your hosting) and a yellow **e-waste container**, with a monthly e-waste report.
 - **Racks offline?** A warning names the hall and the cause, and a **Fix** button takes you straight to the solution.
 
 <div class="shots">
@@ -61,7 +62,7 @@ More: [Racks online]({{ '/racks/' | relative_url }}).
 
 - **Power**: grid connections from 2 to 50 MVA (with lead times and a grid queue), transformers, switchgear with ATS, UPS with batteries, PDUs of 75, 150 and 300 kW or a busbar, **A/B feeds**, generators **N+1** with diesel tanks. The **power tree** shows every link from switchboard to rack and the route to **N+1 and 2N**.
 - **Own energy**: solar fields, wind turbines and batteries, an hourly energy balance, a battery policy and the **green datacenter label**.
-- **Cooling**: CRAH units in the halls, chillers, cooling towers and dry coolers outside or on the roof, hot/cold aisles and a cold corridor for a lower **PUE**. The weather counts.
+- **Cooling**: CRAH units in the halls, chillers, cooling towers and dry coolers outside or on the roof, hot/cold aisles and a cold corridor for a lower **PUE**. The weather counts. A **heat exchanger** sells waste heat to the neighbour next to the plot (greenhouses, district heating or a pool), paid per MWh and most in winter.
 - **Network**: your own **cable entries** and **main ducts**, carriers, an **internet exchange**, **peering** with rivals, core routers, distribution switches and edge switches per hall, all in the **network tree**.
 - Overlays for power (<kbd>P</kbd>), cooling (<kbd>H</kbd>) and network (<kbd>N</kbd>) with moving dots.
 

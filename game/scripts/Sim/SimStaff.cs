@@ -115,7 +115,7 @@ public partial class Simulation
             StaffRole.Receptionist => new[] { RoomType.Reception },
             StaffRole.Canteen => new[] { RoomType.Canteen },
             StaffRole.Helpdesk => new[] { RoomType.Office },
-            StaffRole.Logistics => new[] { RoomType.LoadingDock, RoomType.Storage, RoomType.Warehouse, RoomType.BurnIn },
+            StaffRole.Logistics => new[] { RoomType.LoadingDock, RoomType.Storage, RoomType.Warehouse, RoomType.BurnIn, RoomType.Refurbish },
             StaffRole.SocAnalyst => new[] { RoomType.Soc },
             StaffRole.HostingEngineer => HostingAreas(),
             StaffRole.Researcher => new[] { RoomType.Lab },

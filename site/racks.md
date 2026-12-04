@@ -85,3 +85,16 @@ A rack that is live, running and online is **for sale**. Your sales team finds c
 - **Own cloud** – racks for your own hosting company.
 
 More in [Company and customers]({{ '/company/' | relative_url }}).
+
+## Server generations and refreshes
+
+Customers' servers age. There are five generations (Gen 1 to Gen 5), and each newer one uses more power per rack: from 0.8 times the rack's power for Gen 1 to 1.3 times for Gen 5 (out in September 2031). You can tell them apart by the LEDs on the rack fronts: yellow, green, ice blue and violet.
+
+- After **4 to 6 years** a customer replaces its servers. When a new generation comes out, customers with servers of 3 years or more want it sooner: a refresh wave.
+- If the hall has room for the extra kW (power on both sides and cooling), trucks bring the new servers and take the old ones away.
+- If not, the customer **waits 90 days** for room (a warning names the hall and the kW short). After that it moves to a rival.
+- The old servers go to your **refurbish room** (tested, wiped, then resold, donated to schools, recycled or used by your own hosting) and the scrap to a yellow **e-waste container** that a hook-lift lorry collects. Without a shredder, disks leave the site whole: the auditor writes that down.
+
+See **Infrastructure › Server lifecycle** for the generations, the customers by age, the policy and the e-waste report.
+
+{% include shot.html src="refurbish" caption="The refurbish room with pallets of old servers waiting for the benches, and the yellow e-waste container outside." %}
