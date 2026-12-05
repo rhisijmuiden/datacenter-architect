@@ -212,7 +212,7 @@ public partial class GameState
                 Material = r.Stage == Stage.Done ? 0 : r.Material, Work = 0,
             };
             Walls.Add(w);
-            if (planned) Planned.Add(w.Id);
+            if (planned) Planned.Add(w.Id); else Carried.Add(w.Id);
         }
         var n = r.Copy();
         n.Walled = false;
@@ -323,6 +323,7 @@ public partial class GameState
                     part.HallNo = 0; // a split-off data hall gets its own code
                     part.SetCells(g.ToList());
                     Rooms.Add(part); painted.Add(part);
+                    if (IsPlanned(r.Id)) Planned.Add(part.Id); else Carried.Add(part.Id);
                 }
                 changed = true;
             }

@@ -61,7 +61,8 @@ public partial class GameState
         Planned ??= new();
         var n = 0;
         foreach (var id in LayoutIds())
-            if (!before.Contains(id) && !IsPlanned(id)) { Planned.Add(id); n++; }
+            if (!before.Contains(id) && !IsPlanned(id) && !Carried.Contains(id)) { Planned.Add(id); n++; }
+        Carried.Clear();
         foreach (var o in Objects.Where(o => IsPlanned(o.Id))) o.Status = ObjStatus.Ordered;
         // with instant building a new building is finished at once: a blueprint is not
         foreach (var b in Buildings.Where(b => IsPlanned(b.Id) && b.Stage == Stage.Done)) b.Stage = Stage.Foundation;
@@ -70,6 +71,13 @@ public partial class GameState
         if (n > 0) Touch();
         return n;
     }
+
+    /// <summary>
+    /// New ids that carry on something that already stood (the separate walls a walled room turns into, the half of a room
+    /// a wall splits off): they are no part of a blueprint, so discarding the plan must not take them away (bug
+    /// 2026-12-05). Cleared by <see cref="MarkPlanned"/>.
+    /// </summary>
+    [JsonIgnore] public HashSet<int> Carried { get; } = new();
 
     /// <summary>All ids of the layout now, for <see cref="MarkPlanned"/>.</summary>
     public HashSet<int> LayoutIds() => Buildings.Select(b => b.Id).Concat(Rooms.Select(r => r.Id)).Concat(Doors.Select(d => d.Id)).Concat(Walls.Select(w => w.Id)).Concat(Objects.Select(o => o.Id)).ToHashSet();
