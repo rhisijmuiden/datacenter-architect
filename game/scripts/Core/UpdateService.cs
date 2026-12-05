@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -160,39 +161,49 @@ public static class UpdateService
     /// Download the installer to user://updates and report progress 0..1. The file is written under a temporary name,
     /// checked against the expected size and SHA-256, and only then renamed; a mismatch deletes it and throws.
     /// </summary>
-    public static async Task<string> DownloadAsync(ReleaseInfo release, Action<double> progress)
+    public static Task<string> DownloadAsync(ReleaseInfo release, Action<double> progress)
+    {
+        // Off the main thread: Godot's synchronization context resumes every await once per frame, which held the
+        // download to one small network read per frame (about 1 Mbit/s). On the thread pool it runs at line speed.
+        var dir = ProjectSettings.GlobalizePath("user://updates");
+        return Task.Run(() => Download(release, dir, progress));
+    }
+
+    static async Task<string> Download(ReleaseInfo release, string dir, Action<double> progress)
     {
         if (release == null || !IsInstallerName(release.InstallerName, Platform) || !IsTrustedUrl(release.InstallerUrl, "releases/download"))
             throw new InvalidOperationException("untrusted update link");
-        var expected = release.Sha256 ?? await ChecksumAsync(release);
+        var expected = release.Sha256 ?? await ChecksumAsync(release).ConfigureAwait(false);
         if (expected == null) throw new InvalidOperationException("the release has no SHA-256 checksum");
-        var dir = ProjectSettings.GlobalizePath("user://updates");
         Directory.CreateDirectory(dir);
         CleanUp(dir);
         var path = Path.Combine(dir, release.InstallerName);
         var part = path + ".part";
         try
         {
-            using var resp = await Http.GetAsync(release.InstallerUrl, HttpCompletionOption.ResponseHeadersRead);
+            using var resp = await Http.GetAsync(release.InstallerUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
             if (resp.RequestMessage?.RequestUri?.Scheme != Uri.UriSchemeHttps) throw new InvalidOperationException("download left HTTPS");
             var total = resp.Content.Headers.ContentLength ?? release.InstallerSize;
             if (total > MaxInstallerBytes || release.InstallerSize > MaxInstallerBytes) throw new InvalidOperationException("download too large");
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             long done = 0;
-            await using (var src = await resp.Content.ReadAsStreamAsync())
-            await using (var dst = File.Create(part))
+            var shown = Stopwatch.StartNew(); var last = -1.0;
+            await using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
+            await using (var dst = new FileStream(part, FileMode.Create, System.IO.FileAccess.Write, FileShare.None, 1 << 20, FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
-                var buffer = new byte[81920]; int n;
-                while ((n = await src.ReadAsync(buffer)) > 0)
+                var buffer = new byte[1 << 20]; int n;
+                while ((n = await src.ReadAsync(buffer).ConfigureAwait(false)) > 0)
                 {
                     done += n;
                     if (done > MaxInstallerBytes) throw new InvalidOperationException("download too large");
                     sha.AppendData(buffer, 0, n);
-                    await dst.WriteAsync(buffer.AsMemory(0, n));
-                    if (total > 0) progress?.Invoke(Math.Min(1, (double)done / total));
+                    await dst.WriteAsync(buffer.AsMemory(0, n)).ConfigureAwait(false);
+                    // report about ten times a second, not per read: each report is a deferred call on the main thread
+                    if (total > 0 && shown.ElapsedMilliseconds >= 100) { progress?.Invoke(last = Math.Min(1, (double)done / total)); shown.Restart(); }
                 }
             }
+            if (total > 0 && last < 1) progress?.Invoke(Math.Min(1, (double)done / total));
             if (release.InstallerSize > 0 && done != release.InstallerSize) throw new InvalidOperationException("download incomplete");
             var actual = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
             if (actual != expected) throw new InvalidOperationException("checksum mismatch: the download is not the published installer");
@@ -210,9 +221,9 @@ public static class UpdateService
     static async Task<string> ChecksumAsync(ReleaseInfo release)
     {
         if (!IsTrustedUrl(release.ChecksumUrl, "releases/download")) return null;
-        using var resp = await Http.GetAsync(release.ChecksumUrl, HttpCompletionOption.ResponseHeadersRead);
+        using var resp = await Http.GetAsync(release.ChecksumUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode || (resp.Content.Headers.ContentLength ?? 0) > 4096) return null;
-        return ParseChecksum(await resp.Content.ReadAsStringAsync(), release.InstallerName);
+        return ParseChecksum(await resp.Content.ReadAsStringAsync().ConfigureAwait(false), release.InstallerName);
     }
 
     /// <summary>Reads "hash  name" or a bare hash; the name, when present, must be the installer's.</summary>
