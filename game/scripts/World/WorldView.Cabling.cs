@@ -41,7 +41,7 @@ public partial class WorldView
     static Basis CableBasis(int rot) => Basis.Identity.Rotated(Vector3.Up, -(rot % 4) * Mathf.Pi / 2);
 
     /// <summary>Collects the cabling over the racks of one data hall.</summary>
-    static void HallCabling(CableRuns runs, Room hall, IEnumerable<PlacedObject> racks, List<RackRun> rows, float y)
+    static void HallCabling(CableRuns runs, Room hall, IEnumerable<PlacedObject> racks, List<RackRun> rows, float y, ISet<(int, int, RouteKind)> routed)
     {
         foreach (var o in racks)
         {
@@ -90,18 +90,50 @@ public partial class WorldView
                     if (hang) runs.Add(true, "cable_hanger_ladder", x, z, xf);
                 }
             }
+        RowEndCaps(runs, hall, rows, y, routed);
+    }
+
+    /// <summary>
+    /// End caps where a row run stops and no route carries on from that end (playtest 2026-12-05: open ends looked
+    /// like cut-off cables): a moulded cap on the fibre tray, an end closure on each busbar, a closed ladder end.
+    /// <paramref name="routed"/> holds the cells past a row end where a route leaves (<see cref="RouteMap.Ends"/>).
+    /// </summary>
+    static void RowEndCaps(CableRuns runs, Room hall, List<RackRun> rows, float y, ISet<(int, int, RouteKind)> routed)
+    {
+        foreach (var run in rows)
+            foreach (var up in new[] { true, false })
+            {
+                var (x, z) = run.Cell(up ? run.To : run.From);
+                var past = run.Cell(up ? run.To + 1 : run.From - 1);
+                // the model's +X end points up the run for rot 0/1 and down it for rot 2/3
+                var tag = up == (run.Rot % 4 < 2) ? "_end" : "_start";
+                var xf = new Transform3D(CableBasis(run.Rot), new Vector3(x + 0.5f, y, z + 0.5f));
+                if (!routed.Contains((past.x, past.z, RouteKind.Fiber))) runs.Add(true, "cable_tray_fiber" + tag, x, z, xf);
+                if (routed.Contains((past.x, past.z, RouteKind.Power))) continue;
+                runs.Add(true, (hall.Busbar ? "busbar" : "cable_ladder") + tag, x, z, xf);
+            }
     }
 
     /// <summary>The yellow FiberRunner over the frames of a meet-me room, with a drop into each frame.</summary>
     static void MmrCabling(CableRuns runs, IEnumerable<PlacedObject> frames, float y)
     {
-        foreach (var o in frames)
+        var list = frames.ToList();
+        var at = list.Select(o => (o.X, o.Z, o.Rot % 4)).ToHashSet();
+        foreach (var o in list)
         {
             var xf = new Transform3D(CableBasis(o.Rot), new Vector3(o.X + 0.5f, y, o.Z + 0.5f));
             runs.Add(true, "cable_tray_mmr", o.X, o.Z, xf);
             runs.Add(false, "cable_tray_mmr_far", o.X, o.Z, xf);
             runs.Add(true, "cable_tray_mmr_drop", o.X, o.Z, xf);
             runs.Add(true, "cable_hanger_mmr", o.X, o.Z, xf);
+            // an end cap where the row of frames stops
+            var (dx, dz) = o.Rot % 2 == 0 ? (1, 0) : (0, 1);
+            foreach (var up in new[] { true, false })
+            {
+                var s = up ? 1 : -1;
+                if (at.Contains((o.X + s * dx, o.Z + s * dz, o.Rot % 4))) continue;
+                runs.Add(true, "cable_tray_mmr" + (up == (o.Rot % 4 < 2) ? "_end" : "_start"), o.X, o.Z, xf);
+            }
         }
     }
 

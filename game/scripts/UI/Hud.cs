@@ -54,6 +54,8 @@ public partial class Hud : Control
     public Func<GameState> State;
     /// <summary>Opens a section of the management rail (GUI v2); the rail sits on the left, F1 to F7.</summary>
     public Action<int> OpenSection;
+    /// <summary>Opens a section on a given tab (the summary toast opens Overview › Messages).</summary>
+    public Action<int, int> OpenSectionTab;
 
     /// <summary>Width of the management rail; the build bar and the top bar start to the right of it.</summary>
     public const float RailWidth = 72, LeftEdge = 12 + RailWidth + 8;
@@ -1262,35 +1264,72 @@ public partial class Hud : Control
         public Tween Fade;
         public int Count = 1;
         public string Tip;
+        public NoteTone Tone;
     }
 
     readonly Dictionary<string, Toast> _toasts = new();
+    readonly NoteFlow _flow = new();
+    /// <summary>The "N more messages" toast while a burst is folded into it (<see cref="NoteFlow"/>).</summary>
+    Toast _summary;
+    /// <summary>Message toasts on screen, oldest first (not the summary).</summary>
+    readonly List<Toast> _shown = new();
+
+    static double Now => Time.GetTicksMsec() / 1000.0;
+
+    static NoteTone ToneOf(Color c) => c == Brand.Critical ? NoteTone.Bad : c == Brand.Ok ? NoteTone.Good : NoteTone.Info;
+
+    static bool Alive(Toast t) => t != null && IsInstanceValid(t.Panel) && t.Panel.Visible && !t.Panel.IsQueuedForDeletion();
 
     /// <summary>
     /// A message in the top right corner; with <paramref name="go"/> it can be clicked (jump to the spot, or fix it).
     /// Messages with the same <paramref name="group"/> (the text key) fold into the toast already on screen: it shows the
-    /// newest text with "+N more", its timer starts again and it does not chime again. The history keeps every message.
+    /// newest text with "+N more", its timer starts again and it does not chime again. When many different messages
+    /// come at once, <see cref="NoteFlow"/> folds the overflow into one summary toast that opens the message list.
+    /// The history keeps every message.
     /// </summary>
     public void Notify(string text, Color? accent = null, Action go = null, string group = null)
     {
         var color = accent ?? Brand.Amber;
+        var tone = ToneOf(color);
         History.Insert(0, new HudMessage(_date?.Text ?? "", text, color, go));
         if (History.Count > 200) History.RemoveAt(History.Count - 1);
-        if (group != null && _toasts.TryGetValue(group, out var t) && IsInstanceValid(t.Panel) && t.Panel.Visible && !t.Panel.IsQueuedForDeletion())
+        if (group != null && _toasts.TryGetValue(group, out var t) && Alive(t))
         {
             t.Count++;
             t.Text.Text = text;
             t.Badge.Text = Loc.T("note_more", t.Count - 1);
             t.Badge.Visible = true;
             t.Box.BorderColor = color;
+            if (tone == NoteTone.Bad) t.Tone = tone;
             if (go != null) t.Go = go;
             Clickable(t);
             t.Panel.Modulate = Colors.White;
             StartFade(t, group);
             return;
         }
-        World.UiSounds.Instance?.Chime();
-        var toast = new Toast { Go = go, Tip = group != null ? "note_click" : "outage_click", Panel = new PanelContainer(), Box = Ui.Box(Brand.Panel, 8, null, 0, 10) };
+        if (_flow.Decide(Now, tone) == NoteFlow.Act.Summary) { Summarise(); return; }
+        if (_flow.Chime(Now)) World.UiSounds.Instance?.Chime();
+        var toast = NewToast(text, color, go, group != null ? "note_click" : "outage_click");
+        toast.Tone = tone;
+        if (group != null) _toasts[group] = toast;
+        // too many on screen: take one off (trouble pushes notices off first). Remove it, not only queue it, or a
+        // burst of messages in one frame never leaves this loop.
+        _shown.RemoveAll(x => !Alive(x) || x == toast);
+        while (NoteFlow.Evict(_shown.Select(x => x.Tone).ToList(), tone) is var i and >= 0)
+        {
+            var old = _shown[i];
+            _shown.RemoveAt(i);
+            old.Fade?.Kill();
+            _notes.RemoveChild(old.Panel); old.Panel.QueueFree();
+        }
+        _shown.Add(toast);
+        if (Alive(_summary)) _notes.MoveChild(_summary.Panel, -1);
+        StartFade(toast, group);
+    }
+
+    Toast NewToast(string text, Color color, Action go, string tip)
+    {
+        var toast = new Toast { Go = go, Tip = tip, Panel = new PanelContainer(), Box = Ui.Box(Brand.Panel, 8, null, 0, 10) };
         var p = toast.Panel;
         toast.Box.BorderColor = color; toast.Box.BorderWidthLeft = 3;
         p.AddThemeStyleboxOverride("panel", toast.Box);
@@ -1311,14 +1350,34 @@ public partial class Hud : Control
             if (toast.Go == null || e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left }) return;
             toast.Go();
             p.Visible = false;
+            if (toast == _summary) _flow.ClearSummary();
         };
         Clickable(toast);
         p.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         _notes.AddChild(p);
-        if (group != null) _toasts[group] = toast;
-        // remove (not only queue) the oldest, or a burst of messages in one frame never leaves this loop
-        while (_notes.GetChildCount() > 3) { var old = _notes.GetChild(0); _notes.RemoveChild(old); old.QueueFree(); }
-        StartFade(toast, group);
+        return toast;
+    }
+
+    /// <summary>Folds a message into the summary toast ("5 more messages", counts per kind; click opens the list).</summary>
+    void Summarise()
+    {
+        if (!Alive(_summary))
+        {
+            _summary = NewToast("", Brand.InkDim, () => OpenSectionTab?.Invoke(Sections.Overview, OverviewPanel.TabMessages), "note_digest_click");
+            _summary.Badge.Visible = true;
+        }
+        var s = _summary;
+        s.Tone = _flow.Worst;
+        s.Text.Text = Loc.N("note_digest", _flow.Folded, _flow.Folded);
+        var parts = new List<string>();
+        if (_flow.Bad > 0) parts.Add(Loc.N("note_digest_bad", _flow.Bad, _flow.Bad));
+        if (_flow.Info > 0) parts.Add(Loc.N("note_digest_info", _flow.Info, _flow.Info));
+        if (_flow.Good > 0) parts.Add(Loc.N("note_digest_good", _flow.Good, _flow.Good));
+        s.Badge.Text = string.Join("  ·  ", parts);
+        s.Box.BorderColor = NoteStyle.ColorOf(_flow.Worst);
+        s.Panel.Modulate = Colors.White;
+        _notes.MoveChild(s.Panel, -1);
+        StartFade(s, null);
     }
 
     void Clickable(Toast t)
@@ -1334,11 +1393,12 @@ public partial class Hud : Control
         t.Fade?.Kill();
         var p = t.Panel;
         t.Fade = CreateTween();
-        t.Fade.TweenInterval(7);
+        t.Fade.TweenInterval(NoteFlow.Seconds(t.Tone));
         t.Fade.TweenProperty(p, "modulate:a", 0f, 0.6f);
         t.Fade.TweenCallback(Callable.From(() =>
         {
             if (group != null && _toasts.TryGetValue(group, out var cur) && cur == t) _toasts.Remove(group);
+            if (t == _summary) { _summary = null; _flow.ClearSummary(); }
             if (IsInstanceValid(p)) p.QueueFree();
         }));
     }

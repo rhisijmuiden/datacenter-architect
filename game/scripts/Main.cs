@@ -177,6 +177,7 @@ public partial class Main : Node3D
             FloorDown = () => SetView(StepFloor(-1), StepFloor(-1) == 0 && _world.Roofs),
             OpenInfo = OpenInfo, OpenHelp = () => OpenHelp(), OpenOptions = OpenOptions, OpenMenu = OpenPause, ToggleLanguage = ToggleLanguage,
             OpenSection = ToggleSection,
+            OpenSectionTab = (sec, tab) => OpenSectionTab(sec, tab),
             Undo = DoUndo, Redo = DoRedo, TogglePlan = TogglePlan, OpenBlueprints = OpenBlueprintLibrary,
             SwitchCampus = SwitchCampus, NewCampus = OpenNewCampus,
             OpenPower = OpenPower, OpenNetwork = OpenNetwork, OpenCompany = OpenCompany, OpenStaff = OpenStaff, OpenReputation = OpenReputation, OpenGrowth = OpenGrowth, ShowGenerators = ShowGenerators, ToggleOverlay = m => SetOverlay(_world.Overlay.Mode == (OverlayMode)m ? OverlayMode.None : (OverlayMode)m),

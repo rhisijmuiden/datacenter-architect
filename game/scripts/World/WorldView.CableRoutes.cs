@@ -56,6 +56,9 @@ public partial class WorldView
             string seg = fiber ? "route_tray" : "route_ladder", node = seg + "_node", hanger = fiber ? "route_hanger_tray" : "route_hanger_ladder";
             var ends = map.Ends.Where(e => e.Floor == _viewFloor && e.Kind == kind && Shown(e.X, e.Z)).ToList();
             var stubs = ends.Select(e => (e.X, e.Z)).ToHashSet();
+            var rowSide = new Dictionary<(int, int), (int, int)>();
+            foreach (var e in ends) rowSide[(e.X, e.Z)] = (e.Dx, e.Dz);
+            var risers = map.Risers.Where(r => r.Floor == _viewFloor && r.Kind == kind).Select(r => (r.X, r.Z)).ToHashSet();
             if (map.Links.TryGetValue((_viewFloor, kind), out var links))
                 foreach (var ((x, z), mask) in links)
                 {
@@ -78,6 +81,18 @@ public partial class WorldView
                         runs.Add(true, seg, x, z, xf);
                         runs.Add(false, seg + "_far", x, z, xf);
                     }
+                    // the open sides of a junction or dead end of the fibre trunk get an end cap, except the side
+                    // where the row tray comes in and where a riser climbs
+                    if (fiber && !risers.Contains((x, z)))
+                        for (var d = 0; d < 4; d++)
+                        {
+                            var bit = 1 << d;
+                            if ((mask & bit) != 0) continue;
+                            var (dx, dz) = bit switch { 1 => (1, 0), 2 => (-1, 0), 4 => (0, 1), _ => (0, -1) };
+                            if (rowSide.TryGetValue((x, z), out var rs) && rs == (-dx, -dz)) continue;
+                            var cf = new Transform3D(Along(dx, dz), p);
+                            runs.Add(true, "route_tray_cap", x, z, cf);
+                        }
                     var nf = new Transform3D(Basis.Identity, p);
                     runs.Add(true, node, x, z, nf);
                     runs.Add(false, node + "_far", x, z, nf);
