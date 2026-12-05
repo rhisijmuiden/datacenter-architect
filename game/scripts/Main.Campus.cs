@@ -44,7 +44,7 @@ public partial class Main
     void SwitchCampus(int index)
     {
         if (!_playing || _company == null || index < 0 || index >= _company.Campuses.Count || index == _company.Active) return;
-        StopWalk(); StopPhoto();
+        StopWalk(); StopPhoto(); _autoDoors.Clear();
         if (_planMode) TogglePlan();
         CloseDrawer();
         SyncCamera();
