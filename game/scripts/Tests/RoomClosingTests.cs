@@ -91,5 +91,57 @@ public static partial class TestRunner
         Check(pa.Objects.Count == 1 && pa.Walls.Count == 0, "everything: objects first, like the bulldozer");
         Check(p.Objects.Count == objs + 1 && p.Doors.Count == nd && p.Walls.Count == nw && p.Money == money, "the preview changes nothing");
         Check(p.ErasePreview(EraseKind.Door, 40, 40, 1, 1, 0).Empty, "nothing under the drag, nothing listed");
+        LandWallTests();
+    }
+
+    /// <summary>Bug 2026-12-05 (Reinder): all walls of a data hall vanished in one go. Cause: buying land moved buildings and
+    /// rooms but not the free walls (or the cells of painted rooms). Also: plan mode must not take real things with a discard.</summary>
+    static void LandWallTests()
+    {
+        // buying land moves the free walls and painted floors with their building
+        var s = ClosingSite(BuildingKind.Datacenter);
+        s.AddWalls(0, 16, 4, 16, 18);
+        s.PaintRoom(RoomType.DataHall, 4, 4, 12, 14, 0, fill: true);
+        var size = s.PlotSize;
+        s.Grow(Countries.LandSizes.First(l => l > size));
+        var d = s.PlotSize - size;
+        var b = s.Buildings[0];
+        Check(s.Walls.All(w => w.Edges().All(e => { var (p, q) = GameState.Sides(e); return b.Contains(p.x, p.z) && b.Contains(q.x, q.z); })), "the walls moved with the building");
+        Check(s.WallEdges(0, false).Contains((16 + d, 4 + d, 0)), $"the wall is where it was, {d} m further in");
+        var hall = s.Rooms.First(r => r.Type == RoomType.DataHall);
+        Check(hall.CellList().All(c => hall.Contains(c.x, c.z)) && hall.Contains(4 + d, 4 + d) && hall.Area == 12 * 14, "the painted hall moved with its cells");
+        Check(s.RepairLandShift() == 0, "nothing to repair after a good land purchase");
+
+        // a save hit by the old bug: walls and cells were left behind; loading puts them back
+        var o = ClosingSite(BuildingKind.Datacenter);
+        o.AddWalls(0, 16, 4, 16, 18);
+        o.PaintRoom(RoomType.DataHall, 4, 4, 12, 14, 0, fill: true);
+        var sz = o.PlotSize;
+        o.Grow(Countries.LandSizes.First(l => l > sz));
+        var dd = o.PlotSize - sz;
+        foreach (var w in o.Walls) { w.X -= dd; w.Z -= dd; }
+        var h = o.Rooms.First(r => r.Type == RoomType.DataHall);
+        var (hx, hz, hw, hd) = (h.X, h.Z, h.W, h.D);
+        h.SetCells(h.CellList().Select(c => (c.x - dd, c.z - dd)).ToList());
+        (h.X, h.Z, h.W, h.D) = (hx, hz, hw, hd);
+        o.Touch();
+        Check(!o.WallEdges(0, false).Contains((16 + dd, 4 + dd, 0)), "the broken save has lost its wall");
+        Check(o.RepairLandShift() > 0, "the repair finds the left-behind wall and cells");
+        Check(o.WallEdges(0, false).Contains((16 + dd, 4 + dd, 0)) && o.Rooms.First(r => r.Type == RoomType.DataHall).Contains(4 + dd, 4 + dd), "and puts them back");
+        Check(o.RepairLandShift() == 0, "running it again changes nothing");
+
+        // plan mode: a planned wall across a painted hall, then discard: the hall stays whole
+        var p2 = ClosingSite(BuildingKind.Datacenter);
+        p2.AddDoor(DoorType.BadgeDouble, 8, 18, 1, 0);
+        p2.PaintRoom(RoomType.DataHall, 4, 4, 24, 14, 0, fill: true);
+        var before = p2.LayoutIds();
+        p2.Planning = true;
+        p2.AddWalls(0, 16, 4, 16, 18);
+        p2.RefreshRooms();
+        p2.Planning = false;
+        p2.MarkPlanned(before);
+        p2.DiscardPlan();
+        p2.Touch(); p2.RefreshRooms();
+        Check(p2.Rooms.Where(r => r.Type == RoomType.DataHall).Sum(r => r.Area) == 24 * 14, "discarding a planned wall leaves the whole hall painted");
     }
 }

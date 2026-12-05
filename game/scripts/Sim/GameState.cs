@@ -447,6 +447,8 @@ public partial class GameState
         // round Z2: waste heat exchangers and the hardware lifecycle
         if (SaveFormat < 19) { MigrateHeat(); MigrateLifecycle(); }
         EnsureCompetitors();
+        // walls and painted floors left behind by the old land bug (2026-12-05)
+        RepairLandShift();
         SaveFormat = CurrentFormat;
         Touch();
     }

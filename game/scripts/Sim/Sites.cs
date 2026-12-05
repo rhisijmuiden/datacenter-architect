@@ -150,7 +150,11 @@ public partial class GameState
             }
         Surfaces = surf; Fences = fen;
         foreach (var b in Buildings) { b.X += d; b.Z += d; }
-        foreach (var r in Rooms) { r.X += d; r.Z += d; }
+        // painted rooms keep their floor cells (keys) and free walls their edges: both move with everything else
+        // (bug 2026-12-05: after buying land the walls of a data hall stayed behind in the old spot and seemed gone)
+        foreach (var r in Rooms) { r.X += d; r.Z += d; ShiftCells(r, d); }
+        foreach (var w in Walls) { w.X += d; w.Z += d; }
+        foreach (var x in Disasters) { x.X += d; x.Z += d; }
         foreach (var o in Doors) { o.X += d; o.Z += d; }
         foreach (var o in Objects) { o.X += d; o.Z += d; }
         foreach (var c in Curves)
@@ -166,6 +170,84 @@ public partial class GameState
         LandRevision++;
         InvalidateInfra();
         Touch();
+    }
+
+    /// <summary>Move a painted room's floor cells by d both ways (the bounding box is moved by the caller).</summary>
+    static void ShiftCells(Room r, int d)
+    {
+        if (r.Cells is not { Count: > 0 }) return;
+        var (x0, z0, w, dd) = (r.X, r.Z, r.W, r.D);
+        r.SetCells(r.CellList().Select(c => (c.x + d, c.z + d)).ToList());
+        (r.X, r.Z, r.W, r.D) = (x0, z0, w, dd);
+    }
+
+    /// <summary>
+    /// Repair for saves hit by the old land bug (before 2026-12-05 <see cref="Grow"/> moved buildings and rooms but not the
+    /// free walls or the floor cells of painted rooms): cells that lie off their room's box and walls outside their own
+    /// building are moved back in by the shift that fits. Safe to run on every load. Returns how many things moved.
+    /// </summary>
+    public int RepairLandShift()
+    {
+        if (StreetShift <= 0) return 0;
+        var moved = 0;
+        var seen = new SortedSet<int>();
+        // a thing built while the plot was L metres wide moved by PlotSize - L; the whole shift is StreetShift
+        var shifts = Countries.LandSizes.Where(l => l < PlotSize).Select(l => PlotSize - l).Where(d => d <= StreetShift)
+            .Append(StreetShift).Distinct().OrderByDescending(d => d).ToList();
+        foreach (var r in Rooms.Where(r => r.Cells is { Count: > 0 }).ToList())
+        {
+            var cells = r.CellList().ToList();
+            int mx = cells.Min(c => c.x), mz = cells.Min(c => c.z);
+            var d = r.X - mx;
+            if (d <= 0 || !shifts.Contains(d) || r.Z - mz != d) continue;
+            var (x0, z0, w, dd) = (r.X, r.Z, r.W, r.D);
+            var n = r.Copy();
+            n.SetCells(cells.Select(c => (c.x + d, c.z + d)).ToList());
+            if (n.X != x0 || n.Z != z0) continue;
+            Rooms[Rooms.IndexOf(r)] = n;
+            seen.Add(d); moved++;
+        }
+        bool Inside(Building b, Wall w, int d) => b != null && w.Edges().All(e =>
+        {
+            var (a, c) = Sides((e.x + d, e.z + d, e.dir));
+            return b.Contains(a.x, a.z) && b.Contains(c.x, c.z);
+        });
+        foreach (var w in Walls.ToList())
+        {
+            var b = Buildings.FirstOrDefault(x => x.Id == w.BuildingId);
+            if (b == null || Inside(b, w, 0)) continue;
+            // the shifts the rooms showed first, then each shift a land purchase can have made since the wall went up
+            foreach (var d in seen.Concat(shifts.Where(x => !seen.Contains(x))))
+            {
+                if (!Inside(b, w, d)) continue;
+                // the player may have built the wall again in the meantime: only the stretches that are still missing come back
+                var taken = Walls.Where(x => x != w && x.Floor == w.Floor).SelectMany(x => x.Edges()).ToHashSet();
+                var free = w.Edges().Select(e => (e.x + d, e.z + d, e.dir)).Where(e => !taken.Contains(e)).ToList();
+                var i = Walls.IndexOf(w);
+                Walls.RemoveAt(i);
+                foreach (var run in Runs(free))
+                {
+                    var n = w.Copy();
+                    n.X = run[0].x; n.Z = run[0].z; n.Len = run.Count;
+                    if (n.X != w.X + d || n.Z != w.Z + d) { n.Id = NextId++; Carried.Add(n.Id); }
+                    Walls.Add(n);
+                }
+                moved++;
+                break;
+            }
+        }
+        // a painted room belongs to the building it lies in
+        foreach (var r in Rooms.ToList())
+        {
+            var b = BuildingAt(r.X, r.Z);
+            if (b == null || b.Id == r.BuildingId || Buildings.Any(x => x.Id == r.BuildingId && x.Contains(r.X, r.Z))) continue;
+            var n = r.Copy();
+            n.BuildingId = b.Id;
+            Rooms[Rooms.IndexOf(r)] = n;
+            moved++;
+        }
+        if (moved > 0) { RoomIssues.Clear(); Touch(); }
+        return moved;
     }
 
     // ---------------- countries and other locations ----------------
