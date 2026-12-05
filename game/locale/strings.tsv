@@ -86,6 +86,14 @@ hud_speed_2	Fast (2)	Snel (2)
 hud_speed_3	Very fast (3)	Zeer snel (3)
 hud_speed_4	Fastest (4)	Snelst (4)
 note_click	Click to go there	Klik om erheen te gaan
+note_digest	{0} more messages	Nog {0} meldingen
+note_digest_one	1 more message	Nog 1 melding
+note_digest_bad	{0} problems	{0} problemen
+note_digest_bad_one	1 problem	1 probleem
+note_digest_info	{0} notices	{0} mededelingen
+note_digest_info_one	1 notice	1 mededeling
+note_digest_good	{0} good news	{0} goed nieuws
+note_digest_click	Click to read them all	Klik om ze allemaal te lezen
 note_more	+{0} more like this	+{0} meer van dit soort
 msg_outside_plot	That is outside your plot.	Dat ligt buiten je terrein.
 msg_occupied	Something is already there.	Daar staat al iets.

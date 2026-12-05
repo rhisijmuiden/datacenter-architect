@@ -61,7 +61,9 @@ public static class NoteStyle
         return NoteTone.Info;
     }
 
-    public static Color Color(string key) => Tone(key) switch
+    public static Color Color(string key) => ColorOf(Tone(key));
+
+    public static Color ColorOf(NoteTone tone) => tone switch
     {
         NoteTone.Good => Brand.Ok,
         NoteTone.Bad => Brand.Critical,

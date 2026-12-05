@@ -30,5 +30,21 @@ public static partial class TestRunner
         Check(i >= 0 && s.NotePlaces.TryGetValue(i, out var at) && at.X == hall.X && at.Z == hall.Z && at.Floor == hall.Floor, "the hot-hall note points at the hall");
         s.ClearNotes();
         Check(s.Notes.Count == 0 && s.NotePlaces.Count == 0, "notes and places clear together");
+
+        // a burst of messages: three get their own toast, the rest fold into one summary; trouble gets a little more room
+        var flow = new NoteFlow();
+        var acts = Enumerable.Range(0, 6).Select(k => flow.Decide(10 + k * 0.1, NoteTone.Good)).ToList();
+        Check(acts.Count(a => a == NoteFlow.Act.Show) == NoteFlow.Burst && flow.Good == 3 && flow.Folded == 3, "a burst of good news shows three toasts and folds the rest");
+        Check(flow.Decide(10.7, NoteTone.Bad) == NoteFlow.Act.Show && flow.Decide(10.8, NoteTone.Bad) == NoteFlow.Act.Show
+            && flow.Decide(10.9, NoteTone.Bad) == NoteFlow.Act.Summary && flow.Bad == 1 && flow.Worst == NoteTone.Bad, "trouble still gets its own toast in a burst, up to a limit");
+        Check(flow.Decide(10 + NoteFlow.Window + 1.5, NoteTone.Info) == NoteFlow.Act.Show, "after a quiet spell toasts show again");
+        flow.ClearSummary();
+        Check(flow.Folded == 0, "the summary starts again once it is gone");
+        Check(flow.Chime(1) && !flow.Chime(1.5) && flow.Chime(1 + NoteFlow.ChimeGap), "at most one chime per gap");
+        Check(NoteFlow.Evict(new[] { NoteTone.Good, NoteTone.Info }, NoteTone.Bad) == -1
+            && NoteFlow.Evict(new[] { NoteTone.Bad, NoteTone.Good, NoteTone.Info }, NoteTone.Bad) == 1
+            && NoteFlow.Evict(new[] { NoteTone.Bad, NoteTone.Good, NoteTone.Info }, NoteTone.Info) == 0, "a problem pushes good news off screen first");
+        Check(NoteFlow.Seconds(NoteTone.Bad) > NoteFlow.Seconds(NoteTone.Info), "trouble stays on screen longer");
+        Check(new[] { "note_digest", "note_digest_one", "note_digest_bad", "note_digest_info", "note_digest_good", "note_digest_click" }.All(Loc.Table["nl"].ContainsKey), "summary toast texts have Dutch");
     }
 }

@@ -381,6 +381,67 @@ def build_routes():
     ladder_riser('route_riser_ladder')
 
 
+# ---------------- end caps (playtest 2026-12-05: "it looks like cut-off cables") ----------------
+# A run that stops (a row end with no route on, or the open side of a route junction) gets a proper end: a moulded
+# end cap on the fibre tray, a bolted end closure on each busbar and a closed end on the cable ladder with capped
+# cable tails. Each comes as '_end' (the +X end of the segment of the last rack) and '_start' (its -X end).
+
+def tray_end(name, tray_mat, y=TY, z=TZ, side=1, x=0.5, w=TW):
+    """Moulded end cap over the end of a U-channel: a plate with a rolled rim, a strap round the bundle and a label."""
+    reset(); o = []
+    t = 0.012
+    xe = side * (x + t / 2)
+    o.append(box((t, w + 0.024, TH + 0.016), V((xe, y, z + (TH + 0.016) / 2 - 0.008)), tray_mat, 0.003))     # end plate
+    o.append(cyl(0.011, w + 0.024, V((xe, y, z + TH + 0.006)), tray_mat, 10, (math.radians(90), 0, 0), 0))  # rolled rim
+    for s in (-1, 1):                                                                                     # side tabs over the walls
+        o.append(box((0.05, 0.006, TH * 0.8), V((side * (x - 0.02), y + s * (w / 2 + 0.006), z + TH * 0.45)), tray_mat, 0.002))
+        o.append(cyl(0.006, 0.008, V((side * (x - 0.02), y + s * (w / 2 + 0.011), z + TH * 0.45)), 'dark_steel', 8, (math.radians(90), 0, 0), 0))
+    # a Velcro strap round the bundle just before the cap, so the fibres look tied off, not cut
+    o.append(box((0.03, w - 0.03, 0.05), V((side * (x - 0.07), y, z + 0.03)), 'fiber_jacket', 0.006))
+    o.append(box((0.004, 0.08, 0.03), V((side * (x + t + 0.002), y, z + TH * 0.5)), 'label', 0.0))          # end label
+    save(P(name), o)
+
+
+def busbar_end(name, side=1):
+    """End closure on both busbars (A and B): a cast end box with bolts, the feed colour and a warning label."""
+    reset(); o = []
+    W, H = 0.1, 0.13
+    for y, stripe in ((BUS_A, 'accent_power'), (BUS_B, 'paint_light')):
+        xe = side * (0.5 + 0.03)
+        o.append(box((0.06, W + 0.026, H + 0.026), V((xe, y, BUS_Z)), 'paint_grey', 0.008))                # end box
+        o.append(box((0.008, W - 0.01, H - 0.02), V((side * (0.5 + 0.064), y, BUS_Z)), 'paint_grey', 0.003))   # domed lid
+        o.append(box((0.062, W + 0.03, 0.018), V((xe, y, BUS_Z + H / 2 - 0.004)), stripe, 0.002))        # feed colour band
+        for by in (-0.035, 0.035):
+            for bz in (-0.045, 0.035):
+                o.append(cyl(0.007, 0.008, V((side * (0.5 + 0.069), y + by, BUS_Z + bz)), 'steel', 6, (0, math.radians(90), 0), 0))
+        o.append(box((0.004, 0.035, 0.035), V((side * (0.5 + 0.069), y, BUS_Z - 0.005)), 'hazard', 0.0))   # warning triangle
+    save(P(name), o)
+
+
+def ladder_end(name, side=1):
+    """Closed end of a cable ladder: an end rung, heat-shrink end caps over every cable and a cable tie."""
+    reset(); o = []
+    o.append(box((0.025, LW + 0.01, 0.018), V((side * (0.5 - 0.013), LY, LZ)), 'galvanised', 0))           # end rung
+    for s in (-1, 1):                                                                                     # rail end caps
+        o.append(box((0.012, 0.012, 0.085), V((side * 0.506, LY + s * LW / 2, LZ + 0.03)), 'rubber', 0.003))
+    for dy, r in [(-0.12, 0.016), (-0.08, 0.016), (-0.04, 0.016), (0.0, 0.016), (0.05, 0.011), (0.085, 0.011), (0.12, 0.009)]:
+        z0 = LZ + 0.009 + r
+        o.append(cyl(r * 1.3, 0.04, V((side * 0.505, LY + dy, z0)), 'rubber', 10, (0, math.radians(90), 0), 0.004))   # heat-shrink cap
+    o.append(box((0.008, 0.28, 0.05), V((side * 0.42, LY, LZ + 0.03)), 'rubber', 0.002))                  # cable tie
+    save(P(name), o)
+
+
+def build_caps():
+    for side, tag in ((1, 'end'), (-1, 'start')):
+        tray_end('cable_tray_fiber_' + tag, 'tray_orange', side=side)
+        tray_end('cable_tray_mmr_' + tag, 'tray_yellow', y=0.0, z=2.6, side=side)
+        busbar_end('busbar_' + tag, side)
+        ladder_end('cable_ladder_' + tag, side)
+    # the open side of a route junction (tray_node is TW + 0.04 square)
+    tray_end('route_tray_cap', 'tray_orange', y=0.0, side=1, x=(TW + 0.04) / 2, w=TW + 0.04)
+
+
 if __name__ == '__main__':
     build()
     build_routes()
+    build_caps()

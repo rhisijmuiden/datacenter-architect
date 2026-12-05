@@ -1799,6 +1799,8 @@ public partial class WorldView : Node3D
     {
         var tiles = new List<Transform3D>(); var glass = new List<Transform3D>(); var frames = new List<Transform3D>();
         var runs = new CableRuns();
+        // row ends where a cable route carries on get no end cap (WorldView.CableRoutes.cs)
+        var routed = Routes().Ends.Where(e => e.Floor == _viewFloor).Select(e => (e.X, e.Z, e.Kind)).ToHashSet();
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.DataHall && r.Stage == Stage.Done && r.Floor == _viewFloor))
         {
             var b = _state.BuildingOf(r);
@@ -1832,7 +1834,7 @@ public partial class WorldView : Node3D
             }
             // overhead: fibre tray over the rack fronts, power ladder or busbar over the backs (WorldView.Cabling.cs).
             // Trays are only laid where racks stand (placed or live), so they grow with the hall.
-            HallCabling(runs, r, racks, CableRoutes.Rows(_state, r, racks), y);
+            HallCabling(runs, r, racks, CableRoutes.Rows(_state, r, racks), y, routed);
         }
         // meet-me rooms: a yellow FiberRunner over the frames, routers and switches
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.MeetMe && r.Stage == Stage.Done && r.Floor == _viewFloor))
