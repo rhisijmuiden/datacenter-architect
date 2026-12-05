@@ -23,10 +23,15 @@ public partial class GameState
     public static bool IsZone(RoomType t) => t is RoomType.Office or RoomType.Executive or RoomType.Meeting or RoomType.Canteen
         or RoomType.Lounge or RoomType.Noc or RoomType.Soc or RoomType.Security or RoomType.Lab or RoomType.SupportFloor or RoomType.BurnIn or RoomType.Gallery or RoomType.Refurbish;
 
+    /// <summary>Room types that get their own walls and door when dragged on open floor: the office zones and the lobby
+    /// (playtest 2026-12-05: the lobby's back wall was not a wall, you had to put a loose wall against it).</summary>
+    public static bool OwnWalls(RoomType t) => IsZone(t) || t == RoomType.Reception;
+
     /// <summary>The door a zone puts in by itself, and where on the wall.</summary>
     public static (DoorType type, DoorSpot spot) ZoneDoor(RoomType t) => t switch
     {
         RoomType.Meeting => (DoorType.Single, DoorSpot.Center),
+        RoomType.Reception => (DoorType.Double, DoorSpot.Center),
         RoomType.Canteen or RoomType.Lounge => (DoorType.Double, DoorSpot.Center),
         RoomType.Noc or RoomType.Soc => (DoorType.Badge, DoorSpot.Back),
         RoomType.Security => (DoorType.Badge, DoorSpot.Corner),
@@ -85,7 +90,8 @@ public partial class GameState
     {
         var placed = new List<Door>();
         // (a fire door of the zone next door does not count: every zone gets its own way in)
-        if (r == null || !IsZone(r.Type) || !r.Walled || DoorsOf(r).Any(d => d.Type != DoorType.Fire)) return placed;
+        // (a lobby's entrance in the facade does not count either: it still needs its way into the building)
+        if (r == null || !OwnWalls(r.Type) || !r.Walled || DoorsOf(r).Any(d => d.Type != DoorType.Fire && !(r.Type == RoomType.Reception && IsEntrance(d)))) return placed;
         var (type, spot) = ZoneDoor(r.Type);
         // score every side by what lies behind it
         var best = -1; var bestScore = 0.0;
@@ -117,7 +123,7 @@ public partial class GameState
     /// </summary>
     public bool ZoneWantsWalls(RoomType t, int x, int z, int w, int d, int floor)
     {
-        if (!IsZone(t) || w < 2 || d < 2) return false;
+        if (!OwnWalls(t) || w < 2 || d < 2) return false;
         var b = BuildingAt(x, z);
         if (b == null || !b.HasFloor(floor) || !b.Contains(x + w - 1, z + d - 1)) return false;
         var drawn = Spaces(floor, false);
@@ -142,7 +148,7 @@ public partial class GameState
         if (why != null) return null;
         var r = AddRoom(t, x, z, w, d, floor);
         if (r == null) { why = "msg_nothing_changed"; return null; }
-        if (IsZone(t)) doorless = PlaceZoneDoors(r).Count == 0 && !DoorsOf(r).Any();
+        if (OwnWalls(t)) doorless = PlaceZoneDoors(r).Count == 0 && !DoorsOf(r).Any();
         return Rooms.FirstOrDefault(q => q.Id == r.Id) ?? r;
     }
 
@@ -191,7 +197,7 @@ public partial class GameState
     {
         var main = PlaceOnSide(r, best, type, spot, false);
         if (main != null) placed.Add(main);
-        if (main != null && NeedsFireDoor(r))
+        if (main != null && r.Type != RoomType.Reception && NeedsFireDoor(r))
         {
             // the fire exit on the best other side, near its corner so it takes as little of the interior as it can
             var others = Enumerable.Range(0, 4).Where(s => s != best)

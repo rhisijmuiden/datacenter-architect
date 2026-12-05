@@ -22,7 +22,8 @@ public static partial class TestRunner
         Check(WallSnap.Join(walls, (8, 10), (15, 10)) == ((8, 10), (16, 10)), "a wall stopping one metre short of the cross wall is joined to it");
         Check(WallSnap.Join(walls, (5, 10), (15, 10)) == ((4, 10), (16, 10)), "both ends join: the facade and the cross wall");
         Check(WallSnap.Join(walls, (15, 10), (5, 10)) == ((16, 10), (4, 10)), "dragging the other way joins too");
-        Check(WallSnap.Join(walls, (8, 10), (14, 10)) == ((8, 10), (14, 10)), "two metres short is left alone (that is on purpose)");
+        Check(WallSnap.Join(walls, (8, 10), (14, 10)) == ((8, 10), (16, 10)), "two metres short is joined too (playtest 2026-12-05)");
+        Check(WallSnap.Join(walls, (8, 10), (13, 10)) == ((8, 10), (13, 10)), "three metres short is left alone (that is on purpose)");
         Check(WallSnap.Join(walls, (8, 10), (16, 10)) == ((8, 10), (16, 10)), "an end on a wall stays");
         Check(WallSnap.Join(walls, (8, 10), (15, 11)) == ((8, 10), (16, 10)), "a sideways wobble at the end does not leave the line");
         Check(WallSnap.Join(walls, (10, 5), (10, 17)) == ((10, 4), (10, 18)), "a wall across the hall joins both facades");

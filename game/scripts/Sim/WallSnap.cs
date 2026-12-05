@@ -24,6 +24,9 @@ public static class WallSnap
     public const float DoorReach = 1.6f;
     /// <summary>Half the thickness used to hit a wall with the mouse ray (inner walls are 0.14 m, facades 0.25 m).</summary>
     public const float HitHalf = 0.16f;
+    /// <summary>How many metres short of another wall a dragged wall may stop and still be joined to it (Reinder, 2026-12-05:
+    /// "I keep missing the last piece of wall"; was 1 m).</summary>
+    public const int JoinReach = 2;
 
     /// <summary>The four edges that meet at grid corner (x, z).</summary>
     public static IEnumerable<(int x, int z, int dir)> EdgesAt(int x, int z)
@@ -88,7 +91,7 @@ public static class WallSnap
 
     /// <summary>
     /// Auto-join: a wall dragged from corner a to corner b (along the longer direction, like <see cref="GameState.WallLine"/>)
-    /// whose end stops one metre short of another wall is stretched to meet it, at either end. An end that already
+    /// whose end stops up to <see cref="JoinReach"/> metres short of another wall is stretched to meet it, at either end. An end that already
     /// touches a wall stays where it is. Returns the (possibly moved) corners.
     /// </summary>
     public static ((int x, int z) a, (int x, int z) b) Join(ISet<(int x, int z, int dir)> walls, (int x, int z) a, (int x, int z) b)
@@ -102,13 +105,35 @@ public static class WallSnap
         (int x, int z) Stretch((int x, int z) end, int sign)
         {
             if (Touches(walls, end.x, end.z, line)) return end;
-            var next = (x: end.x + sign * step.Item1, z: end.z + sign * step.Item2);
-            var extra = GameState.WallLine(end.x, end.z, next.x, next.z);
-            // only across open floor: never through a wall that already runs along the line
-            if (extra.Count != 1 || walls.Contains(extra[0])) return end;
-            return Touches(walls, next.x, next.z) ? next : end;
+            var at = end;
+            for (var k = 1; k <= JoinReach; k++)
+            {
+                var next = (x: at.x + sign * step.Item1, z: at.z + sign * step.Item2);
+                var extra = GameState.WallLine(at.x, at.z, next.x, next.z);
+                // only across open floor: never through a wall that already runs along the line
+                if (extra.Count != 1 || walls.Contains(extra[0])) return end;
+                if (Touches(walls, next.x, next.z)) return next;
+                at = next;
+            }
+            return end;
         }
         return (Stretch(a, -1), Stretch(b, 1));
+    }
+
+    /// <summary>
+    /// Loose wall ends: grid corners where exactly one wall edge ends and nothing else meets it. The wall tool marks them, so
+    /// a gap that keeps a room open is easy to see.
+    /// </summary>
+    public static List<(int x, int z)> OpenEnds(ISet<(int x, int z, int dir)> walls)
+    {
+        var count = new Dictionary<(int x, int z), int>();
+        foreach (var e in walls)
+        {
+            var (a, b) = e.dir == 0 ? ((e.x, e.z), (e.x, e.z + 1)) : ((e.x, e.z), (e.x + 1, e.z));
+            count[a] = count.GetValueOrDefault(a) + 1;
+            count[b] = count.GetValueOrDefault(b) + 1;
+        }
+        return count.Where(kv => kv.Value == 1).Select(kv => kv.Key).OrderBy(c => c.x).ThenBy(c => c.z).ToList();
     }
 
     /// <summary>Whether a door could stand here as far as the walls go: every edge is a wall without another door on it.</summary>

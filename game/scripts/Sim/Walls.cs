@@ -428,9 +428,10 @@ public partial class GameState
     }
 
     /// <summary>
-    /// The paint tool: give floor cells a room type. One space holds one room: painting into a space with a room
-    /// grows that room (and changes its type if it was another); painting over a room of another type changes the
-    /// whole room. With fill, the whole space under the cells is painted. Free, instant.
+    /// The paint tool: give floor cells a room type. Painting into a space with a room of the same type grows that room;
+    /// a room of another type elsewhere in the space is left alone (the painted cells become a room of their own);
+    /// painting over a room of another type changes the whole room. With fill, the whole space under the cells is painted.
+    /// Free, instant. <see cref="PaintAndClose"/> also puts up the missing walls and a door.
     /// </summary>
     public string PaintRoom(RoomType t, int x0, int z0, int w, int d, int floor, bool fill = false)
     {
@@ -461,10 +462,12 @@ public partial class GameState
         cells.RemoveWhere(c => Rooms.Any(r => r.Floor == floor && r.Contains(c.x, c.z)));
         foreach (var g in cells.GroupBy(c => drawn.At(c.x, c.z)))
         {
-            var room = Rooms.FirstOrDefault(r => !r.Walled && r.Floor == floor && r.CellList().Any(c => drawn.At(c.x, c.z) == g.Key));
+            // grow a room of this type in the same space; a room of another type that the brush does not touch stays as it is
+            // (playtest 2026-12-05: with one piece of wall missing, painting a UPS room turned the room next door into one
+            // too, "like a water stain"). The new room gets its own cells; SealPainted puts up the missing wall between them.
+            var room = Rooms.FirstOrDefault(r => !r.Walled && r.Floor == floor && r.Type == t && r.CellList().Any(c => drawn.At(c.x, c.z) == g.Key));
             if (room != null)
             {
-                if (room.Type != t) { var why = SetRoomType(room, t); if (why != null) return why; room = Rooms.First(r => r.Id == room.Id); }
                 var n = room.Copy();
                 n.SetCells(room.CellList().Concat(g));
                 Rooms[Rooms.IndexOf(room)] = n;
