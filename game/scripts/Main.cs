@@ -143,7 +143,7 @@ public partial class Main : Node3D
 
     void StartGame(GameState s, bool fresh)
     {
-        StopWalk(); StopPhoto(); ResetOutages();
+        StopWalk(); StopPhoto(); ResetOutages(); _autoDoors.Clear();
         Profile.Instance.Merge(s.Head.Achieved, s.Head.ScenarioId, s.Head.ScenarioMedal, s.Date.ToString("yyyy-MM-dd"));
         _menu?.QueueFree(); _menu = null;
         _hud?.QueueFree();
@@ -263,7 +263,6 @@ public partial class Main : Node3D
     void OnTool(BuildItem item)
     {
         _item = item; _rot = 0; _bpMirror = false; _dragStart = null; _curveA = _curveB = null; _world.ClearGhost();
-        if (item.Mode != Mode.Door) _offer = null;
         if (item.Mode == Mode.Curve) _curveWidth = CurvePath.DefaultWidth[(Surface)item.Arg];
         var inside = item.Mode is Mode.Room or Mode.Door or Mode.Row or Mode.Blueprint ||
             (item.Mode == Mode.Object && Catalog.Objects[(ObjKind)item.Arg].Where is Where.Room or Where.Hall or Where.Building);
@@ -883,7 +882,6 @@ public partial class Main : Node3D
     {
         var p = WallTool ? WallPoint(screen) : PointAt(screen);
         if (p == null) return;
-        if (_offer != null && !_offerLeft && p.Value.DistanceTo(_offerAnchor) >= 1.5f) _offerLeft = true;
         var cell = RoofItem ? RoofCell(screen) ?? CellOf(p.Value) : CellOf(p.Value);
         var doorMoved = _item.Mode == Mode.Door && SnappedDoor(p.Value) is var a && SnappedDoor(_hoverPoint) is var b && (a.X != b.X || a.Z != b.Z || a.Dir != b.Dir);
         _hoverPoint = p.Value;
@@ -956,7 +954,6 @@ public partial class Main : Node3D
             if (_curveA != null) { _curveA = _curveB = null; UpdateGhost(); }
             else if (_dragStart != null) { _dragStart = null; UpdateGhost(); }
             else if (_wallStart != null) { _wallStart = null; UpdateGhost(); }
-            else if (_offer != null) EndOffer();
             else if (_item.Mode != Mode.Select) _hud.Pick(BuildItem.Select);
             else OpenPause();
             GetViewport().SetInputAsHandled(); return;
@@ -1121,12 +1118,6 @@ public partial class Main : Node3D
     /// </summary>
     Door SnappedDoor(Vector2 p)
     {
-        // a box of walls just drawn: its door stays on offer until the mouse moves off, then follows it near other walls
-        if (OfferedDoor() is { } offer)
-        {
-            if (!_offerLeft || p.DistanceTo(_offerAnchor) < 1.5f) return offer;
-            return SnapOnly(p) ?? offer;
-        }
         return SnapOnly(p) ?? DoorAt(p);
     }
 
@@ -1171,45 +1162,47 @@ public partial class Main : Node3D
         var before = UndoHistory.Take(_state);
         PlanBegin(true);
         _state.AddWallEdges(floor, line, glass);
+        // a room the walls close in gets its door straight away, on the corridor side (playtest 2026-12-05)
+        var doors = _state.AutoDoors(floor, GameState.EdgeCells(line), line);
         PlanEnd();
         Record(before, _item.NameKey);
         _hud.UpdateStats(_state);
-        // a box of walls straight away offers its door: the door tool opens with the door on the best spot
-        if (GameState.WallBox(a.X, a.Y, b.X, b.Y) is { } box) OfferDoor(floor, box, mouse);
+        AutoDoorsPlaced(doors, floor);
     }
 
-    // ---------------- door offer after a box of walls ----------------
-    /// <summary>The box whose door is on offer (floor, cell rectangle), or null.</summary>
-    (int floor, (int x, int z, int w, int d) box)? _offer;
-    /// <summary>Where the mouse was when the box was drawn; the offer stays put until it moves away from there.</summary>
-    Vector2 _offerAnchor;
-    bool _offerLeft;
-    /// <summary>The wall tool to go back to once the door is in (or skipped).</summary>
-    BuildItem _offerReturn;
+    // ---------------- doors that place themselves ----------------
+    /// <summary>Doors the game put in by itself this session, with a cell of the room each one opens (door id -> cell). A
+    /// door the player places by hand on that room replaces the automatic one, so moving it is one click.</summary>
+    readonly Dictionary<int, (int floor, int x, int z)> _autoDoors = new();
 
-    void OfferDoor(int floor, (int x, int z, int w, int d) box, Vector2 mouse)
+    void AutoDoorsPlaced(List<Door> doors, int floor)
     {
-        var type = _state.BoxDoorType(box.x, box.z);
-        if (_state.SuggestDoor(floor, box.x, box.z, box.w, box.d, type) == null) return;
-        var back = _item;
-        _hud.Pick(new BuildItem(Mode.Door, (int)type));
-        _offer = (floor, box); _offerAnchor = mouse; _offerLeft = false; _offerReturn = back;
-        UpdateGhost();
+        foreach (var d in doors)
+        {
+            var e = d.Edges().First();
+            var (a, b) = GameState.Sides(e);
+            // the room is the side that had no door before: the smaller space of the two
+            var m = _state.Spaces(floor, false);
+            var la = m.At(a.x, a.z); var lb = m.At(b.x, b.z);
+            var inside = la > 0 && (lb == 0 || m.Size[la] <= m.Size[lb]) ? a : b;
+            _autoDoors[d.Id] = (floor, inside.x, inside.z);
+        }
+        if (doors.Count > 0) _hud.Notify(Loc.T("msg_auto_door", Loc.T(Catalog.Doors[doors[0].Type].NameKey).ToLowerInvariant()), Brand.Ok, null, "auto_door");
     }
 
-    /// <summary>The offered door in the door type picked now (the player may pick another type in the tray), or null.</summary>
-    Door OfferedDoor()
+    /// <summary>The automatic door that a door placed here would replace: one on the same room, or null.</summary>
+    Door AutoDoorFor(Door d)
     {
-        if (_offer is not { } o || _item.Mode != Mode.Door || o.floor != _world.ViewFloor) return null;
-        return _state.SuggestDoor(o.floor, o.box.x, o.box.z, o.box.w, o.box.d, (DoorType)_item.Arg);
-    }
-
-    /// <summary>Door placed or skipped: back to the wall tool.</summary>
-    void EndOffer()
-    {
-        if (_offer == null) return;
-        _offer = null;
-        _hud.Pick(_offerReturn);
+        if (_autoDoors.Count == 0) return null;
+        var m = _state.Spaces(d.Floor, false);
+        var sides = d.Edges().SelectMany(e => { var (a, b) = GameState.Sides(e); return new[] { m.At(a.x, a.z), m.At(b.x, b.z) }; }).Where(l => l > 0).ToHashSet();
+        foreach (var (id, at) in _autoDoors.ToList())
+        {
+            var auto = _state.Doors.FirstOrDefault(x => x.Id == id);
+            if (auto == null || auto.Floor != at.floor) { _autoDoors.Remove(id); continue; }
+            if (auto.Floor == d.Floor && sides.Contains(m.At(at.x, at.z)) && !auto.Edges().Intersect(d.Edges()).Any()) return auto;
+        }
+        return null;
     }
 
     /// <summary>The cells the paint tool would colour now: the drag, or with "whole space" every cell of the spaces under it.</summary>
@@ -1231,6 +1224,20 @@ public partial class Main : Node3D
         return all;
     }
 
+    /// <summary>What a bulldozer drag takes away, in words: "3 objects · 2 doors · 6 m wall".</summary>
+    static string EraseText(EraseWhat w)
+    {
+        var parts = new List<string>();
+        if (w.Buildings.Count > 0) parts.Add(Loc.T("erase_buildings", w.Buildings.Count));
+        if (w.Rooms > 0) parts.Add(Loc.T("erase_rooms", w.Rooms));
+        if (w.Objects.Count > 0) parts.Add(Loc.T("erase_objects", w.Objects.Count));
+        if (w.Doors.Count > 0) parts.Add(Loc.T("erase_doors", w.Doors.Count));
+        if (w.Walls.Count > 0) parts.Add(Loc.T("erase_walls", w.Walls.Count));
+        if (w.Ducts.Count > 0) parts.Add(Loc.T("erase_ducts", w.Ducts.Count));
+        if (w.Ground.Count > 0) parts.Add(Loc.T("erase_ground", w.Ground.Count));
+        return parts.Count == 0 ? Loc.T("erase_nothing") : string.Join(" · ", parts);
+    }
+
     void UpdateGhost()
     {
         if (_world == null || _state == null) return;
@@ -1248,9 +1255,12 @@ public partial class Main : Node3D
             case Mode.Select: _world.ClearGhost(); break;
             case Mode.Blueprint: GhostBlueprint(); break;
             case Mode.Erase:
-                var gone = _dragStart == null ? 0 : _state.Objects.Count(o => o.Floor == _world.ViewFloor && GameState.Cells(o).Any(c => r.HasPoint(new Vector2I(c.x, c.z))));
-                _world.ShowGhostRect(r, Brand.Critical, y, _dragStart == null ? null : Dim(r) + (gone > 0 ? " · " + Loc.T("erase_objects", gone) : ""));
+            {
+                // everything the drag would take away glows red (playtest 2026-12-05), also when just hovering
+                var what = _state.ErasePreview((EraseKind)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _world.Roofs && _world.ViewFloor == 0);
+                _world.ShowGhostErase(r, _world.ViewFloor, what, _dragStart == null ? null : Dim(r) + " · " + EraseText(what));
                 break;
+            }
             case Mode.Curve:
                 var mouse = Snap(_hoverPoint);
                 if (_curveA == null)
@@ -1324,13 +1334,14 @@ public partial class Main : Node3D
                 var boxed = _wallStart is { } ws && Corner(_hoverPoint) is var we && GameState.WallBox(ws.X, ws.Y, we.X, we.Y) != null;
                 var wtext = _wallStart == null ? null : (boxed ? Loc.T("hud_wall_box") + "\n" : "") + $"{Loc.T(_item.NameKey)} · {free.Count} m · {Ui.Money(GameState.WallCost(free.Count, glass))}" + (wwhy != null && wwhy != "msg_nothing_changed" ? "\n" + Loc.T(wwhy) : "");
                 _world.ShowGhostWalls(line, free.ToHashSet(), _world.ViewFloor, wtext, glass);
+                _world.ShowOpenEnds(WallSnap.OpenEnds(ViewWalls()), _world.ViewFloor);
                 break;
             }
             case Mode.Room:
                 var rt = (RoomType)_item.Arg;
                 var rwhy = _dragStart == null ? null : _state.CanRoom(rt, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor);
                 var rtext = _dragStart == null ? null : $"{Loc.T(Catalog.Rooms[rt].NameKey)} · {Dim(r)} · {Ui.Money(Catalog.RoomCost(r.Size.X, r.Size.Y))}"
-                    + (rwhy == null && GameState.IsZone(rt) ? "\n" + Loc.T("hud_zone_walls") : "") + (rwhy != null ? "\n" + Loc.T(rwhy) : "");
+                    + (rwhy == null && GameState.OwnWalls(rt) ? "\n" + Loc.T("hud_zone_walls") : "") + (rwhy != null ? "\n" + Loc.T(rwhy) : "");
                 // rooms are drawn on the building's floor slab, not on the ground under it
                 _world.ShowGhostRect(r, rwhy == null ? new Color(Catalog.Rooms[rt].Color) : Brand.Critical, WorldView.Base(_world.ViewFloor), rtext, outline: true);
                 break;
@@ -1339,7 +1350,7 @@ public partial class Main : Node3D
                 if (SwapTarget(door) is { } swap)
                     _world.ShowGhostDoor(new Door { Type = door.Type, X = swap.X, Z = swap.Z, Dir = swap.Dir, Floor = swap.Floor }, _state.CanSwapDoor(swap, door.Type) == null);
                 else _world.ShowGhostDoor(door, _state.CanDoor(door) == null,
-                    OfferedDoor() is { } od && od.X == door.X && od.Z == door.Z && od.Dir == door.Dir ? Loc.T("hud_door_offer") : null);
+                    _state.CanDoor(door) == null && AutoDoorFor(door) != null ? Loc.T("hud_door_moves") : null);
                 break;
             case Mode.Object:
                 var gk = (ObjKind)_item.Arg;
@@ -1486,9 +1497,11 @@ public partial class Main : Node3D
                 else if (uw == null && _state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
                 break;
             case Mode.Room when !_roomWalls && !ZoneDrag(r):
-                var pw = _state.PaintRoom((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _roomFill);
+                var pw = _state.PaintAndClose((RoomType)_item.Arg, r.Position.X, r.Position.Y, r.Size.X, r.Size.Y, _world.ViewFloor, _roomFill, out var sealedM, out var pdoors);
                 if (pw != null && pw != "msg_nothing_changed") Fail(pw);
                 else if (_state.RefurnishResized(_world.ViewFloor) > 0) _hud.Notify(Loc.T("msg_zone_relaid"), Brand.Ok);
+                if (sealedM > 0) _hud.Notify(Loc.T("msg_paint_sealed", sealedM), Brand.Ok);
+                AutoDoorsPlaced(pdoors, _world.ViewFloor);
                 if (pw == null) FocusRoom(_state.RoomAt(r.Position.X + r.Size.X / 2, r.Position.Y + r.Size.Y / 2, _world.ViewFloor));
                 break;
             case Mode.Surface:
@@ -1574,11 +1587,17 @@ public partial class Main : Node3D
         if (why != null) { Fail(why); return; }
         var before = UndoHistory.Take(_state);
         PlanBegin(true);
-        _state.AddDoor(d.Type, d.X, d.Z, d.Dir, d.Floor);
+        // a door by hand on a room that got an automatic door moves that door here (it goes, paid back in full)
+        var moved = AutoDoorFor(d);
+        if (_state.AddDoor(d.Type, d.X, d.Z, d.Dir, d.Floor) != null && moved != null)
+        {
+            _state.RemoveDoor(moved, refund: true);
+            _autoDoors.Remove(moved.Id);
+            _hud.Notify(Loc.T("msg_auto_door_moved"), Brand.Ok);
+        }
         PlanEnd();
         Record(before, Catalog.Doors[d.Type].NameKey);
         _hud.UpdateStats(_state);
-        EndOffer();
     }
 
     bool RoofItem => _item.Mode == Mode.Object && Catalog.Objects[(ObjKind)_item.Arg].Where == Where.OutsideOrRoof;
@@ -2324,7 +2343,7 @@ public partial class Main : Node3D
                     UpdateGhost();
                     break;
                 case "offer":
-                    // the box is up and its door is on offer
+                    // the box is up and its door went in by itself
                     _hud.OpenCategory("cat_rooms");
                     _hud.Pick(new BuildItem(Mode.Wall, 0));
                     PlaceWall(new Vector2I(4, 4), new Vector2I(10, 7), new Vector2(10.1f, 7.1f));
@@ -2346,7 +2365,19 @@ public partial class Main : Node3D
                     UpdateGhost();
                     break;
                 case "erase":
-                    _hud.Pick(new BuildItem(Mode.Erase, (int)EraseKind.Wall));
+                    // the bulldozer shows in red what goes: here the whole UPS room with its equipment and walls
+                    _hud.Pick(new BuildItem(Mode.Erase, args.Contains("--everything") ? (int)EraseKind.All : args.Contains("--wall") ? (int)EraseKind.Wall : (int)EraseKind.Room));
+                    _dragStart = args.Contains("--wall") ? new Vector2I(15, 5) : new Vector2I(20, 6);
+                    _hoverCell = args.Contains("--wall") ? new Vector2I(16, 10) : new Vector2I(22, 7);
+                    UpdateGhost();
+                    break;
+                case "gap":
+                    // a wall that stops short: the wall tool marks its loose end in amber
+                    g.AddWalls(0, 4, 11, 12, 11);
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Wall, 0));
+                    _hoverPoint = new Vector2(13.4f, 13.2f);
+                    UpdateGhost();
                     break;
                 case "needs":
                     // build-bar help: the hall still misses a PDU and a hall switch, the bar frames them

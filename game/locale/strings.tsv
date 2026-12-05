@@ -2094,7 +2094,7 @@ sec_doors_ok	All hall and MMR doors have a badge reader.	Alle hal- en MMR-deuren
 msg_doors_secured	{0} doors got a badge reader.	{0} deuren hebben een paslezer gekregen.
 wall_inner	Inner wall	Binnenmuur
 wall_glass	Glass wall	Glazen wand
-hint_wall	Drag along a grid line for one wall, or drag corner to corner for a box with all its walls and a door ready to place. Then paint the space with a room type.	Sleep langs een rasterlijn voor één muur, of van hoek naar hoek voor een blok met alle muren en meteen een deur om te plaatsen. Verf de ruimte daarna met een ruimtesoort.
+hint_wall	Drag along a grid line for one wall, or corner to corner for a box. A room you close gets its door by itself on the corridor side; place a door yourself to move it. Amber posts mark loose wall ends. Then paint the space with a room type.	Sleep langs een rasterlijn voor één muur, of van hoek naar hoek voor een blok. Een ruimte die je dichtmaakt krijgt vanzelf een deur aan de gangkant; zet zelf een deur om hem te verplaatsen. Oranje paaltjes tonen losse muureinden. Verf de ruimte daarna met een ruimtesoort.
 msg_wall_done	Wall finished.	Muur klaar.
 msg_wall_in_building	Walls go inside a finished building.	Muren horen binnen een afgebouwd gebouw.
 msg_wall_through_object	A wall cannot go through equipment.	Een muur kan niet door apparatuur heen.
@@ -2232,7 +2232,7 @@ zone_cap_consoles_one	{0} console	{0} console
 zone_cap_benches	{0} lab benches	{0} labtafels
 zone_cap_benches_one	{0} lab bench	{0} labtafel
 zone_cap_area	{0} m²	{0} m²
-hud_door_offer	Click to place this door · Esc to skip	Klik om deze deur te plaatsen · Esc slaat over
+hud_door_moves	The automatic door of this room moves here	De automatische deur van deze ruimte verhuist hierheen
 hud_wall_box	Box: all four sides	Blok: alle vier de kanten
 room_burnin	Burn-in room	Inbrandruimte
 room_support_floor	Support floor	Supportvloer
@@ -2262,3 +2262,13 @@ msg_gpu_deal_end	The GPU contract with {0} has ended.	Het GPU-contract met {0} i
 msg_gpu_no_money	The GPU team wants to order {0} GPU servers but there is not enough money.	Het GPU-team wil {0} GPU-servers bestellen maar er is niet genoeg geld.
 msg_gpu_no_room	The GPU cloud is full: add racks to the hosting hall.	De GPU-cloud zit vol: zet meer racks in de hostinghal.
 msg_gpu_cloud_open	New: the GPU cloud has its own tab under Hosting, with GPU racks, CDUs and AI start-ups.	Nieuw: de GPU-cloud heeft een eigen tabblad onder Hosting, met GPU-racks, CDU's en AI-startups.
+erase_buildings	{0} buildings	{0} gebouwen
+erase_rooms	{0} rooms	{0} ruimtes
+erase_doors	{0} doors	{0} deuren
+erase_walls	{0} m wall	{0} m muur
+erase_ducts	{0} fiber ducts	{0} glasvezelbuizen
+erase_ground	{0} m² paving or fence	{0} m² bestrating of hek
+erase_nothing	Nothing to remove here	Hier valt niets weg te halen
+msg_auto_door	The room is closed: a {0} went in on the corridor side. Place a door yourself to move it.	De ruimte is dicht: er is een {0} geplaatst aan de gangkant. Zet zelf een deur om hem te verplaatsen.
+msg_auto_door_moved	Door moved: the automatic door is gone, paid back in full.	Deur verplaatst: de automatische deur is weg, volledig terugbetaald.
+msg_paint_sealed	{0} m of missing wall went up, so the room does not run into the room next door.	Er is {0} m ontbrekende muur geplaatst, zodat de ruimte niet doorloopt in de ruimte ernaast.
