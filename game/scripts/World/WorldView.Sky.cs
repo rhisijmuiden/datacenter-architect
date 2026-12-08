@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using DatacenterArchitect.Core;
 using DatacenterArchitect.Sim;
 using Godot;
@@ -52,7 +53,8 @@ public partial class WorldView
     double _flashTimer = 6;
     readonly Random _skyRng = new(7);
     bool _skyReady;
-    float _lampEnergy = -1;
+    float _lampEnergy = -1, _lampListAge;
+    readonly List<(Light3D light, float gain)> _nightLights = new();
 
     void SetupSky()
     {
@@ -155,7 +157,7 @@ public partial class WorldView
         if (SnapFrames > 0) SnapFrames--;
 
         var hour = (float)date.TimeOfDay.TotalHours;
-        WeatherSurfaces(w, dt, hour, date, wetT);
+        using (Prof.Go("sky.WeatherSurfaces")) WeatherSurfaces(w, dt, hour, date, wetT);
 
         // --- sun and moon ---
         var yaw = -38 - (hour - 13) * 12;
@@ -211,15 +213,15 @@ public partial class WorldView
             env.AmbientLightEnergy = Indoor ? (_lighting >= 1 ? 0.34f : 0.46f) : 0.22f + 0.04f * day + 0.24f * _cloud * day + _flash * 0.9f;
             env.FogLightColor = new Color("#1b2636").Lerp(new Color("#bfe0f4"), day).Lerp(grey, _cloud * 0.5f);
             // fog thins the far view but never hides the site under the camera
-            WalkLook(env);
-            UpdatePlumes();
+            using (Prof.Go("sky.WalkLook")) WalkLook(env);
+            using (Prof.Go("sky.UpdatePlumes")) UpdatePlumes();
             env.FogDensity = Indoor ? 0.0006f : 0.0007f + _fogK * 0.0075f + night * 0.0008f;
-            NightAir(env, night, hour, date);
+            using (Prof.Go("sky.NightAir")) NightAir(env, night, hour, date);
         }
 
         // --- precipitation follows the camera ---
         var r = Mathf.Clamp(WeatherRadius, 18, 90);
-        Splashes(r);
+        using (Prof.Go("sky.Splashes")) Splashes(r);
         foreach (var (p, amount) in new[] { (_rain, _wet), (_snow, _flakes) })
         {
             var on = amount > 0.02f && !Indoor;
@@ -241,11 +243,26 @@ public partial class WorldView
         HeadlightMat.EmissionEnergyMultiplier = 0.4f + 2.6f * Mathf.Max(night, _fogK);
         Lamps.Night = Mathf.Clamp(Mathf.Max(night * 1.3f - 0.15f, _fogK), 0, 1);
         var lamp = Mathf.Clamp(night * 1.4f - 0.2f, 0, 1) * 1.6f;
+        // the night lights are looked up again after a rebuild (which resets _lampEnergy) and every two seconds,
+        // not each time the dusk ramp moves them: the group lookup and the meta reads cost more than the lights
+        _lampListAge -= dt;
+        var relist = _lampEnergy < 0 || _lampListAge <= 0;
+        if (relist)
+        {
+            using var lampScope = Prof.Go("sky.lamplist");
+            _lampListAge = 2;
+            var before = _nightLights.Count;
+            _nightLights.Clear();
+            foreach (var n in GetTree().GetNodesInGroup(Models.NightLightGroup))
+                if (n is Light3D l) _nightLights.Add((l, l.HasMeta(LampGain) ? (float)l.GetMeta(LampGain) : 1f));
+            if (_nightLights.Count != before) _lampEnergy = -1;
+        }
         if (Mathf.Abs(lamp - _lampEnergy) > 0.02f)
         {
+            using var lampScope = Prof.Go("sky.lamps");
             _lampEnergy = lamp;
-            foreach (var n in GetTree().GetNodesInGroup(Models.NightLightGroup))
-                if (n is Light3D l) { l.LightEnergy = lamp * (l.HasMeta(LampGain) ? (float)l.GetMeta(LampGain) : 1f); l.Visible = lamp > 0.02f; }
+            foreach (var (l, gain) in _nightLights)
+                if (IsInstanceValid(l)) { l.LightEnergy = lamp * gain; l.Visible = lamp > 0.02f; }
         }
 
         // --- seasons and snow ---
@@ -270,6 +287,6 @@ public partial class WorldView
             RoofMat.AlbedoColor = RoofColor.Lerp(SnowColor, _snowK);
             RoofTopMat.AlbedoColor = RoofTopColor.Lerp(SnowColor, _snowK);
         }
-        UpdateGrassField(_wind, Mathf.Max(_snowK, _frost * 0.5f), _grassColour);
+        using (Prof.Go("sky.UpdateGrassField")) UpdateGrassField(_wind, Mathf.Max(_snowK, _frost * 0.5f), _grassColour);
     }
 }

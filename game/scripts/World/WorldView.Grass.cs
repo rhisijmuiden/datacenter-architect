@@ -147,16 +147,17 @@ void fragment() {
     }
 
     /// <summary>Where grass grows: open grass on the plot, and the land around it except the roads and the farmland.</summary>
+    bool[] _grassBlocked;
+
     void GrassMask()
     {
         if (_state == null || _grassFieldMat == null) return;
         if (_grassMaskRev == _state.LayoutRevision && _grassMaskObj == _state.Revision) return;
+        var layout = _grassMaskRev != _state.LayoutRevision;
         _grassMaskRev = _state.LayoutRevision; _grassMaskObj = _state.Revision;
         var s = _state.PlotSize;
         const int m = 96;
         var w = s + 2 * m;
-        // filled as plain bytes (one SetPixel call per texel was hundreds of thousands of engine calls on a big plot)
-        var data = new byte[w * w];
         var blocked = new bool[s * s];
         foreach (var b in _state.Buildings)
             for (var z = Math.Max(0, b.Z); z < Math.Min(s, b.Z + b.D); z++)
@@ -164,8 +165,18 @@ void fragment() {
                     blocked[z * s + x] = true;
         foreach (var o in _state.Objects)
             if (o.Floor == 0)
+            {
+                // single-cell devices (thousands of racks) without the cell enumerator
+                var (fw, fd) = GameState.Footprint(o);
+                if (fw == 1 && fd == 1) { if (_state.InPlot(o.X, o.Z)) blocked[o.Z * s + o.X] = true; continue; }
                 foreach (var (x, z) in GameState.Cells(o))
                     if (_state.InPlot(x, z)) blocked[z * s + x] = true;
+            }
+        // most state changes (a rack placed, a deal signed) leave the open grass as it was: keep the texture
+        if (!layout && _grassBlocked != null && _grassBlocked.AsSpan().SequenceEqual(blocked)) return;
+        _grassBlocked = blocked;
+        // filled as plain bytes (one SetPixel call per texel was hundreds of thousands of engine calls on a big plot)
+        var data = new byte[w * w];
         for (var iz = 0; iz < w; iz++)
             for (var ix = 0; ix < w; ix++)
             {

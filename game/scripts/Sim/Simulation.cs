@@ -249,9 +249,10 @@ public partial class Simulation
     void Step(double dt)
     {
         if (S.Creative.InstantBuild) FinishEverything();
-        SyncCrew();
-        DispatchTrucks();
-        UpdateGates(dt);
+        using (Prof.Go("sim.SyncCrew")) SyncCrew();
+        using (Prof.Go("sim.DispatchTrucks")) DispatchTrucks();
+        using (Prof.Go("sim.UpdateGates")) UpdateGates(dt);
+        using var agents = Prof.Go("sim.agents");
         foreach (var a in Agents.ToList())
         {
             switch (a.Role)
@@ -265,9 +266,9 @@ public partial class Simulation
                 case Role.Guest: break; // moved by their group (Sim/Groups.cs)
             }
         }
-        GroupsStep(dt);
-        PlanVisits(dt);
-        SyncStaff(dt);
+        using (Prof.Go("sim.GroupsStep")) GroupsStep(dt);
+        using (Prof.Go("sim.PlanVisits")) PlanVisits(dt);
+        using (Prof.Go("sim.SyncStaff")) SyncStaff(dt);
         Agents.RemoveAll(a => a.Gone);
         if (!_firstLive && S.LiveRacks > 0) { _firstLive = true; Say("msg_first_rack_live"); }
     }

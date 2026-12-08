@@ -179,14 +179,14 @@ public partial class WorldView
 
     /// <summary>Cold-corridor roof panels and sliding end doors as models (glass transforms centred on the panel,
     /// frames centred on the door), with plain boxes as a fallback when the models are missing.</summary>
-    void AislePanels(List<Transform3D> glass, List<Transform3D> frames)
+    void AislePanels(Node3D root, List<Transform3D> glass, List<Transform3D> frames)
     {
         var roof = Assets.Mesh("made/aisle_roof.glb", Models.MadeMat);
         var door = Assets.Mesh("made/aisle_door.glb", Models.MadeMat);
         var range = new[] { 40f, 70f, 120f }[Math.Clamp(_detail, 0, 2)];
-        if (roof != null) Assets.Many(_objects, roof, glass, null, false, range * 2);
-        else Multi(_objects, new BoxMesh { Size = new Vector3(1f, 0.03f, 1f) }, glass, new Color(Brand.Cooling, 0.28f), false);
-        if (door != null) Assets.Many(_objects, door, frames.Select(t => t.Translated(new Vector3(0, -1.08f, 0))).ToList(), null, true, range * 2);
-        else Multi(_objects, new BoxMesh { Size = new Vector3(0.96f, 2.1f, 0.04f) }, frames, new Color(Brand.Cooling, 0.3f), false);
+        if (roof != null) Assets.Many(root, roof, glass, null, false, range * 2);
+        else Multi(root, new BoxMesh { Size = new Vector3(1f, 0.03f, 1f) }, glass, new Color(Brand.Cooling, 0.28f), false);
+        if (door != null) Assets.Many(root, door, frames.Select(t => t.Translated(new Vector3(0, -1.08f, 0))).ToList(), null, true, range * 2);
+        else Multi(root, new BoxMesh { Size = new Vector3(0.96f, 2.1f, 0.04f) }, frames, new Color(Brand.Cooling, 0.3f), false);
     }
 }

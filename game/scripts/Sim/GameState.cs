@@ -469,9 +469,22 @@ public partial class GameState
     public void Refund(long amount) { if (!Creative.UnlimitedMoney) { Money += amount; Book("cost_build", amount); } }
 
     // ---------------- lookups ----------------
-    public Building BuildingAt(int x, int z) => Buildings.FirstOrDefault(b => b.Contains(x, z));
-    public Room RoomAt(int x, int z, int floor) => Rooms.FirstOrDefault(r => r.Floor == floor && r.Contains(x, z));
-    public Building BuildingOf(Room r) => Buildings.FirstOrDefault(b => b.Id == r.BuildingId);
+    // plain loops: these run for every agent, device and cell, and a LINQ search allocates a closure per call
+    public Building BuildingAt(int x, int z)
+    {
+        foreach (var b in Buildings) if (b.Contains(x, z)) return b;
+        return null;
+    }
+    public Room RoomAt(int x, int z, int floor)
+    {
+        foreach (var r in Rooms) if (r.Floor == floor && r.Contains(x, z)) return r;
+        return null;
+    }
+    public Building BuildingOf(Room r)
+    {
+        foreach (var b in Buildings) if (b.Id == r.BuildingId) return b;
+        return null;
+    }
     public bool InStation(int x, int z) { var g = GridStation; return x >= g.x && z >= g.z && x < g.x + g.w && z < g.z + g.d; }
 
     public static (int w, int d) Footprint(PlacedObject o)
@@ -494,7 +507,7 @@ public partial class GameState
         // or the object list changes size, and a hit is checked against the object itself.
         EnsureObjectIndex();
         PlacedObject best = null; var bestI = int.MaxValue;
-        if (_objIndex.TryGetValue((x, z, floor), out var hit) && Covers(Objects[hit], x, z, floor)) { best = Objects[hit]; bestI = hit; }
+        if (IndexHit(x, z, floor) is var hit and >= 0 && hit < Objects.Count && Covers(Objects[hit], x, z, floor)) { best = Objects[hit]; bestI = hit; }
         if (floor >= 0)
             foreach (var i in _liftIndex)
                 if (i < bestI && Covers(Objects[i], x, z, floor)) { best = Objects[i]; bestI = i; }
@@ -511,6 +524,10 @@ public partial class GameState
         return x >= o.X && x < o.X + w && z >= o.Z && z < o.Z + d;
     }
 
+    // a flat grid per floor (index + 1, 0 = empty) for cells on the plot; roofs and cells off the plot go in a dictionary.
+    // Rebuilding it after a state change costs a clear and one write per cell instead of thousands of hash inserts.
+    int[][] _cellIndex;
+    int _cellN;
     readonly Dictionary<(int x, int z, int floor), int> _objIndex = new();
     readonly List<int> _liftIndex = new();
     int _objIndexRev = -1, _objIndexCount = -1;
@@ -519,13 +536,23 @@ public partial class GameState
     {
         if (_objIndexRev == Revision && _objIndexCount == Objects.Count) return;
         _objIndexRev = Revision; _objIndexCount = Objects.Count;
+        if (_cellIndex == null || _cellN != PlotSize) { _cellIndex = new int[BasementFloor + 1][]; _cellN = PlotSize; }
+        foreach (var g in _cellIndex) if (g != null) Array.Clear(g);
         _objIndex.Clear(); _liftIndex.Clear();
         for (var i = 0; i < Objects.Count; i++) IndexAdd(i);
+    }
+
+    int IndexHit(int x, int z, int floor)
+    {
+        if (floor >= 0 && floor < _cellIndex.Length && x >= 0 && z >= 0 && x < _cellN && z < _cellN)
+            return (_cellIndex[floor]?[z * _cellN + x] ?? 0) - 1;
+        return _objIndex.TryGetValue((x, z, floor), out var i) ? i : -1;
     }
 
     /// <summary>Add the object just appended to the list to an up-to-date index, so placing a row stays cheap.</summary>
     void IndexObject(int i)
     {
+        if (_cellIndex == null || _cellN != PlotSize) { _objIndexRev = -1; return; }
         _objIndexRev = Revision; _objIndexCount = Objects.Count;
         IndexAdd(i);
     }
@@ -535,9 +562,17 @@ public partial class GameState
         var o = Objects[i];
         if (Catalog.IsShaft(o.Kind)) { _liftIndex.Add(i); return; }
         var (w, d) = Footprint(o);
+        var f = o.Floor;
         for (var x = o.X; x < o.X + w; x++)
             for (var z = o.Z; z < o.Z + d; z++)
-                _objIndex.TryAdd((x, z, o.Floor), i);
+            {
+                if (f >= 0 && f < _cellIndex.Length && x >= 0 && z >= 0 && x < _cellN && z < _cellN)
+                {
+                    var g = _cellIndex[f] ??= new int[_cellN * _cellN];
+                    if (g[z * _cellN + x] == 0) g[z * _cellN + x] = i + 1;
+                }
+                else _objIndex.TryAdd((x, z, f), i);
+            }
     }
 
     public static IEnumerable<(int x, int z, int dir)> Perimeter(int x, int z, int w, int d)
@@ -1047,7 +1082,7 @@ public partial class GameState
         {
             if (_infra == null || _infraRev != Revision || Math.Abs(_infraHours - Hours) > 0.05)
             {
-                _infra = Sim.Infra.Analyze(this);
+                using (Prof.Go("Infra.Analyze")) _infra = Sim.Infra.Analyze(this);
                 _infraRev = Revision; _infraHours = Hours;
             }
             return _infra;
@@ -1069,7 +1104,7 @@ public partial class GameState
             var infra = Infra;
             if (_net == null || _netRev != Revision || Math.Abs(_netHours - Hours) > 0.05)
             {
-                _net = Sim.Network.Analyze(this, infra);
+                using (Prof.Go("Net.Analyze")) _net = Sim.Network.Analyze(this, infra);
                 _netRev = Revision; _netHours = Hours;
             }
             return _net;
@@ -1272,14 +1307,15 @@ public partial class GameState
         var before = (int)(Hours / 24);
         var hourBefore = (int)Hours;
         Hours += hours;
-        RefreshRooms();
-        UpdateOps(hours);
-        UpdateInfra(hours);
-        UpdateNetwork(hours, hourBefore);
-        StatsTick(hours);
-        WeeklyTick();
-        VisitsTick();
+        using (Prof.Go("gs.RefreshRooms")) RefreshRooms();
+        using (Prof.Go("gs.UpdateOps")) UpdateOps(hours);
+        using (Prof.Go("gs.UpdateInfra")) UpdateInfra(hours);
+        using (Prof.Go("gs.UpdateNetwork")) UpdateNetwork(hours, hourBefore);
+        using (Prof.Go("gs.StatsTick")) StatsTick(hours);
+        using (Prof.Go("gs.WeeklyTick")) WeeklyTick();
+        using (Prof.Go("gs.VisitsTick")) VisitsTick();
         var days = (int)(Hours / 24) - before;
+        using var dayScope = days > 0 ? Prof.Go("gs.DayTurn") : default;
         for (var i = 0; i < days; i++)
         {
             var day = before + i + 1;

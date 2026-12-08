@@ -63,7 +63,19 @@ public static class Outages
     /// <summary>Every reason racks are off or offline right now, per hall, most serious first.</summary>
     public static List<Outage> For(GameState s) => For(s, s.Infra, s.Net);
 
+    // the reports are new objects whenever anything they depend on changes: the list for the same pair is the same
+    static (GameState s, InfraReport inf, NetReport net, List<Outage> list) _last;
+
     public static List<Outage> For(GameState s, InfraReport inf, NetReport net)
+    {
+        var last = _last;
+        if (last.list != null && ReferenceEquals(last.s, s) && ReferenceEquals(last.inf, inf) && ReferenceEquals(last.net, net)) return last.list;
+        var result = Build(s, inf, net);
+        _last = (s, inf, net, result);
+        return result;
+    }
+
+    static List<Outage> Build(GameState s, InfraReport inf, NetReport net)
     {
         var list = new List<Outage>();
         if (inf == null) return list;

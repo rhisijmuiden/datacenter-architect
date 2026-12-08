@@ -560,8 +560,8 @@ public partial class Main : Node3D
         _swSim.Restart();
         if (hours > 0)
         {
-            if (_playing) _company.Advance(hours);
-            _sim.Tick(hours);
+            if (_playing) using (Prof.Go("company.Advance")) _company.Advance(hours);
+            using (Prof.Go("sim.Tick")) _sim.Tick(hours);
         }
         _swSim.Stop();
         _swWorld.Restart();
@@ -570,10 +570,10 @@ public partial class Main : Node3D
         _world.GameRate = delta > 0 ? hours / Math.Min(delta, 0.1) : 0;
         _world.Sync(delta);
         if (_walking && _walkHint?.GetMeta("badge").AsGodotObject() is Control bh) bh.Visible = _world.CanBadge(_fp.Feet, _fp.Floor);
-        UpdateInspect(delta);
+        using (Prof.Go("main.UpdateInspect")) UpdateInspect(delta);
         _swWorld.Stop();
         _benchSample?.Add(delta, Bench.Ms(_swSim), Bench.Ms(_swWorld));
-        UpdateSound(delta);
+        using (Prof.Go("main.UpdateSound")) UpdateSound(delta);
         if (!_playing)
         {
             _cam.Yaw += (float)delta * 0.04f; // slow spin behind the title screen
@@ -587,13 +587,24 @@ public partial class Main : Node3D
         _company.CollectAll();
         if (_company.Inbox.Count > 0) ShowCampusNotes();
         if (_state.Head.Bankrupt) ShowBankrupt();
-        FollowDrag(delta);
-        CheckLand();
+        using (Prof.Go("main.FollowDrag")) FollowDrag(delta);
+        using (Prof.Go("main.CheckLand")) CheckLand();
         // the status bar formats a dozen numbers and counts all devices: ten times a second is plenty
         _hudTimer -= delta;
-        if (_hudTimer <= 0) { _hudTimer = 0.1; _hud.UpdateStats(_state); }
+        if (_hudTimer <= 0) { _hudTimer = 0.1; using (Prof.Go("main.HudStats")) _hud.UpdateStats(_state); }
         _goalTimer -= delta;
-        if (_goalTimer <= 0) { _goalTimer = 1; _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state); UpdateGoals(); UpdateProjects(); CheckOutages(); WeeklyRecord(false); RefreshInspect(); _coach?.Refresh(); _planBar?.Refresh(); RefreshCampuses(); }
+        if (_goalTimer <= 0)
+        {
+            using var gt = Prof.Go("main.SecondTimer"); _goalTimer = 1;
+            using (Prof.Go("sec.weather")) _hud.SetWeather(_world.Now, AppSettings.Instance.Weather, _state);
+            using (Prof.Go("sec.goals")) UpdateGoals();
+            using (Prof.Go("sec.projects")) UpdateProjects();
+            using (Prof.Go("sec.outages")) CheckOutages();
+            using (Prof.Go("sec.weekly")) WeeklyRecord(false);
+            using (Prof.Go("sec.inspect")) RefreshInspect();
+            _coach?.Refresh(); _planBar?.Refresh();
+            using (Prof.Go("sec.campuses")) RefreshCampuses();
+        }
         _autosaveTimer += delta;
         if (_autosaveTimer > AppSettings.Instance.AutosaveMinutes * 60) { _autosaveTimer = 0; Autosave(); _hud.Notify(Loc.T("msg_autosaved"), Brand.Ok); }
     }
@@ -633,7 +644,15 @@ public partial class Main : Node3D
         if (slow)
         {
             _soundTimer = 0.1;
-            _nearRacks = _state.Objects.Count(o => o.Kind == ObjKind.Rack && o.Status == ObjStatus.Live && Math.Abs(o.X - t.X) < reach && Math.Abs(o.Z - t.Z) < reach && (floor < 0 || o.Floor == floor));
+            // through the cell index around the camera instead of over every device on the site
+            var n = 0;
+            int x0 = (int)Math.Floor(t.X - reach) + 1, x1 = (int)Math.Ceiling(t.X + reach) - 1;
+            int z0 = (int)Math.Floor(t.Z - reach) + 1, z1 = (int)Math.Ceiling(t.Z + reach) - 1;
+            foreach (var f in floor < 0 ? GameState.FloorIds : new[] { floor })
+                for (var z = z0; z <= z1; z++)
+                    for (var x = x0; x <= x1; x++)
+                        if (Math.Abs(x - t.X) < reach && Math.Abs(z - t.Z) < reach && _state.ObjectAt(x, z, f) is { Kind: ObjKind.Rack, Status: ObjStatus.Live } o && o.X == x && o.Z == z) n++;
+            _nearRacks = n;
         }
         var near = _nearRacks;
         var zoom = _walking ? 1 : Mathf.Clamp((60 - _cam.Distance) / 45f, 0, 1);
@@ -830,27 +849,76 @@ public partial class Main : Node3D
         return Loc.T(arg);
     }
 
+    // the checklist is looked at once a second; most of its answers only move when the state changes
+    int _goalRev = -1, _goalLayout = -1, _goalHour = -1;
+    GameState _goalState;
+    bool _gDriveway, _gYard, _gDock;
+    (string, bool)[] _goalFlags;
+
     void UpdateGoals()
     {
         if (_hud == null) return;
         var s = _state;
+        if (_goalState != s || _goalLayout != s.LayoutRevision)
+        {
+            // driveway, yard and dock search the site: only when the layout changed
+            _gDriveway = _sim.Entries().Count > 0;
+            _gYard = _sim.YardCells().Any();
+            _gDock = _sim.Docks().Count > 0;
+            _goalLayout = s.LayoutRevision;
+        }
+        // deals and hires do not always touch the state: look again at least every game hour
+        if (_goalState != s || _goalRev != s.Revision || _goalHour != (int)s.Hours || _goalFlags == null)
+        {
+            bool live = false, switchgear = false, ups = false, battery = false, pdu = false, cooling = false;
+            var gens = 0;
+            foreach (var o in s.Objects)
+            {
+                var on = o.Status == ObjStatus.Live;
+                if (o.Kind == ObjKind.Rack) live |= on;
+                else if (o.Kind == ObjKind.Switchgear) switchgear |= on;
+                else if (o.Kind == ObjKind.Ups) ups |= on;
+                else if (o.Kind == ObjKind.Battery) battery |= on;
+                else if (o.Kind == ObjKind.Generator) gens++;
+                if (on && Catalog.IsPdu(o.Kind)) pdu = true;
+                if (o.Def.RejectKw > 0) cooling = true;
+            }
+            _goalFlags = new[]
+            {
+                ("goal_building", s.Buildings.Any(b => b.Kind == BuildingKind.Datacenter && b.Stage == Stage.Done)),
+                ("goal_hall", s.Rooms.Any(r => r.Type == RoomType.DataHall && r.Stage == Stage.Done)),
+                ("goal_rack", live),
+                ("goal_office", s.Offices > 0),
+                ("goal_ceo", s.Has(Exec.Ceo)),
+                ("goal_sales", s.Has(Exec.Sales)),
+                ("goal_contract", s.Deals.Any(d => d.State == DealState.Active && !d.Legacy)),
+                ("goal_switchgear", switchgear),
+                ("goal_ups", ups && battery),
+                ("goal_pdu", pdu || s.Rooms.Any(r => r.Busbar)),
+                ("goal_cooling", cooling),
+                ("goal_generators", gens >= 2),
+            };
+            _goalRev = s.Revision; _goalHour = (int)s.Hours;
+        }
+        _goalState = s;
+        bool G(string key) => _goalFlags.First(g => g.Item1 == key).Item2;
         _hud.UpdateGoals(new[]
         {
-            ("goal_driveway", _sim.Entries().Count > 0),
-            ("goal_yard", _sim.YardCells().Any()),
-            ("goal_building", s.Buildings.Any(b => b.Kind == BuildingKind.Datacenter && b.Stage == Stage.Done)),
-            ("goal_hall", s.Rooms.Any(r => r.Type == RoomType.DataHall && r.Stage == Stage.Done)),
-            ("goal_dock", _sim.Docks().Count > 0),
-            ("goal_rack", s.LiveRacks > 0),
-            ("goal_office", s.Offices > 0),
-            ("goal_ceo", s.Has(Exec.Ceo)),
-            ("goal_sales", s.Has(Exec.Sales)),
-            ("goal_contract", s.Deals.Any(d => d.State == DealState.Active && !d.Legacy)),
-            ("goal_switchgear", s.Objects.Any(o => o.Kind == ObjKind.Switchgear && o.Status == ObjStatus.Live)),
-            ("goal_ups", s.Objects.Any(o => o.Kind == ObjKind.Ups && o.Status == ObjStatus.Live) && s.Objects.Any(o => o.Kind == ObjKind.Battery && o.Status == ObjStatus.Live)),
-            ("goal_pdu", s.Objects.Any(o => Catalog.IsPdu(o.Kind) && o.Status == ObjStatus.Live) || s.Rooms.Any(r => r.Busbar)),
-            ("goal_cooling", s.Objects.Any(o => o.Def.RejectKw > 0)),
-            ("goal_generators", s.Objects.Count(o => o.Kind == ObjKind.Generator) >= 2),
+            ("goal_driveway", _gDriveway),
+            ("goal_yard", _gYard),
+            ("goal_building", G("goal_building")),
+            ("goal_hall", G("goal_hall")),
+            ("goal_dock", _gDock),
+            ("goal_rack", G("goal_rack")),
+            ("goal_office", G("goal_office")),
+            ("goal_ceo", G("goal_ceo")),
+            ("goal_sales", G("goal_sales")),
+            ("goal_contract", G("goal_contract")),
+            ("goal_switchgear", G("goal_switchgear")),
+            ("goal_ups", G("goal_ups")),
+            ("goal_pdu", G("goal_pdu")),
+            ("goal_cooling", G("goal_cooling")),
+            ("goal_generators", G("goal_generators")),
             ("goal_fiber", s.Net.Entries.Any(e => e.Connected) && Sim.Network.MmrReady(s)),
             ("goal_carrier", s.Net.Carriers.Count(x => x.Up && !x.Def.Ix) >= 2),
             ("goal_network", s.Net.OnlineRacks > 0),
@@ -2108,8 +2176,16 @@ public partial class Main : Node3D
         for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
         // time a full rebuild of the 3D objects, as happens after placing a rack
         // time what placing one more rack costs (state change plus rebuilding the 3D world), as the player feels it
+        Prof.On = true; Prof.Reset();
         sw.Restart(); s.AddObject(ObjKind.Rack, 67, 6, 0, 0); _world.Sync(0); var rebuildMs = Bench.Ms(sw);
+        var placeProf = Prof.Report(1);
+        Prof.Reset();
         sw.Restart(); s.Touch(); _world.Sync(0); var fullMs = Bench.Ms(sw);
+        var touchProf = Prof.Report(1);
+        Prof.Reset();
+        sw.Restart(); s.Touch(false); _world.Sync(0); var stateMs = Bench.Ms(sw);
+        var stateProf = Prof.Report(1);
+        Prof.On = false;
         // one rebuild of each overlay (they rebuild twice a second while shown)
         var overlay = new List<string>();
         foreach (var m in new[] { OverlayMode.Power, OverlayMode.Cooling, OverlayMode.Network })
@@ -2129,13 +2205,16 @@ public partial class Main : Node3D
             _cam.SetView(0.6f, 0.85f, dist, target);
             for (var i = 0; i < 30; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             _benchSample = new Bench.Sample();
+            Prof.On = true; Prof.Reset();
             var start = Time.GetTicksMsec();
             while (Time.GetTicksMsec() - start < seconds * 1000) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             parts.Add(_benchSample.Report(name));
+            parts.Add($"\"{name}_sections\": {Prof.Report(_benchSample.Frame.Count + 1)}");
+            Prof.On = false;
             _benchSample = null;
         }
         var live = s.Objects.Count(o => o.Kind == ObjKind.Rack);
-        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"overlay_rebuild_ms\": {{{string.Join(", ", overlay)}}}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
+        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"place_sections\": {placeProf}, \"touch_sections\": {touchProf}, \"state_touch_ms\": {stateMs:0}, \"state_sections\": {stateProf}, \"overlay_rebuild_ms\": {{{string.Join(", ", overlay)}}}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
         GD.Print(json);
         if (oi >= 0) System.IO.File.WriteAllText(args[oi + 1], json);
         GetTree().Quit();

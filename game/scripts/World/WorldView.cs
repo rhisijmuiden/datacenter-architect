@@ -348,25 +348,25 @@ public partial class WorldView : Node3D
     public void Sync(double delta)
     {
         if (_state == null) return;
-        SyncLogo();
-        SyncHallTenants();
-        if (_layoutRev != _state.LayoutRevision) { _layoutRev = _state.LayoutRevision; RebuildLayout(); _siteTimer = 0; _lampEnergy = -1; }
-        if (_objRev != _state.Revision) { _objRev = _state.Revision; RebuildObjects(); _lampEnergy = -1; }
+        using (Prof.Go("world.SyncLogo")) SyncLogo();
+        using (Prof.Go("world.SyncHallTenants")) SyncHallTenants();
+        if (_layoutRev != _state.LayoutRevision) { _layoutRev = _state.LayoutRevision; using (Prof.Go("world.RebuildLayout")) RebuildLayout(); _siteTimer = 0; _lampEnergy = -1; }
+        if (_objRev != _state.Revision) { _objRev = _state.Revision; using (Prof.Go("world.RebuildObjects")) RebuildObjects(); _lampEnergy = -1; }
         _siteTimer -= delta;
-        if (_siteTimer <= 0) { _siteTimer = 0.35; RebuildSites(); SyncBackbone(); }
+        if (_siteTimer <= 0) { _siteTimer = 0.35; using (Prof.Go("world.RebuildSites")) RebuildSites(); using (Prof.Go("world.SyncBackbone")) SyncBackbone(); }
         if (_stock != _state.MaterialStock) { _stock = _state.MaterialStock; RebuildPallets(); }
-        SyncAgents(delta);
-        SyncBikes();
-        Animate(delta);
-        UpdateSky(delta);
-        UpdateSmoke(delta);
-        SyncDisasters(delta);
-        SyncTours(delta);
-        SyncLifecycle(delta);
-        SyncInspect(delta);
-        IndoorLights(delta);
-        WindowDaylight(delta);
-        Overlay.Sync(_state, delta);
+        using (Prof.Go("world.SyncAgents")) SyncAgents(delta);
+        using (Prof.Go("world.SyncBikes")) SyncBikes();
+        using (Prof.Go("world.Animate")) Animate(delta);
+        using (Prof.Go("world.UpdateSky")) UpdateSky(delta);
+        using (Prof.Go("world.UpdateSmoke")) UpdateSmoke(delta);
+        using (Prof.Go("world.SyncDisasters")) SyncDisasters(delta);
+        using (Prof.Go("world.SyncTours")) SyncTours(delta);
+        using (Prof.Go("world.SyncLifecycle")) SyncLifecycle(delta);
+        using (Prof.Go("world.SyncInspect")) SyncInspect(delta);
+        using (Prof.Go("world.IndoorLights")) IndoorLights(delta);
+        using (Prof.Go("world.WindowDaylight")) WindowDaylight(delta);
+        using (Prof.Go("world.Overlay")) Overlay.Sync(_state, delta);
     }
 
     // ---------------- buildings ----------------
@@ -1396,16 +1396,17 @@ public partial class WorldView : Node3D
 
     // ---------------- objects ----------------
     /// <summary>Height an object stands at: the ground, its floor, or the top of the roof.</summary>
-    public static float ObjectY(GameState s, PlacedObject o)
+    public static float ObjectY(GameState s, PlacedObject o) => ObjectY(o, s.BuildingAt(o.X, o.Z));
+
+    /// <summary>Height of a device standing in building <paramref name="b"/> (the building at its cell, or null).</summary>
+    static float ObjectY(PlacedObject o, Building b)
     {
-        var b = s.BuildingAt(o.X, o.Z);
         if (o.Floor == GameState.RoofFloor) return b == null ? 0 : Base(b.Floors) + 0.32f;
         return o.Floor != 0 || b != null ? Base(o.Floor) : 0f;
     }
 
-    bool ObjectVisible(PlacedObject o)
+    bool ObjectVisible(PlacedObject o, Building b)
     {
-        var b = _state.BuildingAt(o.X, o.Z);
         if (b == null) return !Underground;
         if (b.Stage != Stage.Done) return _state.IsPlanned(b) && o.Floor == System.Math.Min(_viewFloor, b.Floors - 1);
         if (o.Floor == GameState.RoofFloor) return !Open(b);
@@ -1417,25 +1418,42 @@ public partial class WorldView : Node3D
     {
         foreach (var c in _objects.GetChildren()) c.QueueFree();
         _fans.Clear(); _gates.Clear(); _markers.Clear(); _speedGates.Clear(); _gongs.Clear(); _hostWalls.Clear(); _binNodes.Clear(); _lifeSig = "";
-        if (_state == null) { _racks.Clear(); DrawCabling(new CableRuns()); return; }
-        if (!Underground) GridStationModel();
-        HallDecor();
-        PowerRooms();
-        OfficeDecor();
+        if (_state == null) { _racks.Clear(); DrawCabling(new CableRuns()); if (_decorRoot != null && IsInstanceValid(_decorRoot)) foreach (var c in _decorRoot.GetChildren()) c.QueueFree(); _hallDecorSig = 0; return; }
+        if (!Underground) using (Prof.Go("obj.GridStation")) GridStationModel();
+        using (Prof.Go("obj.HallDecor")) HallDecor();
+        using (Prof.Go("obj.PowerRooms")) PowerRooms();
+        using (Prof.Go("obj.OfficeDecor")) OfficeDecor();
+        var loop = Prof.Go("obj.loop");
+        DropKeptNodesIfViewChanged();
+        var seen = new HashSet<int>();
         var racks = new List<(PlacedObject, float)>();
         var trophyDesk = _state.Statuettes.Any() ? _state.TrophyDesk?.Id ?? -1 : -1;
         foreach (var o in _state.Objects)
         {
-            if (!ObjectVisible(o)) continue;
+            // one building lookup for both questions (thousands of racks)
+            var ob = _state.BuildingAt(o.X, o.Z);
+            if (!ObjectVisible(o, ob)) continue;
             var (w, d) = GameState.Footprint(o);
-            var y = ObjectY(_state, o);
+            var y = ObjectY(o, ob);
             var pos = new Vector3(o.X + w / 2f, y, o.Z + d / 2f);
-            var basis = Basis.Identity.Rotated(Vector3.Up, -Mathf.Pi / 2 * o.Rot);
             if (o.Kind == ObjKind.Rack)
             {
                 // racks and their servers are instanced per chunk by the rack renderer
                 racks.Add((o, y));
                 if (o.Status > ObjStatus.Delivered && o.Status != ObjStatus.Live) AddMarker(o, pos);
+                continue;
+            }
+            var basis = Basis.Identity.Rotated(Vector3.Up, -Mathf.Pi / 2 * o.Rot);
+            using var mk = Prof.Go("obj.node");
+            var planned = _state.IsPlanned(o);
+            // plain devices keep their node while nothing about them changed (see ObjNodeSig)
+            var keepable = Keepable(o, trophyDesk);
+            var nodeSig = keepable ? ObjNodeSig(o, pos, planned) : 0;
+            if (keepable && _objNodes.TryGetValue(o.Id, out var kept) && kept.sig == nodeSig && IsInstanceValid(kept.node))
+            {
+                seen.Add(o.Id);
+                foreach (var f in kept.node.GetChildren().OfType<Node3D>().Where(c => c.Name.ToString().StartsWith("Fan"))) _fans.Add(f);
+                if (!planned && o.Def.Chain && o.Status > ObjStatus.Delivered && o.Status != ObjStatus.Live) AddMarker(o, pos);
                 continue;
             }
             Node3D n;
@@ -1457,21 +1475,81 @@ public partial class WorldView : Node3D
             if (o.Kind == ObjKind.Gong) AddGong(n, o, pos);
             if (o.Kind == ObjKind.HostingWall) AddHostingWall(n);
             if (o.Kind == ObjKind.EwasteBin) _binNodes[o.Id] = n;
-            if (_state.IsPlanned(o)) { Tint(n, PlanColor); _objects.AddChild(n); continue; }
+            if (keepable)
+            {
+                if (_objNodes.Remove(o.Id, out var stale) && IsInstanceValid(stale.node)) stale.node.QueueFree();
+                _objNodes[o.Id] = (nodeSig, n);
+                seen.Add(o.Id);
+            }
+            var parent = keepable ? KeptRoot : _objects;
+            if (planned) { Tint(n, PlanColor); parent.AddChild(n); continue; }
             if (o.Def.Chain && o.Status <= ObjStatus.Delivered) Tint(n, Brand.Ink);
             else if (o.Def.Chain && o.Status != ObjStatus.Live) AddMarker(o, pos);
-            _objects.AddChild(n);
+            parent.AddChild(n);
             AddPlume(n, o);
             AddSmoke(n, o);
         }
-        ResilienceKit();
-        ToursKit();
-        GenCables();
-        CoolPipes();
-        HeatPipes();
-        DockStaging();
+        // kept nodes of devices that are gone, moved out of view or changed
+        if (_objNodes.Count > seen.Count)
+            foreach (var id in _objNodes.Keys.Where(id => !seen.Contains(id)).ToList())
+            {
+                if (IsInstanceValid(_objNodes[id].node)) _objNodes[id].node.QueueFree();
+                _objNodes.Remove(id);
+            }
+        loop.Dispose();
+        using (Prof.Go("obj.ResilienceKit")) ResilienceKit();
+        using (Prof.Go("obj.ToursKit")) ToursKit();
+        using (Prof.Go("obj.GenCables")) GenCables();
+        using (Prof.Go("obj.CoolPipes")) CoolPipes();
+        using (Prof.Go("obj.HeatPipes")) HeatPipes();
+        using (Prof.Go("obj.DockStaging")) DockStaging();
         _rackList = racks;
-        _racks.Update(racks);
+        using (Prof.Go("obj.racks")) _racks.Update(racks);
+    }
+
+    // ---- device nodes kept between rebuilds ----
+    // Every state change (a deal signed, a rack placed) rebuilds the objects. Plain devices (CRAHs, PDUs, chillers,
+    // furniture...) keep their node when nothing that shapes it changed; devices that register extra parts (gates,
+    // gensets with smoke, cooling plumes, the lobby and hosting pieces, the trophy desk) are always made new.
+    readonly Dictionary<int, (int sig, Node3D node)> _objNodes = new();
+    Node3D _keptRoot;
+    int _keptViewSig;
+
+    Node3D KeptRoot
+    {
+        get
+        {
+            if (_keptRoot == null || !IsInstanceValid(_keptRoot)) { _keptRoot = new Node3D { Name = "KeptObjects" }; AddChild(_keptRoot); _objNodes.Clear(); }
+            return _keptRoot;
+        }
+    }
+
+    bool Keepable(PlacedObject o, int trophyDesk) =>
+        o.Id != trophyDesk && !Catalog.IsVehicleStop(o.Kind) && VaporOf(o.Kind) <= 0
+        && o.Kind is not (ObjKind.Generator or ObjKind.LogoWall or ObjKind.SpeedGate or ObjKind.Gong or ObjKind.HostingWall or ObjKind.EwasteBin);
+
+    /// <summary>What shapes a kept device node: where it stands, how it is turned, its build state and plan tint, its model.</summary>
+    int ObjNodeSig(PlacedObject o, Vector3 pos, bool planned)
+    {
+        var h = new HashCode();
+        h.Add((int)o.Kind); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add(o.Floor); h.Add((int)o.Status); h.Add(o.Level); h.Add(planned); h.Add(pos.Y);
+        if (IsPowerKit(o.Kind)) h.Add(PowerFile(o));
+        if (Catalog.IsShaft(o.Kind) && _state.BuildingAt(o.X, o.Z) is { } sb) { h.Add(sb.Floors); h.Add(sb.Levels); h.Add(sb.Basement); }
+        return h.ToHashCode();
+    }
+
+    /// <summary>A new game, another floor, roofs on or off, another detail level: make every device node new.</summary>
+    void DropKeptNodesIfViewChanged()
+    {
+        var h = new HashCode();
+        h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_state));
+        h.Add(_viewFloor); h.Add(_roofs); h.Add(_fullWalls); h.Add(_detail); h.Add(MovingParts); h.Add(Underground);
+        h.Add(_logoKey);
+        var sig = h.ToHashCode();
+        if (sig == _keptViewSig) return;
+        _keptViewSig = sig;
+        foreach (var (_, c) in _objNodes) if (IsInstanceValid(c.node)) c.node.QueueFree();
+        _objNodes.Clear();
     }
 
     /// <summary>Step 11: the award statuettes in a row on the left of the CEO's desk (at most seven, the newest).</summary>
@@ -1519,7 +1597,7 @@ public partial class WorldView : Node3D
         _animTick++;
         var cam = GetViewport()?.GetCamera3D();
         _camPos = cam?.GlobalPosition ?? Vector3.Zero;
-        CrowdFrame();
+        using (Prof.Go("ag.crowd")) CrowdFrame();
         var alive = _alive;
         alive.Clear();
         var t = (float)Time.GetTicksMsec() / 1000f;
@@ -1528,12 +1606,13 @@ public partial class WorldView : Node3D
             alive.Add(a.Id);
             if (!_agentNodes.TryGetValue(a.Id, out var n))
             {
+                using var mk = Prof.Go("ag.create");
                 n = a.Role == Role.Truck ? Livery(Models.Truck(a.Load), a.Load) : Person(a.Role, a.Role is Role.Staff or Role.Guest ? a.EmpId : a.Id, a.Staff);
                 _agentsRoot.AddChild(n);
                 _agentNodes[a.Id] = n;
                 n.Position = new Vector3((float)a.X, 0, (float)a.Z);
             }
-            n.Visible = AgentVisible(a);
+            using (Prof.Go("ag.visible")) n.Visible = AgentVisible(a);
             var b = _state.BuildingAt((int)Math.Floor(a.X), (int)Math.Floor(a.Z));
             var y = a.Role == Role.Truck ? 0f : b != null && b.Stage != Stage.Foundation ? Base(a.Floor) : 0f;
             if (a.Role == Role.Truck || a.Car)
@@ -1582,14 +1661,14 @@ public partial class WorldView : Node3D
             if (reel && a.Working) pose = PersonPose.Work;
             if (!reel && !a.Ride) pose = StillPose(a, pose);
             // smooth walking, avoidance, glances and the animation (levelled by distance, only on screen)
-            WalkPerson(a, fig, y, delta, pose, cam);
+            using (Prof.Go("ag.WalkPerson")) WalkPerson(a, fig, y, delta, pose, cam);
         }
         if (_agentNodes.Count > alive.Count) foreach (var id in _agentNodes.Keys.Where(id => !alive.Contains(id)).ToList())
         {
             _agentNodes[id].QueueFree(); _agentNodes.Remove(id); _trails.Remove(id); _gaits.Remove(id);
         }
         if (_carNodes.Count > 0) foreach (var id in _carNodes.Keys.Where(id => !alive.Contains(id)).ToList()) { _carNodes[id].QueueFree(); _carNodes.Remove(id); }
-        SyncParked();
+        using (Prof.Go("ag.SyncParked")) SyncParked();
     }
 
     readonly Dictionary<int, Node3D> _carNodes = new();
@@ -1795,18 +1874,56 @@ public partial class WorldView : Node3D
     }
 
     /// <summary>Cold aisle tiles and the glass corridor roof for upgraded halls, and the overhead cabling (trays, ladders, busbars).</summary>
+    Node3D _decorRoot;
+    int _hallDecorSig;
+
+    /// <summary>
+    /// Everything the hall decor depends on: the floor in view, the data halls and meet-me rooms on it, their buildings,
+    /// every device on that floor (racks, and anything standing in an aisle) and the cable route plan. Most state changes
+    /// (a deal signed, a policy set, a device elsewhere) leave it as it was, and then the trays and panels stay as they are.
+    /// </summary>
+    int HallDecorSig()
+    {
+        var h = new HashCode();
+        h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_state));
+        h.Add(_viewFloor); h.Add(_roofs); h.Add(_detail); h.Add(_fullWalls);
+        h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Routes()));
+        foreach (var b in _state.Buildings) { h.Add(b.Id); h.Add(b.X); h.Add(b.Z); h.Add(b.W); h.Add(b.D); h.Add((int)b.Stage); h.Add(Open(b)); }
+        foreach (var r in _state.Rooms)
+        {
+            if (r.Floor != _viewFloor || r.Type is not (RoomType.DataHall or RoomType.MeetMe)) continue;
+            h.Add(r.Id); h.Add((int)r.Type); h.Add(r.X); h.Add(r.Z); h.Add(r.W); h.Add(r.D); h.Add(r.Area); h.Add(r.BuildingId);
+            h.Add((int)r.Stage); h.Add((int)r.Containment); h.Add(r.Busbar);
+        }
+        foreach (var o in _state.Objects)
+        {
+            if (o.Floor != _viewFloor && !Catalog.IsShaft(o.Kind)) continue;
+            h.Add(o.Id); h.Add((int)o.Kind); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add((int)o.Status);
+        }
+        return h.ToHashCode();
+    }
+
     void HallDecor()
     {
+        if (_decorRoot == null || !IsInstanceValid(_decorRoot)) { _decorRoot = new Node3D { Name = "HallDecor" }; AddChild(_decorRoot); _hallDecorSig = 0; }
+        var sig = HallDecorSig();
+        if (sig == _hallDecorSig && _hallDecorSig != 0) return;
+        _hallDecorSig = sig;
+        foreach (var c in _decorRoot.GetChildren()) c.QueueFree();
         var tiles = new List<Transform3D>(); var glass = new List<Transform3D>(); var frames = new List<Transform3D>();
         var runs = new CableRuns();
         // row ends where a cable route carries on get no end cap (WorldView.CableRoutes.cs)
+        var routes = Prof.Go("hd.Routes");
         var routed = Routes().Ends.Where(e => e.Floor == _viewFloor).Select(e => (e.X, e.Z, e.Kind)).ToHashSet();
+        routes.Dispose();
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.DataHall && r.Stage == Stage.Done && r.Floor == _viewFloor))
         {
             var b = _state.BuildingOf(r);
             if (b == null || b.Stage != Stage.Done || !Open(b)) continue;
             var y = Base(r.Floor);
-            var racks = _state.Objects.Where(o => o.Kind == ObjKind.Rack && o.Floor == r.Floor && r.Contains(o.X, o.Z) && o.Status >= ObjStatus.Placed).ToList();
+            List<PlacedObject> racks;
+            using (Prof.Go("hd.racks")) racks = _state.Objects.Where(o => o.Kind == ObjKind.Rack && o.Floor == r.Floor && r.Contains(o.X, o.Z) && o.Status >= ObjStatus.Placed).ToList();
+            var aisleScope = Prof.Go("hd.aisle");
             if (r.Containment >= Containment.HotCold)
             {
                 var aisle = new HashSet<(int, int)>();
@@ -1834,7 +1951,10 @@ public partial class WorldView : Node3D
             }
             // overhead: fibre tray over the rack fronts, power ladder or busbar over the backs (WorldView.Cabling.cs).
             // Trays are only laid where racks stand (placed or live), so they grow with the hall.
-            HallCabling(runs, r, racks, CableRoutes.Rows(_state, r, racks), y, routed);
+            aisleScope.Dispose();
+            List<RackRun> rows;
+            using (Prof.Go("hd.Rows")) rows = CableRoutes.Rows(_state, r, racks);
+            using (Prof.Go("hd.HallCabling")) HallCabling(runs, r, racks, rows, y, routed);
         }
         // meet-me rooms: a yellow FiberRunner over the frames, routers and switches
         foreach (var r in _state.Rooms.Where(r => r.Type == RoomType.MeetMe && r.Stage == Stage.Done && r.Floor == _viewFloor))
@@ -1844,11 +1964,12 @@ public partial class WorldView : Node3D
             MmrCabling(runs, _state.Objects.Where(o => o.Floor == r.Floor && r.Contains(o.X, o.Z) && o.Status >= ObjStatus.Placed
                 && o.Kind is ObjKind.Odf or ObjKind.CoreRouter or ObjKind.DistSwitch), Base(r.Floor));
         }
-        if (tiles.Count > 0) MultiMat(_objects, new QuadMesh { Size = new Vector2(0.6f, 0.6f), Orientation = PlaneMesh.OrientationEnum.Y }, tiles, HallLook.Grate);
-        AislePanels(glass, frames);
+        using (Prof.Go("hd.panels")) {
+        if (tiles.Count > 0) MultiMat(_decorRoot, new QuadMesh { Size = new Vector2(0.6f, 0.6f), Orientation = PlaneMesh.OrientationEnum.Y }, tiles, HallLook.Grate);
+        AislePanels(_decorRoot, glass, frames); }
         // the runs carry on from the row ends to the meet-me room and the UPS/switch room (WorldView.CableRoutes.cs)
-        RouteCabling(runs);
-        DrawCabling(runs);
+        using (Prof.Go("hd.RouteCabling")) RouteCabling(runs);
+        using (Prof.Go("hd.DrawCabling")) DrawCabling(runs);
     }
 
     /// <summary>Cell offset in front of an object (the cold aisle side of a rack).</summary>
