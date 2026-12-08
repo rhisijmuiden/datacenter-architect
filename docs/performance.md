@@ -110,3 +110,30 @@ the layout (a deal signed, a device delivered), which happens far more often tha
 
 Still open: draw calls (~3 800 at 10 000 racks), `Infra.Analyze` (3-6 ms every 0.05 game h), `RebuildLayout`
 (80-115 ms per layout change) and the power overlay rebuild (25-55 ms).
+
+## Optimisation round 2 (2026-12-08): draw calls, layout rebuild, power overlay
+
+- **Layout parts kept by signature** (`WorldView.Kept`): paving (`SurfacesSig`), fences and the plot meadow are only
+  rebuilt when what they draw changed; walls of a new building no longer redraw the whole site's paving.
+  `SmoothSurface` only visits the cells of its own surface type plus neighbours and builds one flat mesh.
+- **Device batching** (`World/WorldView.Batches.cs`): kept device nodes are merged per 32 m chunk into one MultiMesh
+  per (mesh, material, shadow). Animated, transparent, scripted or per-position shader parts stay separate; meshes
+  with a mix are split per surface.
+- **Rack doors and ghost racks** are drawn in 64 m blocks instead of per 16 m chunk.
+- **Power overlay**: the 3 s refresh keeps line/plate instances when their buffers are unchanged, rack rows are
+  memoised and dots are written straight to the instance buffer (no GPU readback).
+- New bench fields: `paint_road_ms`, `overlay_sections`, `power_refresh`, `<view>_draw_calls_no_shadow`,
+  `<view>_census`, `<view>_shadow_census`.
+
+| 10 000 racks, headless debug | before | after |
+|---|---|---|
+| Full layout touch (walls, paving) | 152-165 ms | 88-113 ms |
+| Paint a road | 197 ms | 129 ms |
+| Draw calls, overview | 2 484 | 1 634 |
+| Draw calls, close-up (incl. shadows) | 3 766 | 3 526 (601 without shadows) |
+| Power overlay, first build | 67-80 ms | 53-61 ms |
+| Power overlay, 3 s refresh | full rebuild | 7 ms |
+| Place one rack | 36-38 ms | 38 ms |
+
+Still open: shadow passes in the close-up (about 2 900 draw calls, mostly world MultiMeshes in four cascades),
+`Infra.Analyze` (3-5 ms), the meadow (~30 ms) and surface lines (~15 ms) when paving changes.

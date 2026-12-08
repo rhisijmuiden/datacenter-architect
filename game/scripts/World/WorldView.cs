@@ -161,6 +161,7 @@ public partial class WorldView : Node3D
         foreach (var n in _agentNodes.Values) n.QueueFree();
         _agentNodes.Clear();
         _racks.Clear();
+        DropKeptLayout();
         _static = new Node3D { Name = "Static" };
         AddChild(_static);
         RoofTextures();
@@ -452,7 +453,7 @@ public partial class WorldView : Node3D
 
     void RebuildLayout()
     {
-        foreach (var c in _layout.GetChildren()) c.QueueFree();
+        using (Prof.Go("lay.free")) foreach (var c in _layout.GetChildren()) c.QueueFree();
         // a badge stays valid when the view rebuilds (walking into a building switches to full walls)
         _grantedDoors.Clear();
         foreach (var dl in _doorLeaves) if (dl.Door != null && dl.Granted > 0) _grantedDoors[dl.Door.Id] = dl.Granted;
@@ -467,18 +468,48 @@ public partial class WorldView : Node3D
         if (_pallets != null) _pallets.Visible = !under;
         if (_bikes != null) _bikes.Visible = !under;
         if (_dockRoot != null) _dockRoot.Visible = !under;
+        if (_keptRoot2 != null && IsInstanceValid(_keptRoot2)) _keptRoot2.Visible = !under;
         if (under)
         {
             Underworld(_layout);
             foreach (var b in _state.Buildings.Where(b => b.Stage == Stage.Done && b.Basement)) DoneBuilding(_layout, b);
             return;
         }
-        Surfaces(_layout);
-        DuctCovers(_layout);
-        DockBays(_layout);
-        PlotMeadow(_layout);
-        FencesLayer(_layout);
-        foreach (var b in _state.Buildings.Where(b => b.Stage == Stage.Done)) DoneBuilding(_layout, b);
+        _curveCells = _state.Curves.SelectMany(c => c.Cells).ToHashSet();
+        // paving, the meadow on the plot and the fences are the slow parts of a layout rebuild (tens of milliseconds on a
+        // big plot) and most layout changes (a wall, a room, a door) leave them alone: they are drawn again only when
+        // what they read changed
+        int surfSig; using (Prof.Go("lay.SurfacesSig")) surfSig = SurfacesSig();
+        using (Prof.Go("lay.Surfaces")) Kept("Surfaces", surfSig, Surfaces);
+        using (Prof.Go("lay.DuctCovers")) DuctCovers(_layout);
+        using (Prof.Go("lay.DockBays")) DockBays(_layout);
+        using (Prof.Go("lay.PlotMeadow")) PlotMeadow();
+        using (Prof.Go("lay.Fences")) FencesLayer();
+        foreach (var b in _state.Buildings.Where(b => b.Stage == Stage.Done)) using (Prof.Go("lay.DoneBuilding")) DoneBuilding(_layout, b);
+    }
+
+    /// <summary>Layout parts that survive a layout rebuild while the inputs in their signature stay the same.</summary>
+    readonly Dictionary<string, (Node3D node, int sig)> _keptParts = new();
+    Node3D _keptRoot2;
+
+    /// <summary>Draws a layout part under its own node, or keeps last time's node when its signature is unchanged.</summary>
+    void Kept(string name, int sig, Action<Node3D> build)
+    {
+        if (_keptRoot2 == null || !IsInstanceValid(_keptRoot2)) { _keptRoot2 = new Node3D { Name = "LayoutKept" }; AddChild(_keptRoot2); _keptParts.Clear(); }
+        if (_keptParts.TryGetValue(name, out var k) && k.sig == sig && IsInstanceValid(k.node)) return;
+        if (k.node != null && IsInstanceValid(k.node)) k.node.QueueFree();
+        var n = new Node3D { Name = name };
+        _keptRoot2.AddChild(n);
+        build(n);
+        _keptParts[name] = (n, sig);
+    }
+
+    /// <summary>Forgets every kept layout part (a new game or another campus).</summary>
+    void DropKeptLayout()
+    {
+        if (_keptRoot2 != null && IsInstanceValid(_keptRoot2)) _keptRoot2.QueueFree();
+        _keptRoot2 = null;
+        _keptParts.Clear();
     }
 
     /// <summary>Paint colour per surface; also used for the build menu thumbnails.</summary>
@@ -498,25 +529,33 @@ public partial class WorldView : Node3D
         _ => (new Color("#3a4046"), new Color(Brand.Amber, 0.35f), 0.02f),
     };
 
+    /// <summary>
+    /// What the paving drawing reads: the surface grid, curves, building footprints, the grid station and the EV chargers.
+    /// When none of it changed the paving from last time stays (see <see cref="Kept"/>).
+    /// </summary>
+    int SurfacesSig()
+    {
+        var h = new HashCode();
+        h.Add(_state.PlotSize);
+        h.Add(_state.GridStation);
+        h.AddBytes(_state.Surfaces);
+        foreach (var b in _state.Buildings) { h.Add(b.X); h.Add(b.Z); h.Add(b.W); h.Add(b.D); }
+        foreach (var c in _state.Curves) { h.Add(c.Ax); h.Add(c.Az); h.Add(c.Cx); h.Add(c.Cz); h.Add(c.Bx); h.Add(c.Bz); h.Add(c.Width); h.Add(c.Surface); }
+        foreach (var o in Commute.Chargers(_state)) { h.Add(o.X); h.Add(o.Z); }
+        return h.ToHashCode();
+    }
+
     void Surfaces(Node3D root)
     {
         var s = _state.PlotSize;
         var cols = SurfaceColors;
-        _curveCells = _state.Curves.SelectMany(c => c.Cells).ToHashSet();
         var stripes = new List<Transform3D>();
-        var tiles = new List<Transform3D>();
-        for (var z = 0; z < s; z++)
-            for (var x = 0; x < s; x++)
-            {
-                var t = _state.SurfaceAt(x, z);
-                if (t == Surface.Grass || _curveCells.Contains(z * s + x)) continue;
-                if (t == Surface.Footpath) tiles.Add(new Transform3D(Basis.Identity, new Vector3(x + 0.5f, 0.016f, z + 0.5f)));
-            }
         // one pass over the plot: the surface each cell shows (-1 where a curve strip paves it) and whether it is open
         // grass, so drawing each surface type below needs no searches per cell
         var eff = new int[s * s];
         var open = new bool[s * s];
         var present = new HashSet<Surface>();
+        var byType = new Dictionary<Surface, List<int>>();
         var bAt = new bool[s * s];
         foreach (var b in _state.Buildings)
             for (var z = Math.Max(0, b.Z); z < Math.Min(s, b.Z + b.D); z++)
@@ -528,17 +567,27 @@ public partial class WorldView : Node3D
                 var i = z * s + x;
                 var t = _state.SurfaceAt(x, z);
                 eff[i] = _curveCells.Contains(i) ? -1 : (int)t;
-                if (eff[i] >= 0) present.Add(t);
+                if (eff[i] >= 0)
+                {
+                    present.Add(t);
+                    if (!byType.TryGetValue(t, out var list)) byType[t] = list = new List<int>();
+                    list.Add(i);
+                }
                 open[i] = t == Surface.Grass && !bAt[i] && !_state.InStation(x, z);
             }
-        foreach (var k in cols.Keys) if (present.Contains(k)) SmoothSurface(root, k, cols[k], eff, open);
+        using (Prof.Go("sf.smooth")) foreach (var k in cols.Keys) if (present.Contains(k)) SmoothSurface(root, k, cols[k], eff, open, byType[k]);
         foreach (var c in _state.Curves) CurveStrip(root, c, cols[c.Surface]);
-        Driveways(root, s);
-        stripes.AddRange(ParkingStripes(ParkingLayout.Lines(s, (x, z) => _state.SurfaceAt(x, z) == Surface.Parking && !_curveCells.Contains(z * s + x),
-            (x, z) => _state.SurfaceAt(x, z) == Surface.Asphalt || _curveCells.Contains(z * s + x)), 0.02f));
-        stripes.AddRange(RoadCentreLines(s, 0.02f));
+        using (Prof.Go("sf.drive")) Driveways(root, s);
+        var pLines = Prof.Go("sf.lines");
+        // bay lines need parking cells and centre lines asphalt: skip the passes over the plot when there are none
+        if (present.Contains(Surface.Parking))
+            stripes.AddRange(ParkingStripes(ParkingLayout.Lines(s, (x, z) => _state.SurfaceAt(x, z) == Surface.Parking && !_curveCells.Contains(z * s + x),
+                (x, z) => _state.SurfaceAt(x, z) == Surface.Asphalt || _curveCells.Contains(z * s + x)), 0.02f));
+        if (present.Contains(Surface.Asphalt)) stripes.AddRange(RoadCentreLines(s, 0.02f));
         Multi(root, new PlaneMesh { Size = new Vector2(1, 1) }, stripes, new Color("#f2f2ee"), false);
-        EvBays(root, ParkingLayout.SiteBays(_state));
+        pLines.Dispose();
+        // only bays beside a charger are painted
+        if (present.Contains(Surface.Parking) && Commute.Chargers(_state).Any()) using (Prof.Go("sf.ev")) EvBays(root, ParkingLayout.SiteBays(_state));
     }
 
     /// <summary>
@@ -548,29 +597,32 @@ public partial class WorldView : Node3D
     /// </summary>
     static readonly (int sx, int sz)[] Corners = { (1, 1), (-1, 1), (1, -1), (-1, -1) };
 
-    void SmoothSurface(Node3D root, Surface t, Color c, int[] eff, bool[] open)
+    void SmoothSurface(Node3D root, Surface t, Color c, int[] eff, bool[] open, List<int> cells)
     {
         var n = _state.PlotSize;
         const int seg = 6; const float r = 0.5f, y = 0.012f;
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
-        st.SetNormal(Vector3.Up);
-        var any = false;
+        // straight into vertex arrays: a SurfaceTool call per vertex is slow over a whole plot
+        var verts = new List<Vector3>();
         void Tri(Vector2 a, Vector2 b, Vector2 d)
         {
             // clockwise seen from above is Godot's front face
             if ((b - a).Cross(d - a) < 0) (b, d) = (d, b);
-            st.AddVertex(new Vector3(a.X, y, a.Y)); st.AddVertex(new Vector3(b.X, y, b.Y)); st.AddVertex(new Vector3(d.X, y, d.Y));
-            any = true;
+            verts.Add(new Vector3(a.X, y, a.Y)); verts.Add(new Vector3(b.X, y, b.Y)); verts.Add(new Vector3(d.X, y, d.Y));
         }
         Vector2 Arc(Vector2 ctr, int sx, int sz, int i)
         {
             var ang = Mathf.Pi / 2 * i / seg;
             return ctr + new Vector2(sx * r * Mathf.Cos(ang), sz * r * Mathf.Sin(ang));
         }
-        for (var z = 0; z < n; z++)
-            for (var x = 0; x < n; x++)
+        // only cells of this surface and the cells next to them can draw anything: visit those, in plot order
+        var visit = new List<int>(cells.Count * 3);
+        var marked = new bool[n * n];
+        void Mark(int x, int z) { if (x < 0 || z < 0 || x >= n || z >= n || marked[z * n + x]) return; marked[z * n + x] = true; visit.Add(z * n + x); }
+        foreach (var i in cells) { int x = i % n, z = i / n; Mark(x, z); Mark(x - 1, z); Mark(x + 1, z); Mark(x, z - 1); Mark(x, z + 1); }
+        visit.Sort();
+        foreach (var vi in visit)
             {
+                int x = vi % n, z = vi / n;
                 var ctr = new Vector2(x + 0.5f, z + 0.5f);
                 // cells paved by a curve are drawn by its smooth strip instead
                 var mine = eff[z * n + x] == (int)t;
@@ -594,8 +646,8 @@ public partial class WorldView : Node3D
                         for (var i = 0; i < seg; i++) Tri(corner, Arc(ctr, sx, sz, i), Arc(ctr, sx, sz, i + 1));
                 }
             }
-        if (!any) return;
-        root.AddChild(new MeshInstance3D { Mesh = st.Commit(), MaterialOverride = SurfaceMat(c), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        if (verts.Count == 0) return;
+        root.AddChild(new MeshInstance3D { Mesh = FlatMesh(verts), MaterialOverride = SurfaceMat(c), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
 
         bool Is(int x, int z) => _state.InPlot(x, z) && eff[z * n + x] == (int)t;
         // grass with nothing on it; outside the plot counts as closed so edges stay straight
@@ -603,6 +655,20 @@ public partial class WorldView : Node3D
     }
 
     HashSet<int> _curveCells = new();
+
+    /// <summary>A mesh of loose triangles lying flat, all facing up: what a SurfaceTool with an up normal commits, built in one go.</summary>
+    static ArrayMesh FlatMesh(List<Vector3> verts)
+    {
+        var normals = new Vector3[verts.Count];
+        Array.Fill(normals, Vector3.Up);
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
+        arrays[(int)Mesh.ArrayType.Normal] = normals;
+        var m = new ArrayMesh();
+        m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return m;
+    }
 
     /// <summary>A curve drawn as a smooth strip with round ends, only where its cells are still paved.</summary>
     void CurveStrip(Node3D root, CurvePath c, Color col, float y = 0.013f)
@@ -752,39 +818,56 @@ public partial class WorldView : Node3D
         return r;
     }
 
-    void FencesLayer(Node3D root)
+    void FencesLayer()
     {
         var s = _state.PlotSize;
-        foreach (var (type, def) in Catalog.Fences)
+        // one pass over the plot for every fence type at once; the signature is the fence grid plus the gates on it
+        var cells = new List<(int x, int z, FenceType type)>();
+        var h = new HashCode();
+        h.Add(s);
+        var fences = _state.Fences;
+        for (var i = 0; i < fences.Length && i < s * s; i++)
         {
-            var posts = new List<Transform3D>(); var panels = new List<Transform3D>();
-            for (var z = 0; z < s; z++)
-                for (var x = 0; x < s; x++)
+            if (fences[i] == (byte)FenceType.None) continue;
+            int x = i % s, z = i / s;
+            if (_state.FenceAt(x, z) == FenceType.None) continue;
+            cells.Add((x, z, (FenceType)fences[i]));
+            h.Add(i); h.Add(fences[i]); h.Add(Gate(x, z));
+            // a gate next to a fence cell changes the panels there
+            h.Add(Gate(x - 1, z)); h.Add(Gate(x, z - 1));
+        }
+        Kept("Fences", h.ToHashCode(), root =>
+        {
+            foreach (var (type, def) in Catalog.Fences)
+            {
+                var posts = new List<Transform3D>(); var panels = new List<Transform3D>();
+                foreach (var (x, z, t) in cells)
                 {
-                    if (_state.FenceAt(x, z) != type) continue;
-                    var gate = _state.ObjectAt(x, z);
-                    if (gate != null && Catalog.IsGate(gate.Kind)) continue;
+                    if (t != type) continue;
+                    if (Gate(x, z)) continue;
                     posts.Add(new Transform3D(Basis.Identity, new Vector3(x + 0.5f, def.Height / 2, z + 0.5f)));
                     if (Linked(x + 1, z)) panels.Add(new Transform3D(Basis.Identity, new Vector3(x + 1f, def.Height / 2, z + 0.5f)));
                     if (Linked(x, z + 1)) panels.Add(new Transform3D(Basis.Identity.Rotated(Vector3.Up, Mathf.Pi / 2), new Vector3(x + 0.5f, def.Height / 2, z + 1f)));
                     if (Linked(x - 1, z) && Gate(x - 1, z)) panels.Add(new Transform3D(Basis.Identity, new Vector3(x, def.Height / 2, z + 0.5f)));
                     if (Linked(x, z - 1) && Gate(x, z - 1)) panels.Add(new Transform3D(Basis.Identity.Rotated(Vector3.Up, Mathf.Pi / 2), new Vector3(x + 0.5f, def.Height / 2, z)));
                 }
-            var (postCol, panelCol, thick) = FenceStyle(type);
-            // modelled fence panels and posts (tools/models/blender/infra.py), standing on the ground
-            var file = "made/fence_" + type.ToString().ToLowerInvariant();
-            var panelMesh = Assets.Mesh(file + "_panel.glb", Models.MadeMat);
-            var postMesh = Assets.Mesh(file + "_post.glb", Models.MadeMat);
-            if (panelMesh != null && postMesh != null)
-            {
-                Transform3D Ground(Transform3D t) => new(t.Basis, new Vector3(t.Origin.X, 0, t.Origin.Z));
-                Assets.Many(root, postMesh, posts.Select(Ground).ToList());
-                Assets.Many(root, panelMesh, panels.Select(Ground).ToList());
-                continue;
+                if (posts.Count == 0 && panels.Count == 0) continue;
+                var (postCol, panelCol, thick) = FenceStyle(type);
+                // modelled fence panels and posts (tools/models/blender/infra.py), standing on the ground
+                var file = "made/fence_" + type.ToString().ToLowerInvariant();
+                var panelMesh = Assets.Mesh(file + "_panel.glb", Models.MadeMat);
+                var postMesh = Assets.Mesh(file + "_post.glb", Models.MadeMat);
+                if (panelMesh != null && postMesh != null)
+                {
+                    Transform3D Ground(Transform3D t) => new(t.Basis, new Vector3(t.Origin.X, 0, t.Origin.Z));
+                    Assets.Many(root, postMesh, posts.Select(Ground).ToList());
+                    Assets.Many(root, panelMesh, panels.Select(Ground).ToList());
+                    continue;
+                }
+                Multi(root, new BoxMesh { Size = new Vector3(0.1f, def.Height, 0.1f) }, posts, postCol);
+                Multi(root, new BoxMesh { Size = new Vector3(1f, def.Height * 0.92f, thick) }, panels, panelCol);
             }
-            Multi(root, new BoxMesh { Size = new Vector3(0.1f, def.Height, 0.1f) }, posts, postCol);
-            Multi(root, new BoxMesh { Size = new Vector3(1f, def.Height * 0.92f, thick) }, panels, panelCol);
-        }
+        });
         bool Linked(int x, int z) => _state.FenceAt(x, z) != FenceType.None;
         bool Gate(int x, int z) { var g = _state.ObjectAt(x, z); return g != null && Catalog.IsGate(g.Kind); }
     }
@@ -841,27 +924,27 @@ public partial class WorldView : Node3D
             }
             var doors = _state.Doors.Where(d => d.Floor == f).ToList();
             var doorEdges = doors.SelectMany(d => d.Edges()).ToHashSet();
-            Walls(root, edges.Where(e => !doorEdges.Contains(e)), Base(f), h, f == GameState.BasementFloor ? BasementWall : col, cut ? new Color("#e4e8eb") : col, b,
+            using (Prof.Go("db.Walls")) Walls(root, edges.Where(e => !doorEdges.Contains(e)), Base(f), h, f == GameState.BasementFloor ? BasementWall : col, cut ? new Color("#e4e8eb") : col, b,
                 cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null);
-            if (glass.Count > 0) GlassWalls(root, glass.Where(e => !doorEdges.Contains(e) && !edges.Contains(e)), Base(f), h);
+            if (glass.Count > 0) using (Prof.Go("db.Glass")) GlassWalls(root, glass.Where(e => !doorEdges.Contains(e) && !edges.Contains(e)), Base(f), h);
             var perimeter = GameState.Perimeter(b.X, b.Z, b.W, b.D).ToHashSet();
             foreach (var d in doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))))
-                DoorModel(root, d, Base(f), h, _doorLeaves, d.Edges().Any(perimeter.Contains) ? 0.25f : 0.14f,
+                using (Prof.Go("db.Door")) DoorModel(root, d, Base(f), h, _doorLeaves, d.Edges().Any(perimeter.Contains) ? 0.25f : 0.14f,
                     cut ? (b.Kind == BuildingKind.Office ? HallLook.OfficeWall : HallLook.DcWall) : null, cut && _fullWalls, _grantedDoors);
             if (cut && _fullWalls) ExitSigns(root, doors.Where(d => d.Edges().Any(e => edges.Contains(e) || glass.Contains(e))), Base(f), h);
-            if (!cut) FacadeDetail(root, b, f, parts);
+            if (!cut) using (Prof.Go("db.Facade")) FacadeDetail(root, b, f, parts);
             else if (_fullWalls) InnerWindows(root, b, f);
             if (cut)
                 foreach (var r in _state.Rooms.Where(r => r.BuildingId == b.Id && r.Floor == f))
                 {
-                    RoomFloor(root, r, Base(f));
-                    if (r.Stage == Stage.Done) RoomLights(root, r, Base(f));
-                    if (r.Stage == Stage.Done && !_fullWalls) RoomGlow(root, r, Base(f));
-                    if (r.Type == RoomType.DataHall) HallSigns(root, r, Base(f), h);
+                    using (Prof.Go("db.RoomFloor")) RoomFloor(root, r, Base(f));
+                    if (r.Stage == Stage.Done) using (Prof.Go("db.RoomLights")) RoomLights(root, r, Base(f));
+                    if (r.Stage == Stage.Done && !_fullWalls) using (Prof.Go("db.RoomGlow")) RoomGlow(root, r, Base(f));
+                    if (r.Type == RoomType.DataHall) using (Prof.Go("db.HallSigns")) HallSigns(root, r, Base(f), h);
                 }
         }
-        if (!under) BuildingShell(root, b, open ? Base(_viewFloor) + (_fullWalls ? FloorH : CutH) : Base(b.Floors - 1) + FloorH, !open, parts);
-        FlushFacade(root, b, parts);
+        if (!under) using (Prof.Go("db.Shell")) BuildingShell(root, b, open ? Base(_viewFloor) + (_fullWalls ? FloorH : CutH) : Base(b.Floors - 1) + FloorH, !open, parts);
+        using (Prof.Go("db.Flush")) FlushFacade(root, b, parts);
         if (!open)
         {
             var roofY = Base(b.Floors - 1) + FloorH;
@@ -1499,6 +1582,7 @@ public partial class WorldView : Node3D
                 _objNodes.Remove(id);
             }
         loop.Dispose();
+        using (Prof.Go("obj.Batch")) BatchKept(keptRoot);
         using (Prof.Go("obj.ResilienceKit")) ResilienceKit();
         using (Prof.Go("obj.ToursKit")) ToursKit();
         using (Prof.Go("obj.GenCables")) GenCables();
@@ -1521,7 +1605,7 @@ public partial class WorldView : Node3D
     {
         get
         {
-            if (_keptRoot == null || !IsInstanceValid(_keptRoot)) { _keptRoot = new Node3D { Name = "KeptObjects" }; AddChild(_keptRoot); _objNodes.Clear(); }
+            if (_keptRoot == null || !IsInstanceValid(_keptRoot)) { _keptRoot = new Node3D { Name = "KeptObjects" }; AddChild(_keptRoot); _objNodes.Clear(); DropBatches(); }
             return _keptRoot;
         }
     }

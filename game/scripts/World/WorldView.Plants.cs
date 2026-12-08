@@ -233,22 +233,35 @@ public partial class WorldView
     }
 
     /// <summary>Grass tufts and flowers on the plot's open grass, rebuilt with the layout so paving and buildings clear them.</summary>
-    void PlotMeadow(Node3D root)
+    void PlotMeadow()
     {
         var s = _state.PlotSize;
-        var rng = new Random(1234);
-        var spots = new List<Vector2>();
+        // the cells that get a tuft; the tufts themselves come from a fixed random stream over these cells, so the same
+        // cells always give the same meadow and the drawing is kept while they stay the same
+        var cells = new List<int>();
+        var h = new HashCode();
+        h.Add(s);
         for (var z = 0; z < s; z++)
             for (var x = 0; x < s; x++)
             {
                 // hash per cell so the same cell always gets the same tufts
-                var h = (uint)(x * 73856093) ^ (uint)(z * 19349663);
-                var n = h % 5 == 0 ? 1 : 0;
-                // most cells get no tuft: skip the lookups for them (the random stream is only used for tufts)
-                if (n == 0) continue;
+                var hc = (uint)(x * 73856093) ^ (uint)(z * 19349663);
+                // most cells get no tuft: skip the lookups for them
+                if (hc % 5 != 0) continue;
                 if (_state.SurfaceAt(x, z) != Surface.Grass || _state.BuildingAt(x, z) != null || _state.InStation(x, z) || _state.ObjectAt(x, z, 0) != null) continue;
-                for (var i = 0; i < n; i++) spots.Add(new Vector2(x + 0.1f + (float)rng.NextDouble() * 0.8f, z + 0.1f + (float)rng.NextDouble() * 0.8f));
+                cells.Add(z * s + x);
+                h.Add(z * s + x);
             }
-        Meadow(root, spots, rng, 0.12f, 90, plot: true);
+        Kept("Meadow", h.ToHashCode(), root =>
+        {
+            var rng = new Random(1234);
+            var spots = new List<Vector2>(cells.Count);
+            foreach (var i in cells)
+            {
+                int x = i % s, z = i / s;
+                spots.Add(new Vector2(x + 0.1f + (float)rng.NextDouble() * 0.8f, z + 0.1f + (float)rng.NextDouble() * 0.8f));
+            }
+            Meadow(root, spots, rng, 0.12f, 90, plot: true);
+        });
     }
 }

@@ -59,7 +59,7 @@ public partial class Overlay : Node3D
         _rebuild -= delta;
         _refresh -= delta;
         var sig = (s.Revision, s.LayoutRevision);
-        if (_rebuild <= 0 && (sig != _sig || _refresh <= 0)) { _rebuild = 0.5; _refresh = 3; _sig = sig; Rebuild(); }
+        if (_rebuild <= 0 && (sig != _sig || _refresh <= 0)) { _rebuild = 0.5; _refresh = 3; _sig = sig; using (Prof.Go("ov.Rebuild")) Rebuild(); }
         _t += (float)delta;
         if (_dots == null || _dotBuf == null) return;
         // the dots move along their lines: one buffer for the engine per frame instead of a call per dot
@@ -98,6 +98,7 @@ public partial class Overlay : Node3D
 
     /// <summary>Hosting traffic: a wide, bright orange stream with more dots (hosting phase D).</summary>
     static readonly Color HostFlow = new("ff6a10");
+    static readonly Color WideDot = new("fff1c4");
 
     /// <summary>
     /// A straight run like a real cable tray: up (or down) to the higher of the two heights, along x, along z, then down.
@@ -157,6 +158,18 @@ public partial class Overlay : Node3D
         return rows;
     }
 
+    // rows only change when something is built, moved or removed: kept between the refreshes for the changing loads
+    List<List<PlacedObject>> _rows;
+    int _rowsSig;
+    List<List<PlacedObject>> RowsOf(List<PlacedObject> racks)
+    {
+        var h = new HashCode();
+        foreach (var o in racks) { h.Add(o); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add(o.Floor); }
+        var sig = h.ToHashCode();
+        if (_rows == null || sig != _rowsSig) using (Prof.Go("ov.rows")) { _rows = Rows(racks); _rowsSig = sig; }
+        return _rows;
+    }
+
     // ---------------- build ----------------
     void Rebuild()
     {
@@ -164,15 +177,17 @@ public partial class Overlay : Node3D
         _root = new Node3D(); AddChild(_root);
         _segs.Clear(); _dots = null; _dotBuf = null;
         var s = _s;
-        var r = s.Infra;
+        InfraReport r; using (Prof.Go("ov.infra")) r = s.Infra;
         var lines = new List<(Transform3D, Color)>();
         var plates = new List<(Transform3D, Color)>();
+        var pObjs = Prof.Go("ov.objs");
         var objs = s.Objects.Where(o => o.Status >= ObjStatus.Placed || !o.Def.Chain).ToList();
         var racks = objs.Where(o => o.Kind == ObjKind.Rack).ToList();
         var halls = s.Rooms.Where(x => x.Type == RoomType.DataHall).ToList();
         Room HallOf(PlacedObject o) => halls.FirstOrDefault(h => h.Floor == o.Floor && h.Contains(o.X, o.Z));
         var power = Brand.Power; var cool = Brand.Cooling; var bad = Brand.Critical;
         var standby = new Color(Brand.Power, 0.45f);
+        pObjs.Dispose();
 
         if (_mode == OverlayMode.Power)
         {
@@ -238,6 +253,7 @@ public partial class Overlay : Node3D
                 var src = Upstream(node, p);
                 if (src != null) Add(src.Value, p, (float)Math.Min(1.5, node.FailoverRatio), node.FailoverShort ? bad : power);
             }
+            using var pRows = Prof.Go("ov.powerRest");
             var busbarAt = new Dictionary<Room, Vector3>();
             foreach (var h in halls.Where(h => h.Busbar))
             {
@@ -247,7 +263,7 @@ public partial class Overlay : Node3D
                 var src = Upstream(run, p);
                 if (src != null) Add(src.Value, p, R(PowerLink.Ups), C(PowerLink.Ups));
             }
-            foreach (var row in Rows(racks))
+            foreach (var row in RowsOf(racks))
             {
                 var hall = HallOf(row[0]);
                 var a = Top(s, row[0], 2.45f); var b = Top(s, row[^1], 2.45f);
@@ -262,13 +278,14 @@ public partial class Overlay : Node3D
                 if (src != null) Add(src.Value, a, ratio, down ? bad : power);
                 if (row.Count > 1) Add(a, b, ratio, down ? bad : power);
             }
+            using (Prof.Go("ov.powerPlates"))
             foreach (var o in racks.Where(o => o.Status == ObjStatus.Live))
                 plates.Add((new Transform3D(Basis.Identity.Scaled(new Vector3(0.9f, 0.05f, 0.9f)), Top(s, o, 2.14f)), r.Down.Contains(o.Id) ? new Color(bad, 0.85f) : new Color(power, 0.7f)));
         }
         else if (_mode == OverlayMode.Cooling)
         {
             var rejects = objs.Where(o => o.Def.RejectKw > 0).ToList();
-            var rowsByHall = Rows(racks).GroupBy(row => HallOf(row[0])).Where(g => g.Key != null).ToDictionary(g => g.Key, g => g.ToList());
+            var rowsByHall = RowsOf(racks).GroupBy(row => HallOf(row[0])).Where(g => g.Key != null).ToDictionary(g => g.Key, g => g.ToList());
             var crahs = objs.Where(o => o.Kind == ObjKind.Crah).ToList();
             HallInfo Info(Room h) => r.Halls.FirstOrDefault(x => x.Room == h);
             // cold air: every row gets it from the nearest CRAH unit in its hall
@@ -387,7 +404,7 @@ public partial class Overlay : Node3D
             if (hostNow > 0) for (var hr = 0; hr < 24; hr++) hostPeak = Math.Max(hostPeak, s.HostingGbpsAt(Math.Floor(s.Hours / 24) * 24 + hr + 0.5));
             var hostRatio = hostPeak > 0 ? (float)Math.Clamp(0.3 + hostNow / hostPeak, 0.3, 1.5) : 0.3f;
             var hostHalls = new HashSet<Room>();
-            foreach (var row in Rows(racks))
+            foreach (var row in RowsOf(racks))
             {
                 var hall = HallOf(row[0]);
                 var a = Top(s, row[0], 2.35f); var b = Top(s, row[^1], 2.35f);
@@ -416,27 +433,61 @@ public partial class Overlay : Node3D
             }
         }
 
+        var pMesh = Prof.Go("ov.mesh");
         foreach (var seg in _segs) lines.Add((LineXf(seg.A, seg.B, seg.Wide ? 0.22f : seg.Color.A < 0.6f ? 0.05f : 0.08f), new Color(seg.Color, seg.Color.A * (seg.Wide ? 0.9f : 0.55f))));
-        Instances(new BoxMesh { Size = Vector3.One }, lines);
-        Instances(new BoxMesh { Size = Vector3.One }, plates);
+        Instances(0, lines);
+        Instances(1, plates);
+        pMesh.Dispose();
+        using var pDots = Prof.Go("ov.dots");
         var count = _segs.Sum(x => x.Dots);
         if (count > 0)
         {
             _dots = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = new SphereMesh { Radius = 0.14f, Height = 0.28f, RadialSegments = 8, Rings = 4 }, InstanceCount = count };
             var xf = new List<Transform3D>(count); var cols = new List<Color>(count);
             foreach (var seg in _segs)
-                for (var k = 0; k < seg.Dots; k++) { cols.Add(seg.Wide ? new Color("fff1c4") : seg.Color.A < 0.6f ? new Color(seg.Color, 0.8f) : seg.Color.Lightened(0.25f)); xf.Add(new Transform3D(Basis.Identity, seg.A)); }
-            Assets.Fill(_dots, xf, cols);
-            _dotBuf = _dots.Buffer;
+                for (var k = 0; k < seg.Dots; k++) { cols.Add(seg.Wide ? WideDot : seg.Color.A < 0.6f ? new Color(seg.Color, 0.8f) : seg.Color.Lightened(0.25f)); xf.Add(new Transform3D(Basis.Identity, seg.A)); }
+            // keep our own copy of the buffer: reading MultiMesh.Buffer back waits for the renderer (tens of milliseconds)
+            _dotBuf = new float[count * 16];
+            for (var i = 0; i < count; i++)
+            {
+                var o = i * 16; var p = xf[i].Origin; var c = cols[i];
+                _dotBuf[o] = 1; _dotBuf[o + 3] = p.X; _dotBuf[o + 5] = 1; _dotBuf[o + 7] = p.Y; _dotBuf[o + 10] = 1; _dotBuf[o + 11] = p.Z;
+                _dotBuf[o + 12] = c.R; _dotBuf[o + 13] = c.G; _dotBuf[o + 14] = c.B; _dotBuf[o + 15] = c.A;
+            }
+            _dots.Buffer = _dotBuf;
             _root.AddChild(new MultiMeshInstance3D { Multimesh = _dots, MaterialOverride = Mat(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
     }
 
-    void Instances(Mesh mesh, List<(Transform3D xf, Color c)> list)
+    /// <summary>The line and plate instances of the last rebuild with a hash of what they showed: the 3 s refresh of an
+    /// unchanged picture keeps them instead of sending tens of thousands of instances to the renderer again.</summary>
+    readonly (MultiMeshInstance3D mi, int hash)[] _kept = new (MultiMeshInstance3D, int)[2];
+    static readonly BoxMesh UnitBox = new() { Size = Vector3.One };
+
+    void Instances(int slot, List<(Transform3D xf, Color c)> list)
     {
+        // the instance buffer straight from the list (transform rows, then the colour), hashed as bytes
+        var buf = new float[list.Count * 16];
+        var k = 0;
+        foreach (var (t, c) in list)
+        {
+            buf[k++] = t.Basis.X.X; buf[k++] = t.Basis.Y.X; buf[k++] = t.Basis.Z.X; buf[k++] = t.Origin.X;
+            buf[k++] = t.Basis.X.Y; buf[k++] = t.Basis.Y.Y; buf[k++] = t.Basis.Z.Y; buf[k++] = t.Origin.Y;
+            buf[k++] = t.Basis.X.Z; buf[k++] = t.Basis.Y.Z; buf[k++] = t.Basis.Z.Z; buf[k++] = t.Origin.Z;
+            buf[k++] = c.R; buf[k++] = c.G; buf[k++] = c.B; buf[k++] = c.A;
+        }
+        var h = new HashCode();
+        h.Add((int)_mode);
+        h.AddBytes(System.Runtime.InteropServices.MemoryMarshal.AsBytes(buf.AsSpan()));
+        var hash = h.ToHashCode();
+        var (old, oldHash) = _kept[slot];
+        if (old != null && IsInstanceValid(old) && oldHash == hash) return;
+        if (old != null && IsInstanceValid(old)) old.QueueFree();
+        _kept[slot] = (null, 0);
         if (list.Count == 0) return;
-        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = list.Count };
-        Assets.Fill(mm, list.Select(x => x.xf).ToList(), list.Select(x => x.c).ToList());
-        _root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = UnitBox, InstanceCount = list.Count, Buffer = buf };
+        var mi = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        AddChild(mi);
+        _kept[slot] = (mi, hash);
     }
 }

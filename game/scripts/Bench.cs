@@ -14,6 +14,62 @@ namespace DatacenterArchitect;
 /// </summary>
 public static class Bench
 {
+    /// <summary>Visible meshes under the world grouped by their named parents: [nodes, surfaces] (a rough draw call count).</summary>
+    public static string Census(Godot.Node world, bool shadows = false)
+    {
+        var groups = new System.Collections.Generic.Dictionary<string, (int n, int surf)>();
+        void Walk(Godot.Node n, string key, int depth)
+        {
+            if (n is Godot.Node3D n3 && !n3.Visible) return;
+            var name = n.Name.ToString();
+            if (depth <= 3) key = key + "/" + (name.StartsWith("@") ? (name.Trim('@').Split('@')[0] is { Length: > 0 } nm ? nm : n.GetClass()) : name);
+            if (n is Godot.GeometryInstance3D g && Seen(g))
+            {
+                var surf = g switch
+                {
+                    Godot.MeshInstance3D mi when mi.Mesh != null => mi.Mesh.GetSurfaceCount(),
+                    Godot.MultiMeshInstance3D mm when mm.Multimesh?.Mesh != null && mm.Multimesh.VisibleInstanceCount != 0 && mm.Multimesh.InstanceCount > 0 => mm.Multimesh.Mesh.GetSurfaceCount(),
+                    _ => 0,
+                };
+                var (c, sc) = groups.TryGetValue(key, out var v) ? v : (0, 0);
+                groups[key] = (c + 1, sc + surf);
+            }
+            foreach (var ch in n.GetChildren()) Walk(ch, key, depth + 1);
+        }
+        var cam = world.GetViewport().GetCamera3D();
+        var planes = cam?.GetFrustum();
+        bool InView(Godot.GeometryInstance3D g)
+        {
+            if (cam == null) return true;
+            var box = g.GlobalTransform * g.GetAabb();
+            var centre = box.GetCenter();
+            var d = cam.GlobalPosition.DistanceTo(centre);
+            if (g.VisibilityRangeEnd > 0 && d > g.VisibilityRangeEnd + g.VisibilityRangeEndMargin) return false;
+            if (g.VisibilityRangeBegin > 0 && d < g.VisibilityRangeBegin) return false;
+            foreach (var pl in planes)
+            {
+                // the box is outside when its most positive corner along the plane normal is still in front of it
+                var far = new Godot.Vector3(pl.Normal.X < 0 ? box.Position.X : box.End.X, pl.Normal.Y < 0 ? box.Position.Y : box.End.Y, pl.Normal.Z < 0 ? box.Position.Z : box.End.Z);
+                var near = new Godot.Vector3(pl.Normal.X < 0 ? box.End.X : box.Position.X, pl.Normal.Y < 0 ? box.End.Y : box.Position.Y, pl.Normal.Z < 0 ? box.End.Z : box.Position.Z);
+                if (pl.DistanceTo(near) > 0) return false;
+            }
+            return true;
+        }
+        bool Seen(Godot.GeometryInstance3D g)
+        {
+            if (!shadows) return InView(g);
+            if (cam == null || g.CastShadow == Godot.GeometryInstance3D.ShadowCastingSetting.Off) return false;
+            var box = g.GlobalTransform * g.GetAabb();
+            var d = cam.GlobalPosition.DistanceTo(box.GetCenter());
+            if (g.VisibilityRangeEnd > 0 && d > g.VisibilityRangeEnd + g.VisibilityRangeEndMargin) return false;
+            if (g.VisibilityRangeBegin > 0 && d < g.VisibilityRangeBegin) return false;
+            return d - box.Size.Length() / 2 < 160;
+        }
+        Walk(world, "", 0);
+        return "{" + string.Join(", ", System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(groups, kv => kv.Value.surf), 40)
+            .Select(kv => $"\"{kv.Key}\": [{kv.Value.n}, {kv.Value.surf}]")) + "}";
+    }
+
     public static GameState Build(int racks)
     {
         const int rowLen = 60;
