@@ -409,9 +409,6 @@ public partial class GameState
         return n;
     }
 
-    /// <summary>Objects that would have to go if this room became type t.</summary>
-    public int MisfitsIf(Room r, RoomType? t) => Objects.Count(o => o.Floor == r.Floor && !Catalog.IsShaft(o.Kind) && r.Contains(o.X, o.Z) && !Fits(o, t));
-
     /// <summary>Change what a room is (UPS room becomes storage...). Objects that do not fit the new type are
     /// removed (half back). A hall with rented racks cannot change.</summary>
     public string SetRoomType(Room r, RoomType t)

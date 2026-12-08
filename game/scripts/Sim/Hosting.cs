@@ -257,7 +257,6 @@ public partial class GameState
     }
 
     public void SetHostPrice(HostProduct p, int level) { Hosting.PriceLevel[p] = Math.Clamp(level, 0, 2); Touch(false); }
-    public void SetMinStock(int n) { Hosting.MinStock = Math.Clamp(n, 0, 500); Touch(false); }
 
     public string CanCampaign(int i)
     {

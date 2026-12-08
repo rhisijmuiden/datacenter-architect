@@ -643,6 +643,7 @@ public partial class Main : Node3D
         var slow = _soundTimer <= 0;
         if (slow)
         {
+            using var cnt = Prof.Go("snd.count");
             _soundTimer = 0.1;
             // through the cell index around the camera instead of over every device on the site
             var n = 0;
@@ -663,7 +664,7 @@ public partial class Main : Node3D
         var wet = WeatherFxOn && w.Kind is WeatherKind.Rain or WeatherKind.Storm ? (float)(0.45 + 0.55 * w.Intensity) : 0f;
         _sound.Rain = (_playing || _walking ? wet : wet * 0.4f) * (_world.Indoor ? 0.25f : _walking ? 0.9f : Mathf.Clamp(1.1f - _cam.Distance / 140f, 0.35f, 1f));
         if (_world.Flashed) _sound.Thunder(_world.Indoor ? 0.5f : 1f);
-        if (slow) AreaSound(t, floor, zoom);
+        if (slow) using (Prof.Go("snd.area")) AreaSound(t, floor, zoom);
     }
 
     static readonly HashSet<RoomType> OfficeRooms = new() { RoomType.Office, RoomType.Executive, RoomType.Meeting, RoomType.Canteen, RoomType.Lounge, RoomType.Reception, RoomType.Noc, RoomType.Soc, RoomType.Lab, RoomType.Security, RoomType.SupportFloor, RoomType.Gallery };

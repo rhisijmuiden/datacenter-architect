@@ -20,7 +20,6 @@ public partial class Main
     Label _rackHintText, _inspectMsg;
     string _cardSig = "";
     double _inspectTick, _msgUntil;
-    PlacedObject _lookRack;
     Viewport.Msaa _msaaBefore;
 
     /// <summary>The rack under the crosshair within reach, or null.</summary>
@@ -35,7 +34,7 @@ public partial class Main
 
     void InspectStart()
     {
-        _cardSig = ""; _lookRack = null;
+        _cardSig = "";
         _rackHint = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, Name = "RackHint" };
         _rackHint.AnchorLeft = _rackHint.AnchorRight = _rackHint.AnchorTop = _rackHint.AnchorBottom = 0.5f;
         _rackHint.OffsetTop = _rackHint.OffsetBottom = 48;
@@ -73,7 +72,6 @@ public partial class Main
         _world.EndInspect();
         foreach (var c in new Control[] { _rackHint, _rackCard, _inspectMsg, _thermalLegend }) c?.QueueFree();
         _rackHint = _rackCard = _thermalLegend = null; _inspectMsg = null; _rackHintText = null;
-        _lookRack = null;
     }
 
     /// <summary>E: badge at a secure door when standing at one, else open or close the rack under the crosshair.</summary>

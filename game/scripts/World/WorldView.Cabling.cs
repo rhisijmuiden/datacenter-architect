@@ -17,7 +17,6 @@ public partial class WorldView
 {
     /// <summary>Distance up to which the detailed cabling is drawn, per detail level (low, normal, ultra).</summary>
     static readonly float[] CableNear = { 22f, 36f, 64f };
-    const int CableChunk = 16;
     readonly List<(MultiMeshInstance3D mi, bool near)> _cabling = new();
 
     float CableRange => CableNear[Math.Clamp(_detail, 0, 2)];
@@ -35,6 +34,33 @@ public partial class WorldView
             if (!chunks.TryGetValue(key, out var list)) chunks[key] = list = new();
             list.Add(xf);
         }
+
+        /// <summary>One model's chunks, looked up once for a long run of segments (thousands of racks in a hall).</summary>
+        public CableRun Of(bool near, string model)
+        {
+            var map = near ? Near : Far;
+            if (!map.TryGetValue(model, out var chunks)) map[model] = chunks = new();
+            return new CableRun(chunks);
+        }
+    }
+
+    sealed class CableRun
+    {
+        readonly Dictionary<(int, int), List<Transform3D>> _chunks;
+        (int, int) _key = (int.MinValue, int.MinValue);
+        List<Transform3D> _list;
+        public CableRun(Dictionary<(int, int), List<Transform3D>> chunks) { _chunks = chunks; }
+
+        public void Add(int x, int z, Transform3D xf)
+        {
+            var key = (x >> 4, z >> 4);
+            if (key != _key || _list == null)
+            {
+                if (!_chunks.TryGetValue(key, out _list)) _chunks[key] = _list = new();
+                _key = key;
+            }
+            _list.Add(xf);
+        }
     }
 
     /// <summary>Turns a cabling segment the way the cabinet under it faces (the models face +Z, rack rot 0).</summary>
@@ -43,52 +69,43 @@ public partial class WorldView
     /// <summary>Collects the cabling over the racks of one data hall.</summary>
     static void HallCabling(CableRuns runs, Room hall, IEnumerable<PlacedObject> racks, List<RackRun> rows, float y, ISet<(int, int, RouteKind)> routed)
     {
+        CableRun tray = runs.Of(true, "cable_tray_fiber"), trayFar = runs.Of(false, "cable_tray_fiber_far"), trayDrop = runs.Of(true, "cable_tray_fiber_drop"),
+            trayHang = runs.Of(true, "cable_hanger_fiber");
+        CableRun powerA, powerB, powerTap, powerFar, powerDrop = null, powerHang = null;
+        if (hall.Busbar) { powerA = runs.Of(true, "busbar_a"); powerB = runs.Of(true, "busbar_b"); powerTap = runs.Of(true, "busbar_tap"); powerFar = runs.Of(false, "busbar_far"); }
+        else { powerA = runs.Of(true, "cable_ladder"); powerB = null; powerTap = null; powerFar = runs.Of(false, "cable_ladder_far"); powerDrop = runs.Of(true, "cable_ladder_drop"); powerHang = runs.Of(true, "cable_hanger_ladder"); }
+        var bases = new Basis[4];
+        for (var i = 0; i < 4; i++) bases[i] = CableBasis(i);
         foreach (var o in racks)
         {
-            var xf = new Transform3D(CableBasis(o.Rot), new Vector3(o.X + 0.5f, y, o.Z + 0.5f));
+            var xf = new Transform3D(bases[o.Rot & 3], new Vector3(o.X + 0.5f, y, o.Z + 0.5f));
             var live = o.Status == ObjStatus.Live;
             var hang = (o.X + o.Z) % 2 == 0;
-            runs.Add(true, "cable_tray_fiber", o.X, o.Z, xf);
-            runs.Add(false, "cable_tray_fiber_far", o.X, o.Z, xf);
-            if (live) runs.Add(true, "cable_tray_fiber_drop", o.X, o.Z, xf);
-            if (hang) runs.Add(true, "cable_hanger_fiber", o.X, o.Z, xf);
-            if (hall.Busbar)
-            {
-                runs.Add(true, "busbar_a", o.X, o.Z, xf);
-                runs.Add(true, "busbar_b", o.X, o.Z, xf);
-                runs.Add(true, "busbar_tap", o.X, o.Z, xf);
-                runs.Add(false, "busbar_far", o.X, o.Z, xf);
-            }
-            else
-            {
-                runs.Add(true, "cable_ladder", o.X, o.Z, xf);
-                runs.Add(false, "cable_ladder_far", o.X, o.Z, xf);
-                if (live) runs.Add(true, "cable_ladder_drop", o.X, o.Z, xf);
-                if (hang) runs.Add(true, "cable_hanger_ladder", o.X, o.Z, xf);
-            }
+            tray.Add(o.X, o.Z, xf);
+            trayFar.Add(o.X, o.Z, xf);
+            if (live) trayDrop.Add(o.X, o.Z, xf);
+            if (hang) trayHang.Add(o.X, o.Z, xf);
+            powerA.Add(o.X, o.Z, xf);
+            powerB?.Add(o.X, o.Z, xf);
+            powerTap?.Add(o.X, o.Z, xf);
+            powerFar.Add(o.X, o.Z, xf);
+            if (live) powerDrop?.Add(o.X, o.Z, xf);
+            if (hang) powerHang?.Add(o.X, o.Z, xf);
         }
         // short gaps in a row: the runs carry on over them, without drops
         foreach (var run in rows)
             foreach (var a in run.Gaps)
             {
                 var (x, z) = run.Cell(a);
-                var xf = new Transform3D(CableBasis(run.Rot), new Vector3(x + 0.5f, y, z + 0.5f));
+                var xf = new Transform3D(bases[run.Rot & 3], new Vector3(x + 0.5f, y, z + 0.5f));
                 var hang = (x + z) % 2 == 0;
-                runs.Add(true, "cable_tray_fiber", x, z, xf);
-                runs.Add(false, "cable_tray_fiber_far", x, z, xf);
-                if (hang) runs.Add(true, "cable_hanger_fiber", x, z, xf);
-                if (hall.Busbar)
-                {
-                    runs.Add(true, "busbar_a", x, z, xf);
-                    runs.Add(true, "busbar_b", x, z, xf);
-                    runs.Add(false, "busbar_far", x, z, xf);
-                }
-                else
-                {
-                    runs.Add(true, "cable_ladder", x, z, xf);
-                    runs.Add(false, "cable_ladder_far", x, z, xf);
-                    if (hang) runs.Add(true, "cable_hanger_ladder", x, z, xf);
-                }
+                tray.Add(x, z, xf);
+                trayFar.Add(x, z, xf);
+                if (hang) trayHang.Add(x, z, xf);
+                powerA.Add(x, z, xf);
+                powerB?.Add(x, z, xf);
+                powerFar.Add(x, z, xf);
+                if (hang) powerHang?.Add(x, z, xf);
             }
         RowEndCaps(runs, hall, rows, y, routed);
     }

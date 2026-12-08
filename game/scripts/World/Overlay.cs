@@ -26,6 +26,7 @@ public partial class Overlay : Node3D
     OverlayMode _mode;
     readonly List<Seg> _segs = new();
     MultiMesh _dots;
+    float[] _dotBuf;
     double _rebuild, _refresh;
     (int, int) _sig = (-1, -1);
     float _t;
@@ -60,16 +61,20 @@ public partial class Overlay : Node3D
         var sig = (s.Revision, s.LayoutRevision);
         if (_rebuild <= 0 && (sig != _sig || _refresh <= 0)) { _rebuild = 0.5; _refresh = 3; _sig = sig; Rebuild(); }
         _t += (float)delta;
-        if (_dots == null) return;
+        if (_dots == null || _dotBuf == null) return;
+        // the dots move along their lines: one buffer for the engine per frame instead of a call per dot
         var i = 0;
         foreach (var seg in _segs)
         {
             for (var k = 0; k < seg.Dots; k++)
             {
                 var f = (_t * seg.Speed / Math.Max(0.5f, seg.A.DistanceTo(seg.B)) * 3f + k / (float)seg.Dots) % 1f;
-                _dots.SetInstanceTransform(i++, new Transform3D(Basis.Identity, seg.A.Lerp(seg.B, f)));
+                var p = seg.A.Lerp(seg.B, f);
+                var o = i++ * 16;
+                _dotBuf[o + 3] = p.X; _dotBuf[o + 7] = p.Y; _dotBuf[o + 11] = p.Z;
             }
         }
+        _dots.Buffer = _dotBuf;
     }
 
     // ---------------- geometry helpers ----------------
@@ -157,7 +162,7 @@ public partial class Overlay : Node3D
     {
         _root?.QueueFree();
         _root = new Node3D(); AddChild(_root);
-        _segs.Clear(); _dots = null;
+        _segs.Clear(); _dots = null; _dotBuf = null;
         var s = _s;
         var r = s.Infra;
         var lines = new List<(Transform3D, Color)>();
@@ -418,9 +423,11 @@ public partial class Overlay : Node3D
         if (count > 0)
         {
             _dots = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = new SphereMesh { Radius = 0.14f, Height = 0.28f, RadialSegments = 8, Rings = 4 }, InstanceCount = count };
-            var i = 0;
+            var xf = new List<Transform3D>(count); var cols = new List<Color>(count);
             foreach (var seg in _segs)
-                for (var k = 0; k < seg.Dots; k++) { _dots.SetInstanceColor(i, seg.Wide ? new Color("fff1c4") : seg.Color.A < 0.6f ? new Color(seg.Color, 0.8f) : seg.Color.Lightened(0.25f)); _dots.SetInstanceTransform(i++, new Transform3D(Basis.Identity, seg.A)); }
+                for (var k = 0; k < seg.Dots; k++) { cols.Add(seg.Wide ? new Color("fff1c4") : seg.Color.A < 0.6f ? new Color(seg.Color, 0.8f) : seg.Color.Lightened(0.25f)); xf.Add(new Transform3D(Basis.Identity, seg.A)); }
+            Assets.Fill(_dots, xf, cols);
+            _dotBuf = _dots.Buffer;
             _root.AddChild(new MultiMeshInstance3D { Multimesh = _dots, MaterialOverride = Mat(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         }
     }
@@ -429,7 +436,7 @@ public partial class Overlay : Node3D
     {
         if (list.Count == 0) return;
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = mesh, InstanceCount = list.Count };
-        for (var i = 0; i < list.Count; i++) { mm.SetInstanceTransform(i, list[i].xf); mm.SetInstanceColor(i, list[i].c); }
+        Assets.Fill(mm, list.Select(x => x.xf).ToList(), list.Select(x => x.c).ToList());
         _root.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = Mat(), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
     }
 }

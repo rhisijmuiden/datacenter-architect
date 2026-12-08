@@ -189,8 +189,7 @@ public partial class GameState
         return m;
     }
 
-    /// <summary>Old servers processed in the last year (for the audit and the ESG line).</summary>
-    [JsonIgnore] public int ServersOutYear => Ewaste.Where(m => (Date - new DateTime(m.Year, m.Month, 1)).TotalDays < 365).Sum(m => m.In);
+    /// <summary>Disks that left in the last year (for the audit and the ESG line).</summary>
     [JsonIgnore] public int DisksOutYear => Ewaste.Where(m => (Date - new DateTime(m.Year, m.Month, 1)).TotalDays < 365).Sum(m => m.DisksOut);
 
     /// <summary>A refresh starts: the new servers arrive in a few days, the trucks come and go.</summary>

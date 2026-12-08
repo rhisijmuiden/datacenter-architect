@@ -80,11 +80,11 @@ public static class Outages
         var list = new List<Outage>();
         if (inf == null) return list;
         var c = s.Creative;
-        var racks = s.Objects.Where(o => o.Kind == ObjKind.Rack && o.Status == ObjStatus.Live && !o.Broken).ToList();
         var byCause = new Dictionary<(Room, DownReason), List<PlacedObject>>();
-        foreach (var o in racks)
+        // nearly always nothing is down: then the thousands of racks need no look at all
+        foreach (var o in inf.Down.Count == 0 ? Enumerable.Empty<PlacedObject>() : s.Objects)
         {
-            if (!inf.Down.Contains(o.Id)) continue;
+            if (o.Kind != ObjKind.Rack || o.Status != ObjStatus.Live || o.Broken || !inf.Down.Contains(o.Id)) continue;
             var why = inf.Reason(o.Id);
             var hall = why == DownReason.NoHall ? null : s.Rooms.FirstOrDefault(r => r.Type == RoomType.DataHall && r.Floor == o.Floor && r.Contains(o.X, o.Z));
             var key = (hall, why);

@@ -84,8 +84,6 @@ public class HallReport
     /// <summary>Live racks that are off, per reason, and running racks without a network path (from the infra and network reports).</summary>
     public readonly Dictionary<DownReason, int> Down = new();
     public int Offline;
-    /// <summary>The most common reason racks in this hall are off, or None.</summary>
-    public DownReason MainReason => Down.Count == 0 ? DownReason.None : Down.OrderByDescending(x => x.Value).First().Key;
 
     public HallSide Side(FeedSide s) => s == FeedSide.A ? A : B;
     public bool AllOnline => Racks > 0 && Online >= Racks;

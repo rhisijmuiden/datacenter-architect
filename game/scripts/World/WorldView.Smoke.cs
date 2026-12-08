@@ -34,9 +34,6 @@ public partial class WorldView
     /// <summary>Top of the two exhaust stacks of the generator model, in its own space (see tools/models/blender/infra.py).</summary>
     public static readonly Vector3[] GeneratorStacks = { new(1.55f, 5.26f, 0.5f), new(1.55f, 5.26f, -0.5f) };
 
-    /// <summary>Real seconds since this generator started, or -1 when it is not running.</summary>
-    public float GeneratorRunSeconds(int id) => _genRun.TryGetValue(id, out var t) ? t : -1;
-
     /// <summary>Generators running in view (for the engine sound).</summary>
     public IEnumerable<(Vector3 pos, float seconds)> RunningGensets()
     {

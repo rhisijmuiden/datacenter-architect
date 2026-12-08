@@ -1425,6 +1425,8 @@ public partial class WorldView : Node3D
         using (Prof.Go("obj.OfficeDecor")) OfficeDecor();
         var loop = Prof.Go("obj.loop");
         DropKeptNodesIfViewChanged();
+        // made before the loop: a new root forgets every kept entry, so it must not happen after the first one is stored
+        var keptRoot = KeptRoot;
         var seen = new HashSet<int>();
         var racks = new List<(PlacedObject, float)>();
         var trophyDesk = _state.Statuettes.Any() ? _state.TrophyDesk?.Id ?? -1 : -1;
@@ -1481,7 +1483,7 @@ public partial class WorldView : Node3D
                 _objNodes[o.Id] = (nodeSig, n);
                 seen.Add(o.Id);
             }
-            var parent = keepable ? KeptRoot : _objects;
+            var parent = keepable ? keptRoot : _objects;
             if (planned) { Tint(n, PlanColor); parent.AddChild(n); continue; }
             if (o.Def.Chain && o.Status <= ObjStatus.Delivered) Tint(n, Brand.Ink);
             else if (o.Def.Chain && o.Status != ObjStatus.Live) AddMarker(o, pos);
@@ -1597,7 +1599,7 @@ public partial class WorldView : Node3D
         _animTick++;
         var cam = GetViewport()?.GetCamera3D();
         _camPos = cam?.GlobalPosition ?? Vector3.Zero;
-        using (Prof.Go("ag.crowd")) CrowdFrame();
+        CrowdFrame();
         var alive = _alive;
         alive.Clear();
         var t = (float)Time.GetTicksMsec() / 1000f;
@@ -1606,13 +1608,12 @@ public partial class WorldView : Node3D
             alive.Add(a.Id);
             if (!_agentNodes.TryGetValue(a.Id, out var n))
             {
-                using var mk = Prof.Go("ag.create");
                 n = a.Role == Role.Truck ? Livery(Models.Truck(a.Load), a.Load) : Person(a.Role, a.Role is Role.Staff or Role.Guest ? a.EmpId : a.Id, a.Staff);
                 _agentsRoot.AddChild(n);
                 _agentNodes[a.Id] = n;
                 n.Position = new Vector3((float)a.X, 0, (float)a.Z);
             }
-            using (Prof.Go("ag.visible")) n.Visible = AgentVisible(a);
+            n.Visible = AgentVisible(a);
             var b = _state.BuildingAt((int)Math.Floor(a.X), (int)Math.Floor(a.Z));
             var y = a.Role == Role.Truck ? 0f : b != null && b.Stage != Stage.Foundation ? Base(a.Floor) : 0f;
             if (a.Role == Role.Truck || a.Car)

@@ -53,14 +53,6 @@ public static class Commute
         }
         return map;
     }
-
-    /// <summary>Share of the staff that cycles in, 0..1, for the staff screen.</summary>
-    public static double BikeShare(GameState s)
-    {
-        if (s.Staff.Count == 0) return 0;
-        var t = Today(s);
-        return t.Values.Count(m => m == CommuteMode.Bike) / (double)s.Staff.Count;
-    }
 }
 
 public partial class Simulation
