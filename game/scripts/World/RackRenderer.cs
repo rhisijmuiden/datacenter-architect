@@ -215,8 +215,9 @@ public partial class RackRenderer : Node3D
         Add(node, GhostMesh, ghosts, Models.Mat(new Color(1, 1, 1, 0.22f), 1f), false);
         Add(node, DoorMesh, doors, HallLook.Door, false);
         if (Assets.Mesh("made/rack_handle.glb", RackMat) is { } handle) Range(Add(node, handle, handles, null, false), 0, Math.Max(near, 30f));
-        if (logos.Count > 0 && LogoArt.Instance?.Material is { } lm) Add(node, LogoMesh, logos, lm, false);
-        if (hostLogos.Count > 0) Add(node, LogoMesh, hostLogos, HostLogo, false);
+        // logos only up close: from the overview a door logo is smaller than a pixel but still a draw call per chunk
+        if (logos.Count > 0 && LogoArt.Instance?.Material is { } lm) Range(Add(node, LogoMesh, logos, lm, false), 0, Math.Max(near, 60f));
+        if (hostLogos.Count > 0) Range(Add(node, LogoMesh, hostLogos, HostLogo, false), 0, Math.Max(near, 60f));
         if (labelCount > 0)
         {
             var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = LabelMesh, InstanceCount = labelCount, Buffer = labels.ToArray() };

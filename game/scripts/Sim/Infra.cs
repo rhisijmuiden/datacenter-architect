@@ -128,7 +128,8 @@ public static class Infra
         var orphan = new List<PlacedObject>();
         foreach (var o in racks)
         {
-            var h = halls.FirstOrDefault(x => x.Floor == o.Floor && x.Contains(o.X, o.Z));
+            Room h = null;
+            foreach (var x in halls) if (x.Floor == o.Floor && x.Contains(o.X, o.Z)) { h = x; break; }
             if (h != null) byHall[h].Add(o); else orphan.Add(o);
         }
         var rejectUnits = live.Where(o => o.Def.RejectKw > 0).Select(o => o.Def.RejectKw * Catalog.LevelFactor(o.Level)).ToList();

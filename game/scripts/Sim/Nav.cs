@@ -25,14 +25,24 @@ public class Nav
 
     public Nav(GameState s) { _s = s; }
 
+    // the grid as the layout leaves it, before devices block cells: placing or removing a device (a state change that
+    // keeps the layout) only redoes the device cells instead of the whole grid
+    int _layoutRev = -1;
+    bool[][] _open, _blocked;
+    bool[] _truckBase;
+
     void Rebuild()
     {
         if (_rev == _s.Revision && _walk != null) return;
+        if (_walk != null && _layoutRev == _s.LayoutRevision && _n == _s.PlotSize) { _rev = _s.Revision; Devices(); return; }
         _rev = _s.Revision;
+        _layoutRev = _s.LayoutRevision;
         _n = _s.PlotSize;
         _areas.Clear();
         var floors = GameState.BasementFloor + 1;
         _walk = new bool[floors][];
+        _open = new bool[floors][];
+        _blocked = new bool[floors][];
         _walls = new HashSet<(int, int, int)>[floors];
         _doors = new Dictionary<(int, int, int), int>[floors];
         _truck = new bool[_n * _n];
@@ -53,7 +63,7 @@ public class Nav
                 _walls[f] = new();
                 _doors[f] = new();
                 _walk[f] = w;
-                continue;
+                continue;   // no _open: devices on a floor that does not exist never block anything
             }
             for (var z = 0; z < _n; z++)
                 for (var x = 0; x < _n; x++)
@@ -73,23 +83,64 @@ public class Nav
             foreach (var d in _s.Doors.Where(d => d.Floor == f))
                 foreach (var e in d.Edges()) _doors[f][e] = Catalog.Doors[d.Type].Carry ? Catalog.Doors[d.Type].Width : 0;
             _walk[f] = w;
+            _open[f] = (bool[])w.Clone();
+            _blocked[f] = new bool[_n * _n];
         }
-        foreach (var o in _s.Objects)
-        {
-            if (!o.Def.Blocks || o.Floor < 0 || o.Floor >= floors || _walk[o.Floor] == null || (o.Def.Chain && o.Status < ObjStatus.Placed)) continue;
-            foreach (var (x, z) in GameState.Cells(o))
-                if (_s.InPlot(x, z)) _walk[o.Floor][z * _n + x] = false;
-        }
+        MarkDevices();
+        for (var f = 0; f < floors; f++)
+            if (_open[f] != null)
+                for (var i = 0; i < _n * _n; i++) if (_blocked[f][i]) _walk[f][i] = false;
+        _truckBase = new bool[_n * _n];
         for (var z = 0; z < _n; z++)
             for (var x = 0; x < _n; x++)
             {
                 var i = z * _n + x;
                 var surf = _s.SurfaceAt(x, z);
                 _cost[i] = surf == Surface.Grass ? 1f : 0.8f;
-                var t = _walk[0][i] && Catalog.Surfaces[surf].Trucks && bAt[i] == null;
+                var t = Catalog.Surfaces[surf].Trucks && bAt[i] == null;
                 if (t && _s.FenceAt(x, z) != FenceType.None) t = _s.ObjectAt(x, z) is { } gate && Catalog.IsVehicleGate(gate.Kind);
-                _truck[i] = t;
+                _truckBase[i] = t;
+                _truck[i] = t && _walk[0][i];
             }
+        TruckCosts();
+    }
+
+    /// <summary>Cells blocked by devices, per floor that exists.</summary>
+    void MarkDevices()
+    {
+        foreach (var b in _blocked) if (b != null) Array.Clear(b);
+        foreach (var o in _s.Objects)
+        {
+            if (!o.Def.Blocks || o.Floor < 0 || o.Floor >= _blocked.Length || _blocked[o.Floor] == null || (o.Def.Chain && o.Status < ObjStatus.Placed)) continue;
+            foreach (var (x, z) in GameState.Cells(o))
+                if (_s.InPlot(x, z)) _blocked[o.Floor][z * _n + x] = true;
+        }
+    }
+
+    /// <summary>Only devices changed since the last rebuild: walkable cells follow them, the rest of the grid stays.</summary>
+    void Devices()
+    {
+        MarkDevices();
+        bool any = false, trucks = false;
+        for (var f = 0; f < _open.Length; f++)
+        {
+            var open = _open[f];
+            if (open == null) continue;
+            var walk = _walk[f]; var blocked = _blocked[f];
+            for (var i = 0; i < open.Length; i++)
+            {
+                var v = open[i] && !blocked[i];
+                if (v == walk[i]) continue;
+                walk[i] = v; any = true;
+                if (f == 0) { var t = v && _truckBase[i]; if (t != _truck[i]) { _truck[i] = t; trucks = true; } }
+            }
+        }
+        if (any) _areas.Clear();
+        if (trucks) TruckCosts();
+    }
+
+    void TruckCosts()
+    {
         // trucks prefer the middle of a road: cells next to the edge cost a bit more
         _truckCost = new float[_n * _n];
         for (var z = 0; z < _n; z++)

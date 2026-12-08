@@ -290,13 +290,9 @@ public static class Catalog
     // ---------------- network ----------------
     /// <summary>Old carrier pits in the pavement (x positions), only kept so old land shifts still add up; ducts now start at your own cable entries.</summary>
     public static readonly int[] StreetPits = { 8, 30, 52 };
-    /// <summary>Street pits sit in the pavement across the public road (plot edge + this many metres), never on the carriageway.</summary>
-    public const float StreetPitOffset = 7.8f;
-    public static string PitName(int pit) => ((char)('A' + pit)).ToString();
     /// <summary>Your own main fiber duct comes as a 4-, 7- or 12-way duct: that many subducts, one per carrier, IX port or dark fiber.</summary>
     public static readonly int[] DuctWays = { 4, 7, 12 };
     public static long DuctCostPerM(int ways) => ways >= 12 ? 180 : ways >= 7 ? 130 : 90;
-    public const int FibersPerCable = 144;
     /// <summary>Port sizes in Gbit/s, with the monthly port fee and the one-off setup fee.</summary>
     public static readonly PortDef[] Ports =
     {

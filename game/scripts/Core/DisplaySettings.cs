@@ -68,7 +68,6 @@ public static class DisplaySettings
         DisplayServer.WindowSetVsyncMode(s.VSync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
 
         var screen = CurrentScreen(s);
-        var screenSize = ScreenSize(screen);
         if (DisplayServer.WindowGetCurrentScreen() != screen)
         {
             // leave fullscreen first, otherwise the window cannot move to another monitor

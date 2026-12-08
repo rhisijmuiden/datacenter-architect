@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using static DatacenterArchitect.World.Models;
 using DatacenterArchitect.Core;
 using DatacenterArchitect.Sim;
@@ -31,11 +32,22 @@ public partial class WorldView
     }
 
     string _hostLogoName;
+    Dictionary<int, HostRack> _hostRoles;
+    ulong _hostRolesAt = ulong.MaxValue;
+    GameState _hostRolesState;
+    int _hostGpu, _hostRolesRev;
 
     /// <summary>Hosting phase C: hosting racks know their kind, and carry the hosting brand's logo on their doors.</summary>
     void SyncHostLogo()
     {
-        RackRenderer.HostRole ??= o => _state?.HostRackOf(o) is { } r ? (r == HostRack.Gpu ? 4 + _state.Hosting.Pol(HostPolicy.GpuRack) : (int)r) : -1;
+        // the rack renderer asks once per rack: work the roles out once a frame, not once per rack
+        RackRenderer.HostRole ??= o =>
+        {
+            if (_state == null) return -1;
+            var frame = Engine.GetProcessFrames();
+            if (_hostRolesAt != frame || _hostRolesState != _state || _hostRolesRev != _state.Revision) { _hostRoles = _state.HostRackRoles(); _hostGpu = 4 + _state.Hosting.Pol(HostPolicy.GpuRack); _hostRolesAt = frame; _hostRolesState = _state; _hostRolesRev = _state.Revision; }
+            return _hostRoles.TryGetValue(o.Id, out var r) ? (r == HostRack.Gpu ? _hostGpu : (int)r) : -1;
+        };
         var name = _state.Hosting.Started ? _state.Hosting.Name : null;
         if (name == _hostLogoName) return;
         _hostLogoName = name;

@@ -437,7 +437,7 @@ public partial class Hud : Control
         var c = s.Creative;
         _company.Text = s.Options.Company;
         _creative.Visible = s.Options.Creative;
-        var inf = s.Infra;
+        InfraReport inf; using (Prof.Go("hud.infra")) inf = s.Infra;
         if (c.NoPowerLimit) SetBar(_bars["res_power"], $"{inf.ItDemandKw:0} kW · " + Loc.T("hud_unlimited"), 0, Brand.Power);
         else SetBar(_bars["res_power"], $"{inf.ItDemandKw:0} / {Math.Max(0, inf.UsableItKw):0} kW", inf.UsableItKw <= 0 ? (inf.ItDemandKw > 0 ? 2 : 0) : inf.ItDemandKw / inf.UsableItKw, Brand.Power);
         var facility = inf.ItDemandKw * (inf.Pue > 0 ? inf.Pue : 1) + inf.OtherKw;
@@ -446,7 +446,7 @@ public partial class Hud : Control
         SetBar(_bars["res_backup"], $"{inf.BackupKw:0} kW{(inf.GenRedundancy == "-" ? "" : " " + inf.GenRedundancy)}{fuel}", c.NoPowerLimit ? 0 : backupRatio, Brand.Power);
         if (c.NoCoolingLimit) SetBar(_bars["res_cooling"], $"{inf.HeatKw:0} kW · " + Loc.T("hud_unlimited"), 0, Brand.Cooling);
         else SetBar(_bars["res_cooling"], $"{inf.HeatKw:0} / {inf.CoolingKw:0} kW", inf.CoolRatio, Brand.Cooling);
-        var net = s.Net;
+        NetReport net; using (Prof.Go("hud.net")) net = s.Net;
         var gb = System.Globalization.CultureInfo.InvariantCulture;
         if (c.NoNetworkLimit) SetBar(_bars["res_network"], net.DemandGbps.ToString("0.0", gb) + " Gbit/s · " + Loc.T("hud_unlimited"), 0, Brand.Fiber);
         else
@@ -454,30 +454,39 @@ public partial class Hud : Control
             var cap = net.Link(NetLink.Upstream).Capacity;
             SetBar(_bars["res_network"], $"{net.DemandGbps.ToString("0.0", gb)} / {cap.ToString("0", gb)} Gbit/s", net.OfflineRacks > 0 && net.OnlineRacks == 0 ? 2 : net.Served < 0.999 ? 1.2 : net.Link(NetLink.Upstream).Ratio, Brand.Fiber);
         }
+        // one pass over the devices for every count on the bar (each count used to walk all of them)
+        int racks = 0, liveRacks = 0, faults = 0, green = 0;
+        foreach (var o in s.Objects)
+        {
+            if (o.Kind == ObjKind.Rack) { racks++; if (o.Status == ObjStatus.Live) liveRacks++; }
+            else if (o.Kind is ObjKind.SolarPanel or ObjKind.WindTurbine && o.Status == ObjStatus.Live && !o.Broken) green++;
+            if (o.Broken && o.Noticed) faults++;
+        }
         var online = c.NoNetworkLimit ? inf.RunningRacks : net.OnlineRacks;
         var down = inf.LiveRacks - online;
-        SetBar(_bars["res_racks"], down > 0 ? $"{online} / {s.Racks} ⚠" : $"{s.LiveRacks} / {s.Racks}", 0, Brand.Ok);
+        SetBar(_bars["res_racks"], down > 0 ? $"{online} / {racks} ⚠" : $"{liveRacks} / {racks}", 0, Brand.Ok);
         _bars["res_racks"].value.AddThemeColorOverride("font_color", down > 0 ? Brand.Critical : Brand.Ink);
         _pue.Text = inf.Pue > 0 ? inf.Pue.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "-";
         SetBar(_bars["res_material"], s.MaterialStock.ToString(), 0, Brand.Amber);
-        var faults = s.Objects.Count(o => o.Broken && o.Noticed);
+        var cnt = Prof.Go("hud.counts");
         var events = s.ActiveEvents.Count(e => s.Hours < e.EndHour);
         _alert = faults + events > 0;
         _staffStat.Text = s.Staff.Count + (faults > 0 ? $" · ⚠ {faults}" : "") + (s.GridDown ? " · ⚡" : events > 0 ? " · !" : "");
         _staffStat.AddThemeColorOverride("font_color", faults > 0 || s.GridDown ? Brand.Critical : events > 0 ? Brand.Warning : Brand.Ink);
         _repStat.Text = "★ " + Math.Round(s.Reputation).ToString("0") + (s.OpenProposals.Count > 0 ? " · !" : "");
         _repStat.AddThemeColorOverride("font_color", s.Reputation >= 65 ? Brand.Ok : s.Reputation >= 40 ? Brand.Amber : Brand.Critical);
-        _greenBox.Visible = s.SolarPanels + s.WindTurbines > 0 || s.GreenLabel;
+        _greenBox.Visible = green > 0 || s.GreenLabel;
         _greenStat.Text = Math.Round(s.OwnShare30 * 100).ToString("0") + "%" + (s.GoldLabel ? " · " + Loc.T("hud_gold") : s.GreenLabel ? " · " + Loc.T("hud_green") : "");
         _greenStat.AddThemeColorOverride("font_color", s.GoldLabel ? PowerPanel.Solar : s.GreenLabel ? Brand.Ok : Brand.Ink);
+        cnt.Dispose();
         _money.Text = c.UnlimitedMoney ? "∞" : Ui.Money(s.Money);
         _money.AddThemeColorOverride("font_color", s.Money < 0 && !c.UnlimitedMoney ? Brand.Critical : Brand.Ok);
-        var culture = new System.Globalization.CultureInfo(Loc.Language == "nl" ? "nl-NL" : "en-GB");
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(Loc.Language == "nl" ? "nl-NL" : "en-GB");
         _date.Text = s.Date.ToString("ddd d MMM yyyy · HH:mm", culture);
-        UpdateBadges(s);
+        using (Prof.Go("hud.badges")) UpdateBadges(s);
         UpdateGridAlarm(s);
         PlaceCampusStrip();
-        UpdateTicker(s.Head);
+        using (Prof.Go("hud.ticker")) UpdateTicker(s.Head);
         AvoidOverlap();
     }
 

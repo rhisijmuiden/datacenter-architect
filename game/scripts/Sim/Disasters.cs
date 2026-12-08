@@ -78,7 +78,6 @@ public partial class GameState
     public const int WadiTakes = 1400;
 
     [JsonIgnore] public Disaster ActiveDisaster => Disasters.LastOrDefault(d => !d.Over && Hours >= d.StartHour);
-    public Disaster DisasterById(int id) => Disasters.FirstOrDefault(d => d.Id == id);
 
     // ---------------- countermeasures ----------------
     public static long RodsCost(Building b) => RodsBase + RodsPerM * 2 * (b.W + b.D);

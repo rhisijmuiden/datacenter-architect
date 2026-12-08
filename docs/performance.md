@@ -79,3 +79,34 @@ The HD rounds made placing a rack in a 10 000-rack hall slow again (about 200 ms
 | Place one rack | 200 ms | 70-80 ms |
 | Full touch (walls, paving, fences) | 476 ms | 160-220 ms |
 | Power overlay rebuild | 34 ms, twice a second | 34 ms, on change or every 3 s |
+
+## Optimisation round (2026-12-08)
+
+`--bench` now also prints where the time goes: `Prof.Go("name")` scopes (`game/scripts/Prof.cs`, only on while
+benchmarking) are reported per section as `[ms per frame, calls per frame, max ms]` in `place_sections`,
+`touch_sections`, `state_sections` and `<view>_sections`. `state_touch_ms` measures a change that does not touch
+the layout (a deal signed, a device delivered), which happens far more often than building.
+
+- **Device nodes are kept** (`WorldView.RebuildObjects`): plain devices keep their node while kind, place, turn,
+  floor, status, level and plan tint stay the same (`ObjNodeSig`); a new game, floor, roof/detail switch drops them all
+  (`DropKeptNodesIfViewChanged`). Animated or special objects (gates, generators, speed gates, gong, ...) are still
+  rebuilt.
+- **Hall decor is skipped** when nothing it draws changed (`HallDecorSig`, persistent `_decorRoot`).
+- **Pathfinding grid** (`Nav.Rebuild`): a full rebuild only when `LayoutRevision` changes; device changes only update
+  the cells they block.
+- **Object cell index** (`GameState.ObjectAt`): a flat array per floor instead of a dictionary.
+- **Cached work**: site goals (layout part on `LayoutRevision`, rest once per game hour), outage list per analysis,
+  hosting rack roles once per frame, night lights list every 2 s, grass mask only when blocked cells change,
+  HUD counts in one pass, area sound counts racks around the camera only.
+- **Overlay dots** go to the engine in one buffer per frame; cable runs and overlay instances use `Assets.Fill`.
+- Dead code removed (unused helpers in Catalog, Commute, Disasters, HallReport, Hosting, Walls, Smoke, Lifecycle).
+
+| 10 000 racks, headless debug | before | after |
+|---|---|---|
+| Place one rack | 85-91 ms | 37-40 ms |
+| State change without building (deal, delivery) | 75-80 ms | 9-11 ms |
+| World CPU per frame, close-up | 5.2 ms | 0.8 ms |
+| Full layout touch (walls, paving) | 155-200 ms | unchanged |
+
+Still open: draw calls (~3 800 at 10 000 racks), `Infra.Analyze` (3-6 ms every 0.05 game h), `RebuildLayout`
+(80-115 ms per layout change) and the power overlay rebuild (25-55 ms).
