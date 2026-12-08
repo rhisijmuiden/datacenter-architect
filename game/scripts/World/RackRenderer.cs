@@ -39,6 +39,11 @@ public partial class RackRenderer : Node3D
     }
 
     readonly Dictionary<(int floor, int cx, int cz), Chunk> _chunks = new();
+    /// <summary>Doors and waiting racks have no distance limit, so they are drawn per 64 m block instead: four times fewer
+    /// draw calls for the whole hall seen from afar, and the same picture.</summary>
+    public const int CoarseSize = 64;
+    readonly Dictionary<(int floor, int cx, int cz), Chunk> _coarse = new();
+    readonly Dictionary<(int floor, int cx, int cz), List<(PlacedObject o, float y)>> _coarseScratch = new();
     readonly Dictionary<(int floor, int cx, int cz), List<(PlacedObject o, float y)>> _scratch = new();
 
     public int ChunkCount => _chunks.Count;
@@ -72,6 +77,8 @@ public partial class RackRenderer : Node3D
     {
         foreach (var c in _chunks.Values) c.Node.QueueFree();
         _chunks.Clear();
+        foreach (var c in _coarse.Values) c.Node.QueueFree();
+        _coarse.Clear();
     }
 
     /// <summary>One rack as its own node (build menu pictures): the detailed cabinet, servers and the front door.</summary>
@@ -115,6 +122,27 @@ public partial class RackRenderer : Node3D
             AddChild(_chunks[key].Node);
             rebuilt++;
         }
+        foreach (var l in _coarseScratch.Values) l.Clear();
+        foreach (var (key, list) in _scratch)
+            foreach (var r in list)
+            {
+                var ck = (key.floor, FloorDiv(r.o.X, CoarseSize), FloorDiv(r.o.Z, CoarseSize));
+                if (!_coarseScratch.TryGetValue(ck, out var cl)) _coarseScratch[ck] = cl = new List<(PlacedObject, float)>();
+                cl.Add(r);
+            }
+        foreach (var (key, list) in _coarseScratch)
+        {
+            if (list.Count == 0)
+            {
+                if (_coarse.Remove(key, out var gone)) gone.Node.QueueFree();
+                continue;
+            }
+            var sig = Signature(list);
+            if (_coarse.TryGetValue(key, out var chunk) && chunk.Signature == sig) continue;
+            chunk?.Node.QueueFree();
+            _coarse[key] = new Chunk { Signature = sig, Node = BuildCoarse(list) };
+            AddChild(_coarse[key].Node);
+        }
         LastRebuilt = rebuilt;
         return rebuilt;
     }
@@ -134,9 +162,9 @@ public partial class RackRenderer : Node3D
     static Node3D Build(List<(PlacedObject o, float y)> list)
     {
         var node = new Node3D();
-        var bodies = new List<Transform3D>(); var ghosts = new List<Transform3D>();
+        var bodies = new List<Transform3D>();
         var logos = new List<Transform3D>(); var hostLogos = new List<Transform3D>();
-        var doors = new List<Transform3D>(); var caps = new List<Transform3D>(); var handles = new List<Transform3D>();
+        var caps = new List<Transform3D>(); var handles = new List<Transform3D>();
         var labels = new List<float>(); var labelCount = 0;
         var plates = new List<float>(); var rears = new List<float>();
         var plateCount = 0;
@@ -145,23 +173,15 @@ public partial class RackRenderer : Node3D
         {
             var pos = new Vector3(o.X + 0.5f, y, o.Z + 0.5f);
             var basis = Basis.Identity.Rotated(Vector3.Up, -Mathf.Pi / 2 * o.Rot);
-            if (o.Status <= ObjStatus.Delivered) { ghosts.Add(new Transform3D(basis, pos + new Vector3(0, 1.05f, 0))); continue; }
+            if (o.Status <= ObjStatus.Delivered) continue;
             var rack = new Transform3D(basis, pos);
             bodies.Add(rack);
-            var back = basis.Rotated(Vector3.Up, Mathf.Pi);
-            // a few live racks stand with the front door open, as if an engineer just stepped away
-            var front = new Transform3D(basis, pos + basis * new Vector3(0, 1.05f, 0.494f));
-            if (o.Status == ObjStatus.Live && DoorOpen(o.Id))
-            {
-                var swing = new Basis(Vector3.Up, -1.75f);
-                front = new Transform3D(basis * swing, pos + basis * (new Vector3(-0.47f, 1.05f, 0.494f) + swing * new Vector3(0.47f, 0, 0.012f)));
-                doors.Add(front * new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(0, 0, -0.002f)));
-            }
-            var rear = new Transform3D(back, pos + basis * new Vector3(0, 1.05f, -0.477f));
+            // a few live racks stand with the front door open, as if an engineer just stepped away; the doors themselves are
+            // drawn per 64 m block (BuildCoarse), the handles, labels and logos that ride on them here
+            var (front, rear, _) = DoorsOf(o, basis, pos);
             // a rack the walker opened: its front door swings in the world view, so leave it out here
             var walkerOpen = Opened.Contains(o.Id);
-            if (!walkerOpen) { doors.Add(front); handles.Add(front * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f))); }
-            doors.Add(rear);
+            if (!walkerOpen) handles.Add(front * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
             handles.Add(rear * new Transform3D(Basis.Identity, new Vector3(0.39f, 0, 0.002f)));
             caps.Add(new Transform3D(basis, pos + new Vector3(0, 2.115f, 0)));
             // the rack's printed label high on both doors, and the company logo on the front one
@@ -212,8 +232,6 @@ public partial class RackRenderer : Node3D
         foreach (var t in bodies) boxes.Add(t * new Transform3D(Basis.Identity, new Vector3(0, 1.05f, 0)));
         Range(Add(node, BodyMesh, boxes, Models.Mat(new Color("#1a1e23"), 0.6f, 0.25f), true), near, 0);
         Range(Add(node, CapMesh, caps, Models.Mat(new Color("#15181c"), 0.6f, 0.3f), false), near, 0);
-        Add(node, GhostMesh, ghosts, Models.Mat(new Color(1, 1, 1, 0.22f), 1f), false);
-        Add(node, DoorMesh, doors, HallLook.Door, false);
         if (Assets.Mesh("made/rack_handle.glb", RackMat) is { } handle) Range(Add(node, handle, handles, null, false), 0, Math.Max(near, 30f));
         // logos only up close: from the overview a door logo is smaller than a pixel but still a draw call per chunk
         if (logos.Count > 0 && LogoArt.Instance?.Material is { } lm) Range(Add(node, LogoMesh, logos, lm, false), 0, Math.Max(near, 60f));
@@ -235,6 +253,42 @@ public partial class RackRenderer : Node3D
             if (Assets.Mesh("made/" + model + ".glb", RackMat) is { } mesh)
                 Range(Add(node, mesh, xf, null, false), 0, CordRange);
         return node;
+    }
+
+    /// <summary>The doors of a 64 m block and the racks in it that still wait to be fitted (see <see cref="CoarseSize"/>).</summary>
+    static Node3D BuildCoarse(List<(PlacedObject o, float y)> list)
+    {
+        var node = new Node3D();
+        var ghosts = new List<Transform3D>(); var doors = new List<Transform3D>();
+        foreach (var (o, y) in list)
+        {
+            var pos = new Vector3(o.X + 0.5f, y, o.Z + 0.5f);
+            var basis = Basis.Identity.Rotated(Vector3.Up, -Mathf.Pi / 2 * o.Rot);
+            if (o.Status <= ObjStatus.Delivered) { ghosts.Add(new Transform3D(basis, pos + new Vector3(0, 1.05f, 0))); continue; }
+            var (front, rear, open) = DoorsOf(o, basis, pos);
+            if (open is { } swung) doors.Add(swung);
+            if (!Opened.Contains(o.Id)) doors.Add(front);
+            doors.Add(rear);
+        }
+        Add(node, GhostMesh, ghosts, Models.Mat(new Color(1, 1, 1, 0.22f), 1f), false);
+        Add(node, DoorMesh, doors, HallLook.Door, false);
+        return node;
+    }
+
+    /// <summary>Where a rack's front and rear doors hang; for a rack that stands open, also the swung front door drawn from behind.</summary>
+    static (Transform3D front, Transform3D rear, Transform3D? openBack) DoorsOf(PlacedObject o, Basis basis, Vector3 pos)
+    {
+        var back = basis.Rotated(Vector3.Up, Mathf.Pi);
+        var front = new Transform3D(basis, pos + basis * new Vector3(0, 1.05f, 0.494f));
+        Transform3D? open = null;
+        if (o.Status == ObjStatus.Live && DoorOpen(o.Id))
+        {
+            var swing = new Basis(Vector3.Up, -1.75f);
+            front = new Transform3D(basis * swing, pos + basis * (new Vector3(-0.47f, 1.05f, 0.494f) + swing * new Vector3(0.47f, 0, 0.012f)));
+            open = front * new Transform3D(new Basis(Vector3.Up, Mathf.Pi), new Vector3(0, 0, -0.002f));
+        }
+        var rear = new Transform3D(back, pos + basis * new Vector3(0, 1.05f, -0.477f));
+        return (front, rear, open);
     }
 
     /// <summary>About one live rack in twenty stands with its front door open.</summary>

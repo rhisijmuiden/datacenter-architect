@@ -2186,14 +2186,26 @@ public partial class Main : Node3D
         Prof.Reset();
         sw.Restart(); s.Touch(false); _world.Sync(0); var stateMs = Bench.Ms(sw);
         var stateProf = Prof.Report(1);
+        // a layout change outside the buildings: a strip of road painted next to the hall (paving and meadow redrawn)
+        Prof.Reset();
+        sw.Restart(); s.PaintSurface(s.PlotSize - 20, 10, 6, 30, Surface.Asphalt, out _); _world.Sync(0); var paintMs = Bench.Ms(sw);
+        var paintProf = Prof.Report(1);
         Prof.On = false;
         // one rebuild of each overlay (they rebuild twice a second while shown)
         var overlay = new List<string>();
+        Prof.On = true; Prof.Reset();
         foreach (var m in new[] { OverlayMode.Power, OverlayMode.Cooling, OverlayMode.Network })
         {
             _world.Overlay.Mode = m;
             sw.Restart(); _world.Overlay.Sync(s, 0); overlay.Add($"\"{m.ToString().ToLowerInvariant()}\": {Bench.Ms(sw):0}");
         }
+        // the refresh every few seconds while an overlay is shown, with nothing built in between
+        _world.Overlay.Mode = OverlayMode.Power; _world.Overlay.Sync(s, 0);
+        Prof.Reset();
+        _world.Overlay.Mode = OverlayMode.Power;
+        sw.Restart(); _world.Overlay.Sync(s, 0); overlay.Add($"\"power_refresh\": {Bench.Ms(sw):0}");
+        var overlayProf = Prof.Report(1);
+        Prof.On = false;
         _world.Overlay.Mode = OverlayMode.None;
         var parts = new List<string>();
         var views = new (string name, float dist, Vector3 target)[]
@@ -2211,11 +2223,17 @@ public partial class Main : Node3D
             while (Time.GetTicksMsec() - start < seconds * 1000) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             parts.Add(_benchSample.Report(name));
             parts.Add($"\"{name}_sections\": {Prof.Report(_benchSample.Frame.Count + 1)}");
+            parts.Add($"\"{name}_draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"{name}_census\": {Bench.Census(_world)}");
+            // the same view without sun shadows: how many of the draw calls are shadow passes
+            _world.Sun.ShadowEnabled = false;
+            for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            parts.Add($"\"{name}_draw_calls_no_shadow\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"{name}_shadow_census\": {Bench.Census(_world, true)}");
+            _world.Sun.ShadowEnabled = true;
             Prof.On = false;
             _benchSample = null;
         }
         var live = s.Objects.Count(o => o.Kind == ObjKind.Rack);
-        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"place_sections\": {placeProf}, \"touch_sections\": {touchProf}, \"state_touch_ms\": {stateMs:0}, \"state_sections\": {stateProf}, \"overlay_rebuild_ms\": {{{string.Join(", ", overlay)}}}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
+        var json = $"{{\"racks\": {live}, \"state_build_ms\": {buildMs:0}, \"place_rack_ms\": {rebuildMs:0}, \"full_touch_ms\": {fullMs:0}, \"place_sections\": {placeProf}, \"touch_sections\": {touchProf}, \"state_touch_ms\": {stateMs:0}, \"state_sections\": {stateProf}, \"paint_road_ms\": {paintMs:0}, \"paint_sections\": {paintProf}, \"overlay_rebuild_ms\": {{{string.Join(", ", overlay)}}}, \"overlay_sections\": {overlayProf}, \"draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"objects_in_frame\": {Performance.GetMonitor(Performance.Monitor.RenderTotalObjectsInFrame)}, \"nodes\": {Performance.GetMonitor(Performance.Monitor.ObjectNodeCount)}, {string.Join(", ", parts)}}}";
         GD.Print(json);
         if (oi >= 0) System.IO.File.WriteAllText(args[oi + 1], json);
         GetTree().Quit();
