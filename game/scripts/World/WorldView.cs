@@ -1226,7 +1226,8 @@ public partial class WorldView : Node3D
         var col = new Color(Catalog.Rooms[r.Type].Color);
         // finished offices get the floor of their interior style (oak, dark carpet, walnut)
         if (r.Stage == Stage.Done && GameState.Furnishable(r.Type)) col = StyleColors(_state.StyleOf(r)).floor;
-        if (r.Stage != Stage.Done) col = new Color(col, 0.55f);
+        // unfinished rooms are see-through, but a corridor stays strong: it is the green route the rest is planned around
+        if (r.Stage != Stage.Done) col = new Color(col, r.Type == RoomType.Corridor ? 0.9f : 0.55f);
         var floors = new List<MeshInstance3D>();
         if (r.Cells.Count == 0)
             floors.Add(Box(root, new Vector3(r.X + r.W / 2f, y + 0.015f, r.Z + r.D / 2f), new Vector3(r.W - 0.12f, 0.01f, r.D - 0.12f), col, 0.95f));
@@ -2143,7 +2144,7 @@ public partial class WorldView : Node3D
     // ---------------- ghosts ----------------
     public void ClearGhost() { foreach (var c in _ghost.GetChildren()) c.QueueFree(); }
 
-    StandardMaterial3D GhostMat(Color c) => new() { AlbedoColor = new Color(c, 0.45f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, NoDepthTest = false };
+    StandardMaterial3D GhostMat(Color c, float alpha = 0.45f) => new() { AlbedoColor = new Color(c, alpha), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, NoDepthTest = false };
 
     public void ShowGhostRect(Rect2I r, Color c, float y, string text = null, bool fenceOutline = false, bool outline = false)
     {
@@ -2295,7 +2296,8 @@ public partial class WorldView : Node3D
         if (list.Count == 0) return;
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = new PlaneMesh { Size = new Vector2(0.94f, 0.94f) }, InstanceCount = list.Count };
         for (var i = 0; i < list.Count; i++) mm.SetInstanceTransform(i, new Transform3D(Basis.Identity, new Vector3(list[i].x + 0.5f, y + 0.07f, list[i].z + 0.5f)));
-        _ghost.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = GhostMat(c), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+        // painted tiles show strongly so a light room colour does not vanish on the pale floor
+        _ghost.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = GhostMat(c, 0.8f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         if (text != null)
         {
             var cx = (float)list.Average(p => p.x) + 0.5f; var cz = (float)list.Average(p => p.z) + 0.5f;

@@ -376,7 +376,7 @@ public static class Catalog
         [RoomType.Security] = new(RoomType.Security, "room_security", "#8E9BB5"),
         [RoomType.LoadingDock] = new(RoomType.LoadingDock, "room_dock", "#B0A89A"),
         [RoomType.Storage] = new(RoomType.Storage, "room_storage", "#ABA397"),
-        [RoomType.Corridor] = new(RoomType.Corridor, "room_corridor", "#BFC5C9"),
+        [RoomType.Corridor] = new(RoomType.Corridor, "room_corridor", "#5FCB8C"),
         [RoomType.Transformer] = new(RoomType.Transformer, "room_transformer", "#C9A66B"),
         [RoomType.Switchgear] = new(RoomType.Switchgear, "room_switchgear", "#BFA77E"),
         [RoomType.Battery] = new(RoomType.Battery, "room_battery", "#B9B08A"),

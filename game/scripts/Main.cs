@@ -2456,6 +2456,17 @@ public partial class Main : Node3D
                     _hoverPoint = new Vector2(15.4f, 9.8f);
                     UpdateGhost();
                     break;
+                case "corridor":
+                    // corridors are painted in a light green so they stand out from the pale floor of an empty building
+                    g.AddBuilding(BuildingKind.Office, 4, 22, 24, 12, 1);
+                    g.PaintRoom(RoomType.Corridor, 4, 27, 24, 2, 0);
+                    g.Touch(true); g.RefreshRooms();
+                    _hud.OpenCategory("cat_rooms");
+                    _hud.Pick(new BuildItem(Mode.Room, (int)RoomType.Corridor));
+                    _dragStart = new Vector2I(15, 22); _hoverCell = new Vector2I(16, 26);
+                    UpdateGhost();
+                    _cam.SetView(0.4f, 0.95f, 24, new Vector3(16, 0, 28));
+                    break;
                 case "paint":
                     _hud.OpenCategory("cat_rooms");
                     _hud.Pick(new BuildItem(Mode.Room, (int)RoomType.Battery));
