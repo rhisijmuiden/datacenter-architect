@@ -161,3 +161,12 @@ quarters of the draw calls were sun shadow passes (every caster is drawn once pe
 
 | 2 000 racks, cloud (lavapipe), debug | Godot 4.5.1 before | Godot 4.7.2 after |
 |---|---|---|
+| Close-up draw calls (with shadows) | 2 681 | 1 373 (-49 %) |
+| of which sun shadow passes | 2 006 | 698 (-65 %) |
+| Overview draw calls (with shadows) | 1 633 | 1 557 |
+| Draw calls without shadows (both views) | 651 / 675 | 651 / 675 |
+
+Measured with the branch code built against Godot 4.5.1 (same engine as the baseline), because Godot 4.7.2 crashes
+on the cloud's lavapipe driver during the bench, also with the unchanged code before this round (an engine/driver
+issue, see CLAUDE.md). Draw calls are exact; CPU timings on the shared cloud machine scatter by 2-3x between runs,
+also in sections this round did not touch, so they are not compared here. Frame times need a real GPU (pc-reinder).
