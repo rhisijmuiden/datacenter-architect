@@ -170,3 +170,7 @@ Measured with the branch code built against Godot 4.5.1 (same engine as the base
 on the cloud's lavapipe driver during the bench, also with the unchanged code before this round (an engine/driver
 issue, see CLAUDE.md). Draw calls are exact; CPU timings on the shared cloud machine scatter by 2-3x between runs,
 also in sections this round did not touch, so they are not compared here. Frame times need a real GPU (pc-reinder).
+
+Real GPU (pc-reinder, RTX 3060, 1920x1080, 10 000 racks, `--bench 10000 --bench-seconds 8`): the installed Godot 4.5.1
+release build ran 182 fps in the overview and 59 fps close up; this branch on Godot 4.7.2 (debug, run from the
+editor binary) ran 220 fps (p95 6.4 ms) and 130 fps (p95 8.1 ms). No crash on the real driver.
