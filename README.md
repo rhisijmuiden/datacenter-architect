@@ -79,7 +79,7 @@ Design material:
 
 ## Tech
 
-- Godot 4.5 with C# (.NET 8), project in [`game/`](game)
+- Godot 4.7 with C# (.NET 10), project in [`game/`](game)
 - Windows 11 installer (Inno Setup, per-user install, no admin prompt), universal macOS app (.dmg) and Linux x86_64 build (.tar.gz with [`install.sh`](installer/linux/install.sh) for the application menu)
 - English by default, fully translated to Dutch: [`game/locale/strings.tsv`](game/locale/strings.tsv)
 - Local savegames and three rotating autosaves in `%APPDATA%\Datacenter Architect\saves` (macOS: `~/Library/Application Support/Datacenter Architect/saves`, Linux: `~/.local/share/Datacenter Architect/saves`)
@@ -88,7 +88,7 @@ Design material:
 ## Developing
 
 ```bash
-# once: install Godot 4.5.1 (.NET edition) and the .NET 8 SDK
+# once: install Godot 4.7.2 (.NET edition) and the .NET 10 SDK
 godot --headless --path game --import        # import assets
 dotnet build game/DatacenterArchitect.csproj # compile C#
 godot --path game                            # run the game

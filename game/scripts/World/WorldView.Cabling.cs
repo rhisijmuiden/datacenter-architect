@@ -170,8 +170,9 @@ public partial class WorldView
             foreach (var (model, chunks) in map)
             {
                 Mesh mesh = null;
-                // drops, taps and hangers are thin: no shadows. Trays, ladders and busbars cast them close by.
-                var shadow = near && !model.EndsWith("_drop") && !model.Contains("hanger") && model != "busbar_tap" && !model.Contains("sleeve") && !model.Contains("feed");
+                // overhead cabling casts no sun shadow: it hangs under the roof, and in the roofless view every tray model
+                // per 16 m chunk was a draw call in all four shadow cascades (speed round 3); the racks' shadows carry the hall
+                const bool shadow = false;
                 foreach (var (chunk, xf) in chunks)
                 {
                     var key = (model, near, chunk);

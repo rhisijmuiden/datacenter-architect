@@ -13,9 +13,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: 4.5.1
-  # from https://github.com/godotengine/godot/releases/download/4.5.1-stable/SHA512-SUMS.txt; update together with the version
-  GODOT_LINUX_SHA512: 3823b13bba75ab5be49acf995137fff4609baace1ffdfb9ed359e0f75ab6f6be31d587370930e98521d8754ac7b2728c31aae8e972cc6a88752657df72a8fe89
+  GODOT_VERSION: 4.7.2
+  # from https://github.com/godotengine/godot/releases/download/4.7.2-stable/SHA512-SUMS.txt; update together with the version
+  GODOT_LINUX_SHA512: 1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13
 
 jobs:
   test:
@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: Download Godot (.NET)
         run: |
           base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"

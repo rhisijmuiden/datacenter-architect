@@ -14,8 +14,8 @@ namespace DatacenterArchitect;
 /// </summary>
 public static class Bench
 {
-    /// <summary>Visible meshes under the world grouped by their named parents: [nodes, surfaces] (a rough draw call count).</summary>
-    public static string Census(Godot.Node world, bool shadows = false)
+    /// <summary>Visible meshes under the world grouped by their named parents (or by mesh name): [nodes, surfaces] (a rough draw call count).</summary>
+    public static string Census(Godot.Node world, bool shadows = false, bool byMesh = false)
     {
         var groups = new System.Collections.Generic.Dictionary<string, (int n, int surf)>();
         void Walk(Godot.Node n, string key, int depth)
@@ -31,8 +31,14 @@ public static class Bench
                     Godot.MultiMeshInstance3D mm when mm.Multimesh?.Mesh != null && mm.Multimesh.VisibleInstanceCount != 0 && mm.Multimesh.InstanceCount > 0 => mm.Multimesh.Mesh.GetSurfaceCount(),
                     _ => 0,
                 };
-                var (c, sc) = groups.TryGetValue(key, out var v) ? v : (0, 0);
-                groups[key] = (c + 1, sc + surf);
+                var gk = key;
+                if (byMesh)
+                {
+                    var mesh = g switch { Godot.MeshInstance3D mi => mi.Mesh, Godot.MultiMeshInstance3D mm => mm.Multimesh?.Mesh, _ => null };
+                    gk = mesh == null ? g.GetClass() : string.IsNullOrEmpty(mesh.ResourceName) ? mesh.GetClass() + (mesh is Godot.PrimitiveMesh ? "" : "?") : mesh.ResourceName;
+                }
+                var (c, sc) = groups.TryGetValue(gk, out var v) ? v : (0, 0);
+                groups[gk] = (c + 1, sc + surf);
             }
             foreach (var ch in n.GetChildren()) Walk(ch, key, depth + 1);
         }

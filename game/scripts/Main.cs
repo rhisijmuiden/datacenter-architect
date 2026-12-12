@@ -2159,12 +2159,14 @@ public partial class Main : Node3D
     readonly System.Diagnostics.Stopwatch _swSim = new(), _swWorld = new();
     Bench.Sample _benchSample;
 
-    /// <summary>--bench N [--bench-seconds S] [--bench-speed 1-4] [--bench-out file.json]: see <see cref="Bench"/>.</summary>
+    /// <summary>--bench N [--bench-seconds S] [--bench-speed 1-4] [--bench-out file.json] [--plain-servers]: see <see cref="Bench"/>.</summary>
     async System.Threading.Tasks.Task RunBench(int racks, string[] args)
     {
         var si = Array.IndexOf(args, "--bench-seconds");
         var seconds = si >= 0 ? double.Parse(args[si + 1], System.Globalization.CultureInfo.InvariantCulture) : 8;
         var oi = Array.IndexOf(args, "--bench-out");
+        // --plain-servers: a plain server shader, for the cloud's software GPU (see ServerFill.PlainShaders)
+        World.ServerFill.PlainShaders = args.Contains("--plain-servers");
         Engine.MaxFps = 0;
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -2227,7 +2229,7 @@ public partial class Main : Node3D
             // the same view without sun shadows: how many of the draw calls are shadow passes
             _world.Sun.ShadowEnabled = false;
             for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-            parts.Add($"\"{name}_draw_calls_no_shadow\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"{name}_shadow_census\": {Bench.Census(_world, true)}");
+            parts.Add($"\"{name}_draw_calls_no_shadow\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"{name}_shadow_census\": {Bench.Census(_world, true)}, \"{name}_shadow_meshes\": {Bench.Census(_world, true, true)}");
             _world.Sun.ShadowEnabled = true;
             Prof.On = false;
             _benchSample = null;

@@ -184,10 +184,15 @@ public static class ServerFill
     static ShaderMaterial _mat, _rear, _rail, _label;
 
     /// <summary>The shared faceplate material. Blinking can be switched off (the Options menu) with <see cref="SetBlinking"/>.</summary>
-    public static ShaderMaterial Material => _mat ??= new ShaderMaterial { Shader = new Shader { Code = Common + FrontCode } };
+    /// <summary>Bench switch (--plain-servers): server fronts and backs use a plain shader. The full one crashes the
+    /// cloud's Vulkan software driver (lavapipe) under Godot 4.7; draw call counts stay the same.</summary>
+    public static bool PlainShaders;
+    const string PlainCode = "shader_type spatial;\nrender_mode cull_back;\nvarying flat vec4 v_custom;\nvoid vertex() { v_custom = INSTANCE_CUSTOM; }\nvoid fragment() { ALBEDO = COLOR.rgb; EMISSION = COLOR.rgb * step(0.5, v_custom.w) * 0.2; }\n";
+    static string Pick(string code) => PlainShaders ? PlainCode : code;
+    public static ShaderMaterial Material => _mat ??= new ShaderMaterial { Shader = new Shader { Code = Pick(Common + FrontCode) } };
 
     /// <summary>The backs of the units: power supplies, fans, network ports with their link LEDs, PCIe brackets.</summary>
-    public static ShaderMaterial RearMaterial => _rear ??= new ShaderMaterial { Shader = new Shader { Code = Common + RearCode } };
+    public static ShaderMaterial RearMaterial => _rear ??= new ShaderMaterial { Shader = new Shader { Code = Pick(Common + RearCode) } };
 
     /// <summary>The 19-inch mounting rails (palette name rack_rail): square cage-nut holes, three per U, and U marks.</summary>
     public static ShaderMaterial RailMaterial => _rail ??= new ShaderMaterial { Shader = new Shader { Code = RailCode } };
@@ -333,16 +338,17 @@ void fan(vec2 p, vec2 c, float r, vec2 aa, inout vec3 col, inout float h) {
 }
 
 // turns the relief into a bumped normal (surface gradient bump mapping); fades out where it is too small to see
+// derivatives are taken in uniform control flow (no early return before dFdx, which is undefined behaviour on GPUs)
 void bump(float h_cm, inout vec3 normal, vec3 vertex) {
     float k = 1.0 - smoothstep(3.0, 12.0, length(vertex));
-    if (k <= 0.0) return;
-    float hm = h_cm * 0.01 * k;
+    float hm = h_cm * 0.01 * max(k, 0.0);
     vec3 dpdx = dFdx(vertex), dpdy = dFdy(vertex);
     float dhx = dFdx(hm), dhy = dFdy(hm);
     vec3 r1 = cross(dpdy, normal), r2 = cross(normal, dpdx);
     float det = dot(dpdx, r1);
     vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-    normal = normalize(abs(det) * normal - grad);
+    vec3 bumped = normalize(abs(det) * normal - grad);
+    normal = k > 0.0 ? bumped : normal;
 }
 ";
 

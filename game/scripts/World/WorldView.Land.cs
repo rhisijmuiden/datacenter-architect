@@ -68,7 +68,7 @@ public partial class WorldView
     static void RoadDetail(Node3D root, int s)
     {
         var kerb = Textured(new StandardMaterial3D { AlbedoColor = Lift(new Color("#b9b5ad")), Roughness = 0.85f }, "concrete_floor_02", 1.2f, 10, 0.6f);
-        WeatherCoat.Ground(kerb, false);
+        var kerbLook = WeatherCoat.Ground(kerb, false);
         var kerbs = new List<Transform3D>();
         var lines = new List<Transform3D>();
         var grates = new List<Transform3D>();
@@ -110,7 +110,7 @@ public partial class WorldView
         foreach (var x in new[] { -10.9f, -9.7f, -8.3f, -7.1f })
             tracks.Add(new Transform3D(Basis.FromScale(new Vector3(0.5f, 1, s + 180)), new Vector3(x, -0.0127f, (s - 180) / 2f)));
         var plane = new PlaneMesh { Size = Vector2.One };
-        MultiMat(root, new BoxMesh { Size = Vector3.One }, kerbs, kerb).CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+        MultiMat(root, new BoxMesh { Size = Vector3.One }, kerbs, kerbLook).CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
         Multi(root, plane, lines, new Color("#ece6cc"), false);
         MultiMat(root, new BoxMesh { Size = Vector3.One }, grates, new StandardMaterial3D { AlbedoColor = new Color("#24272b"), Metallic = 0.6f, Roughness = 0.5f });
         var trackMat = new StandardMaterial3D

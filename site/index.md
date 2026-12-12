@@ -54,6 +54,6 @@ You are the **director**. You decide where to build, what to build and what to i
 |---|---|
 | Platform | Windows 11 (64-bit) and macOS 12 or newer (Apple Silicon and Intel) and Linux (x86_64, Vulkan). Offline; only the update check uses the internet |
 | Language | English and Dutch (switch any time in the main menu or under Options) |
-| Engine | Godot 4.5 with C# |
+| Engine | Godot 4.7 with C# |
 | Saves | Local savegames plus three rotating autosaves |
 | Channels | Stable (`main`) and Test (`test`), switchable in the in-game Info screen |

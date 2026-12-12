@@ -286,6 +286,8 @@ public partial class WorldView
             _grassColour = Mul(Foliage.GrassSummer, tint);
             RoofMat.AlbedoColor = RoofColor.Lerp(SnowColor, _snowK);
             RoofTopMat.AlbedoColor = RoofTopColor.Lerp(SnowColor, _snowK);
+            WeatherCoat.Sync(RoofMat);
+            WeatherCoat.Sync(RoofTopMat);
         }
         using (Prof.Go("sky.UpdateGrassField")) UpdateGrassField(_wind, Mathf.Max(_snowK, _frost * 0.5f), _grassColour);
     }

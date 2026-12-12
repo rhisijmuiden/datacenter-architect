@@ -948,8 +948,8 @@ public partial class WorldView : Node3D
         if (!open)
         {
             var roofY = Base(b.Floors - 1) + FloorH;
-            Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.12f, b.Z + b.D / 2f), new Vector3(b.W, 0.24f, b.D), new Color("#6f7a83")).MaterialOverride = RoofMat;
-            Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.27f, b.Z + b.D / 2f), new Vector3(b.W - 0.6f, 0.08f, b.D - 0.6f), new Color("#8a949c")).MaterialOverride = RoofTopMat;
+            Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.12f, b.Z + b.D / 2f), new Vector3(b.W, 0.24f, b.D), new Color("#6f7a83")).MaterialOverride = RoofLook;
+            Box(root, new Vector3(b.X + b.W / 2f, roofY + 0.27f, b.Z + b.D / 2f), new Vector3(b.W - 0.6f, 0.08f, b.D - 0.6f), new Color("#8a949c")).MaterialOverride = RoofTopLook;
             if (b.Kind == BuildingKind.Datacenter) Box(root, new Vector3(b.X + b.W / 2f, roofY - 0.25f, b.Z + b.D + 0.16f), new Vector3(b.W, 0.25f, 0.06f), Brand.Power);
             if (_state.Logo.OnBuildings) BuildingSign(root, b, roofY);
             // tall buildings carry red obstacle lights on the roof corners
@@ -1418,7 +1418,7 @@ public partial class WorldView : Node3D
             if (b.Stage == Stage.Roof)
             {
                 var rows = (int)Math.Ceiling(b.D * p);
-                if (rows > 0) Box(root, new Vector3(b.X + b.W / 2f, Slab + total + 0.12f, b.Z + rows / 2f), new Vector3(b.W + 0.3f, 0.24f, rows), new Color("#6f7a83")).MaterialOverride = RoofMat;
+                if (rows > 0) Box(root, new Vector3(b.X + b.W / 2f, Slab + total + 0.12f, b.Z + rows / 2f), new Vector3(b.W + 0.3f, 0.24f, rows), new Color("#6f7a83")).MaterialOverride = RoofLook;
             }
         }
         var ci = 0;

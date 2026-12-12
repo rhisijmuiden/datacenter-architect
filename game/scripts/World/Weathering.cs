@@ -35,8 +35,7 @@ public static class Weathering
         {
             WorldView.Textured(w, "concrete_wall_008", 2.2f, 12, 0.6f);
             w.Uv1WorldTriplanar = false; w.UV2WorldTriplanar = false;
-            WeatherCoat.Outdoor(w);
-            return Done[m] = w;
+            return Done[m] = WeatherCoat.Outdoor(w);
         }
         // grime: low-frequency blotches times a fine speckle, multiplied into the paint colour
         w.DetailEnabled = true;
@@ -51,8 +50,7 @@ public static class Weathering
         w.Uv1Triplanar = true; w.Uv1WorldTriplanar = false; w.Uv1Scale = Vector3.One / 0.9f;
         w.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;
         // wet sheen, snow and frost outdoors (World/WeatherCoat.cs)
-        WeatherCoat.Outdoor(w);
-        return Done[m] = w;
+        return Done[m] = WeatherCoat.Outdoor(w);
     }
 
     static readonly Dictionary<float, ImageTexture> GrimeBy = new();
