@@ -176,7 +176,7 @@ public partial class WorldView
         _eyeAdapt = s.EyeAdaptation;
         HdQuality(_detail, s.Lighting, s.ShadowQuality);
         WindowLook.SetQuality(_detail);
-        RenderingServer.DirectionalShadowAtlasSetSize(_shadowQ switch { 0 => 2048, 1 => 4096, _ => 8192 }, true);
+        RenderingServer.DirectionalShadowAtlasSetSize(_shadowQ switch { 0 => 2048, 1 or 2 => 4096, _ => 8192 }, true);
         RenderingServer.DirectionalSoftShadowFilterSetQuality(_shadowQ switch
         {
             0 => RenderingServer.ShadowQuality.Hard, 1 => RenderingServer.ShadowQuality.SoftLow, 2 => RenderingServer.ShadowQuality.SoftMedium, _ => RenderingServer.ShadowQuality.SoftUltra,
@@ -217,7 +217,7 @@ public partial class WorldView
     };
 
     /// <summary>The HD layer of the quality settings: volumetric haze resolution, global illumination rays and resolution,
-    /// reflection roughness, smoother glow, sharper sky reflections and lamp shadow softness.</summary>
+    /// smoother glow, sharper sky reflections and lamp shadow softness.</summary>
     void HdQuality(int detail, int lighting, int shadowQ)
     {
         // volumetric haze: a finer froxel grid on Ultra so light shafts get crisp edges instead of blocky steps
@@ -227,11 +227,6 @@ public partial class WorldView
         RenderingServer.EnvironmentSetSdfgiRayCount(detail >= 2 ? RenderingServer.EnvironmentSdfgiRayCount.Count64 : RenderingServer.EnvironmentSdfgiRayCount.Count32);
         RenderingServer.EnvironmentSetSdfgiFramesToConverge(detail >= 2 ? RenderingServer.EnvironmentSdfgiFramesToConverge.In20Frames : RenderingServer.EnvironmentSdfgiFramesToConverge.In15Frames);
         RenderingServer.GISetUseHalfResolution(detail < 2);
-        // glossy floors and wet streets: blurred reflections follow the surface roughness
-        RenderingServer.EnvironmentSetSsrRoughnessQuality(detail switch
-        {
-            0 => RenderingServer.EnvironmentSsrRoughnessQuality.Disabled, 1 => RenderingServer.EnvironmentSsrRoughnessQuality.Low, _ => RenderingServer.EnvironmentSsrRoughnessQuality.High,
-        });
         RenderingServer.EnvironmentGlowSetUseBicubicUpscale(detail >= 1);
         // the sky reflected in glass and metal: a sharper map on Ultra
         if (_env?.Environment?.Sky is { } sky) sky.RadianceSize = detail >= 2 ? Sky.RadianceSizeEnum.Size512 : Sky.RadianceSizeEnum.Size256;

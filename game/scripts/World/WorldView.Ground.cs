@@ -55,15 +55,14 @@ public partial class WorldView
     static Color Lift(Color c) => new(Mathf.Min(c.R / 0.85f, 1.2f), Mathf.Min(c.G / 0.85f, 1.2f), Mathf.Min(c.B / 0.85f, 1.2f), c.A);
 
     /// <summary>The ground material for a paint colour: a photo texture when one belongs to it, otherwise the plain mottle.</summary>
-    internal static StandardMaterial3D SurfaceMat(Color c, float rough = 0.9f)
+    internal static Material SurfaceMat(Color c, float rough = 0.9f)
     {
         StandardMaterial3D m;
         if (!SurfaceTextures.TryGetValue(c, out var t)) m = GrainMat(c, 14, rough);
         else if (!GrainMats.TryGetValue((c, -t.metres), out m))
             m = GrainMats[(c, -t.metres)] = Textured(new StandardMaterial3D { AlbedoColor = Lift(c), Roughness = rough }, t.tex, t.metres, 14);
         // rain, snow and frost show on paving (World/WeatherCoat.cs); asphalt is ploughed
-        WeatherCoat.Ground(m, c == Brand.Asphalt || c == new Color("#3a3f46"));
-        return m;
+        return WeatherCoat.Ground(m, c == Brand.Asphalt || c == new Color("#3a3f46"));
     }
 
     static readonly Dictionary<Color, (string tex, float metres)> WallTextures = new()
@@ -90,9 +89,12 @@ public partial class WorldView
         if (RoofTopMat.AlbedoTexture != null) return;
         Textured(RoofTopMat, "gravel_floor", 2.5f, 20, 0.6f);
         Textured(RoofMat, "concrete_wall_008", 4f, 20, 0.6f);
-        WeatherCoat.Outdoor(RoofTopMat);
-        WeatherCoat.Outdoor(RoofMat);
     }
+
+    /// <summary>What the roofs are drawn with: the textured roof materials with the weather folded in (World/WeatherCoat.cs).
+    /// The seasons change <see cref="RoofMat"/>/<see cref="RoofTopMat"/> and pass it on with <see cref="WeatherCoat.Sync"/>.</summary>
+    static Material RoofLook { get { RoofTextures(); return WeatherCoat.Outdoor(RoofMat); } }
+    static Material RoofTopLook { get { RoofTextures(); return WeatherCoat.Outdoor(RoofTopMat); } }
 
     /// <summary>Grass for the plot and the land around it.</summary>
     internal static StandardMaterial3D GrassMat(Color c, float grain) => Textured(new StandardMaterial3D { AlbedoColor = Lift(c), Roughness = 1f }, "leafy_grass", 3.2f, grain, 0.7f);

@@ -225,12 +225,15 @@ public partial class RackRenderer : Node3D
         {
             var inside = new List<Transform3D>(bodies.Count);
             foreach (var t in bodies) inside.Add(t * new Transform3D(Basis.Identity, new Vector3(0, 1.075f, 0.02f)));
-            Range(Add(node, cabinet, bodies, null, true), 0, near);
+            Range(Add(node, cabinet, bodies, null, false), 0, near);
             Range(Add(node, InsideMesh, inside, Models.Mat(new Color("#08090b"), 0.9f), false), 0, near);
         }
         var boxes = new List<Transform3D>(bodies.Count);
         foreach (var t in bodies) boxes.Add(t * new Transform3D(Basis.Identity, new Vector3(0, 1.05f, 0)));
-        Range(Add(node, BodyMesh, boxes, Models.Mat(new Color("#1a1e23"), 0.6f, 0.25f), true), near, 0);
+        Range(Add(node, BodyMesh, boxes, Models.Mat(new Color("#1a1e23"), 0.6f, 0.25f), false), near, 0);
+        // one plain box per rack casts the sun shadow at every distance: the detailed cabinet has several surfaces, and each
+        // was a draw call in all four shadow cascades of every chunk
+        if (Add(node, BodyMesh, boxes, ShadowProxyMat, false) is { } proxy) proxy.CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly;
         Range(Add(node, CapMesh, caps, Models.Mat(new Color("#15181c"), 0.6f, 0.3f), false), near, 0);
         if (Assets.Mesh("made/rack_handle.glb", RackMat) is { } handle) Range(Add(node, handle, handles, null, false), 0, Math.Max(near, 30f));
         // logos only up close: from the overview a door logo is smaller than a pixel but still a draw call per chunk
@@ -293,6 +296,8 @@ public partial class RackRenderer : Node3D
 
     /// <summary>About one live rack in twenty stands with its front door open.</summary>
     public static bool DoorOpen(int rackId) => (uint)(rackId * 2654435761u) % 20u == 7u;
+
+    static readonly StandardMaterial3D ShadowProxyMat = new() { AlbedoColor = new Color("#1a1e23") };
 
     static MultiMeshInstance3D Mi(Node3D root, MultiMesh mm, Material mat, string name)
     {

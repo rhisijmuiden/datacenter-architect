@@ -137,3 +137,40 @@ Still open: draw calls (~3 800 at 10 000 racks), `Infra.Analyze` (3-6 ms every 0
 
 Still open: shadow passes in the close-up (about 2 900 draw calls, mostly world MultiMeshes in four cascades),
 `Infra.Analyze` (3-5 ms), the meadow (~30 ms) and surface lines (~15 ms) when paving changes.
+
+## Godot 4.7 and the shadow round (2026-12-12)
+
+The game moved from Godot 4.5.1 / .NET 8 to **Godot 4.7.2 / .NET 10** (the sister game Logistics Architect already runs on
+it). Besides the engine's own renderer and C# speed-ups, this round went after the close-up view, where about three
+quarters of the draw calls were sun shadow passes (every caster is drawn once per cascade, four cascades):
+
+- **Sun shadow atlas** 4096 on shadow quality Medium and High (8192 only on Ultra); the project default is 4096 too.
+- **Racks cast their shadow through one plain box** per rack (`RackRenderer`, a `ShadowsOnly` MultiMesh per chunk); the
+  detailed cabinet with its several surfaces no longer casts.
+- **Overhead cabling casts no sun shadow** (`WorldView.DrawCabling`): it hangs under the roof.
+- **Shadow proxies** (`Assets.ShadowProxy` / `ProxyShadow`): a model with several material surfaces casts through a
+  single-surface copy of itself (positions and normals only) in a `ShadowsOnly` twin. Used by `Assets.Many` and the
+  device batches (`WorldView.BatchKept`); surfaces with alpha, discard or vertex animation keep their own shadow, except
+  the plain far trees, whose shadow may stand still while the crown sways. LED and screen surfaces that stay on a
+  device node no longer cast.
+- **Weather in one pass** (`WeatherCoat.Fold`): paving, roofs and weathered model materials are drawn by a generated
+  shader that copies the engine's triplanar maths and adds the rain/snow/frost coat, instead of an overlay
+  `NextPass` that drew every wet surface twice. Materials it cannot copy keep the overlay. Code that changes a folded
+  source material afterwards must call `WeatherCoat.Sync` (the seasons do for the roofs).
+- The bench prints `<view>_shadow_meshes`: shadow casters grouped by mesh name.
+
+| 2 000 racks, cloud (lavapipe), debug | Godot 4.5.1 before | Godot 4.7.2 after |
+|---|---|---|
+| Close-up draw calls (with shadows) | 2 681 | 1 373 (-49 %) |
+| of which sun shadow passes | 2 006 | 698 (-65 %) |
+| Overview draw calls (with shadows) | 1 633 | 1 557 |
+| Draw calls without shadows (both views) | 651 / 675 | 651 / 675 |
+
+Measured with the branch code built against Godot 4.5.1 (same engine as the baseline), because Godot 4.7.2 crashes
+on the cloud's lavapipe driver during the bench, also with the unchanged code before this round (an engine/driver
+issue, see CLAUDE.md). Draw calls are exact; CPU timings on the shared cloud machine scatter by 2-3x between runs,
+also in sections this round did not touch, so they are not compared here. Frame times need a real GPU (pc-reinder).
+
+Real GPU (pc-reinder, RTX 3060, 1920x1080, 10 000 racks, `--bench 10000 --bench-seconds 8`): the installed Godot 4.5.1
+release build ran 182 fps in the overview and 59 fps close up; this branch on Godot 4.7.2 (debug, run from the
+editor binary) ran 220 fps (p95 6.4 ms) and 130 fps (p95 8.1 ms). No crash on the real driver.

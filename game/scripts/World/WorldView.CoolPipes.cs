@@ -127,10 +127,10 @@ public partial class WorldView
         Assets.Many(root, Assets.Mesh("made/pipe_sleeve.glb", Models.MadeMat), sleeves, null, false, far);
     }
 
-    static StandardMaterial3D PipeMat()
+    static Material PipeMat()
     {
         var m = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.82f, 0.84f), Metallic = 0.75f, Roughness = 0.38f };
-        return Weathering.Apply("insulation", m) as StandardMaterial3D ?? m;
+        return Weathering.Apply("insulation", m);
     }
 
     /// <summary>Is the ground here free for pipes (no building, road, path or other object)? Otherwise they run under it.</summary>

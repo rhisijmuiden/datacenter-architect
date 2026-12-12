@@ -66,7 +66,10 @@ public partial class WorldView
                 var xf = g.Select(x => x.Xf).ToList();
                 var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = g.Key.Mesh, InstanceCount = xf.Count };
                 Assets.Fill(mm, xf);
-                n.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = g.Key.Override, CastShadow = g.Key.Shadow });
+                var mi = new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = g.Key.Override, CastShadow = g.Key.Shadow };
+                n.AddChild(mi);
+                // a many-material device casts its shadow through a single-surface proxy (World/Assets.cs ShadowProxy)
+                Assets.ProxyShadow(mi);
             }
             _batches[key] = new BatchChunkNode { Sig = sig, Node = n };
         }
@@ -111,7 +114,12 @@ public partial class WorldView
                 if (plain == null) return;
                 parts.Add(new BatchPart(plain, null, mi.CastShadow, xf));
                 if (rest == null) mi.Visible = false;
-                else mi.Mesh = rest;
+                else
+                {
+                    // what stays on the node are LEDs and screens: too small to cast a sun shadow worth a draw call
+                    mi.Mesh = rest;
+                    mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+                }
                 return;
             }
             if (n is not Node3D n3 || (n3.GetType() != typeof(Node3D) && n3 != node) || !n3.Visible) return;

@@ -759,7 +759,7 @@ Zonder AI-concurrenten win je aanbestedingen op basis van je eigen prijs en kwal
 
 ## Techniek
 
-- **Engine:** Godot 4.5 met C# (.NET 8). Het project staat in de map `game/`.
+- **Engine:** Godot 4.7 met C# (.NET 10). Het project staat in de map `game/`.
 - **Platform:** Windows 11, als installeerbare game (installer).
 - **Offline:** het spel werkt volledig offline. Savegames staan lokaal, met meerdere opslagplekken en autosave.
 - **Talen:** standaard Engels, volledig vertaald naar het Nederlands.

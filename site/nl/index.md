@@ -54,6 +54,6 @@ Jij bent de **directeur**. Jij bepaalt waar je bouwt, wat je bouwt en waarin je 
 |---|---|
 | Platform | Windows 11 (64-bit) en macOS 12 of nieuwer (Apple Silicon en Intel) en Linux (x86_64, Vulkan). Offline; alleen de updatecheck gebruikt internet |
 | Taal | Engels en Nederlands (wissel wanneer je wilt in het hoofdmenu of onder Opties) |
-| Engine | Godot 4.5 met C# |
+| Engine | Godot 4.7 met C# |
 | Savegames | Lokale savegames plus drie autosaves die elkaar afwisselen |
 | Kanalen | Stabiel (`main`) en Test (`test`), te wisselen in het Info-scherm in de game |

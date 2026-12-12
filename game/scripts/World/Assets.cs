@@ -39,6 +39,7 @@ public static class Assets
                 ? Remapped(am, parts[0].mats, remap) : Merge(parts, remap);
         }
         else GD.PushWarning($"model missing: {path}");
+        if (result != null && string.IsNullOrEmpty(result.ResourceName)) result.ResourceName = path;
         Meshes[key] = result;
         return result;
     }
@@ -198,6 +199,122 @@ public static class Assets
         mm.Buffer = buf;
     }
 
+    static readonly Dictionary<ulong, ArrayMesh> Proxies = new();
+    static readonly Dictionary<ulong, bool> ProxyShaderOk = new(), ProxyStill = new();
+
+    /// <summary>
+    /// A single-surface copy of <paramref name="mesh"/> for drawing its sun shadow (positions and normals only), or null
+    /// when the mesh has one surface already or a surface whose material bends vertices or cuts holes (wind, alpha).
+    /// The shadow pass draws every surface of every caster once per cascade, so a 12-material model cost 48 draw calls
+    /// per chunk; its proxy costs 4.
+    /// </summary>
+    public static ArrayMesh ShadowProxy(Mesh mesh, bool allowWind = false)
+    {
+        if (mesh is not ArrayMesh am || am.GetSurfaceCount() < 2) return null;
+        var id = am.GetInstanceId() * 2 + (allowWind ? 1ul : 0ul);
+        if (Proxies.TryGetValue(id, out var cached)) return cached;
+        ArrayMesh result = null;
+        var n = am.GetSurfaceCount();
+        var ok = true;
+        for (var i = 0; i < n && ok; i++) ok = am.SurfaceGetPrimitiveType(i) == Godot.Mesh.PrimitiveType.Triangles && SolidCaster(am.SurfaceGetMaterial(i), allowWind);
+        if (ok)
+        {
+            var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
+            var idx = new List<int>();
+            for (var i = 0; i < n; i++)
+            {
+                var a = am.SurfaceGetArrays(i);
+                var v = a[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array();
+                var nn = a[(int)Godot.Mesh.ArrayType.Normal].VariantType == Variant.Type.Nil ? null : a[(int)Godot.Mesh.ArrayType.Normal].AsVector3Array();
+                var ix = a[(int)Godot.Mesh.ArrayType.Index].VariantType == Variant.Type.Nil ? null : a[(int)Godot.Mesh.ArrayType.Index].AsInt32Array();
+                var b = verts.Count;
+                verts.AddRange(v);
+                for (var k = 0; k < v.Length; k++) norms.Add(nn != null && k < nn.Length ? nn[k] : Vector3.Up);
+                if (ix != null) foreach (var k in ix) idx.Add(b + k);
+                else for (var k = 0; k < v.Length; k++) idx.Add(b + k);
+            }
+            var arrays = new Godot.Collections.Array();
+            arrays.Resize((int)Godot.Mesh.ArrayType.Max);
+            arrays[(int)Godot.Mesh.ArrayType.Vertex] = verts.ToArray();
+            arrays[(int)Godot.Mesh.ArrayType.Normal] = norms.ToArray();
+            arrays[(int)Godot.Mesh.ArrayType.Index] = idx.ToArray();
+            result = new ArrayMesh();
+            result.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays);
+            result.SurfaceSetMaterial(0, ProxyMat);
+            result.CustomAabb = am.GetAabb();
+            result.ResourceName = (am.ResourceName ?? "") + "#shadow";
+        }
+        Proxies[id] = result;
+        return result;
+    }
+
+    static readonly StandardMaterial3D ProxyMat = new();
+    /// <summary>Off (DCA_NO_PROXY set): every model casts its own shadow, for comparing timings.</summary>
+    public static bool ProxiesOn = string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("DCA_NO_PROXY"));
+
+    /// <summary>A surface that casts the same shadow drawn with a plain material: opaque, no alpha cut-out, no vertex shader.</summary>
+    static bool SolidCaster(Material m, bool allowWind)
+    {
+        switch (m)
+        {
+            case null: return true;
+            case BaseMaterial3D b:
+                return b.Transparency == BaseMaterial3D.TransparencyEnum.Disabled && !b.Grow && b.BillboardMode == BaseMaterial3D.BillboardModeEnum.Disabled
+                       && !b.HeightmapEnabled && b.NextPass == null && !b.UsePointSize;
+            case ShaderMaterial sm when sm.Shader != null:
+                var id = sm.Shader.GetInstanceId();
+                if (!ProxyShaderOk.TryGetValue(id, out var ok))
+                {
+                    var code = sm.Shader.Code;
+                    ok = ProxyShaderOk[id] = !code.Contains("ALPHA") && !code.Contains("discard") && !code.Contains("POSITION") && !code.Contains("cull_disabled");
+                    // bit 2: the shader leaves the vertices where they are (no wind)
+                    ProxyStill[id] = !System.Text.RegularExpressions.Regex.IsMatch(code, @"\bVERTEX(\.[xyzw]+)?\s*[-+*/]?=(?!=)");
+                }
+                return ok && (allowWind || ProxyStill[id]);
+            default: return false;
+        }
+    }
+
+    /// <summary>Gives <paramref name="mi"/> a shadows-only twin with the single-surface proxy of its mesh (see <see cref="ShadowProxy"/>)
+    /// and stops it casting itself. Visibility ranges are copied, so call it after setting them (or <see cref="ProxyRange"/>).
+    /// <paramref name="allowWind"/>: the shadow may stand still while the model sways (far trees).</summary>
+    public static MultiMeshInstance3D ProxyShadow(MultiMeshInstance3D mi, bool allowWind = false)
+    {
+        if (!ProxiesOn || mi?.Multimesh == null || mi.CastShadow != GeometryInstance3D.ShadowCastingSetting.On || mi.MaterialOverride != null) return null;
+        var proxy = ShadowProxy(mi.Multimesh.Mesh, allowWind);
+        if (proxy == null) return null;
+        var src = mi.Multimesh;
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = proxy, InstanceCount = src.InstanceCount };
+        var buf = src.Buffer;
+        var stride = 12 + (src.UseColors ? 4 : 0) + (src.UseCustomData ? 4 : 0);
+        if (stride == 12) mm.Buffer = buf;
+        else
+        {
+            var b = new float[src.InstanceCount * 12];
+            for (var i = 0; i < src.InstanceCount; i++) Array.Copy(buf, i * stride, b, i * 12, 12);
+            mm.Buffer = b;
+        }
+        var twin = new MultiMeshInstance3D
+        {
+            Name = "ShadowProxy", Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.ShadowsOnly,
+            VisibilityRangeBegin = mi.VisibilityRangeBegin, VisibilityRangeEnd = mi.VisibilityRangeEnd,
+            VisibilityRangeBeginMargin = mi.VisibilityRangeBeginMargin, VisibilityRangeEndMargin = mi.VisibilityRangeEndMargin,
+            VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Disabled,
+        };
+        mi.AddChild(twin);
+        mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        return twin;
+    }
+
+    /// <summary>Copies the visibility range of <paramref name="mi"/> onto its shadow proxy, if it has one.</summary>
+    public static void ProxyRange(MultiMeshInstance3D mi)
+    {
+        if (mi?.GetNodeOrNull<MultiMeshInstance3D>("ShadowProxy") is not { } p) return;
+        p.VisibilityRangeBegin = mi.VisibilityRangeBegin; p.VisibilityRangeEnd = mi.VisibilityRangeEnd;
+        p.VisibilityRangeBeginMargin = mi.VisibilityRangeBeginMargin; p.VisibilityRangeEndMargin = mi.VisibilityRangeEndMargin;
+    }
+
     public static MultiMeshInstance3D Many(Node3D parent, Mesh mesh, IReadOnlyList<Transform3D> xf, IReadOnlyList<Color> colors = null, bool shadow = true, float visibleTo = 0)
     {
         if (mesh == null || xf.Count == 0) return null;
@@ -206,6 +323,7 @@ public static class Assets
         var mi = new MultiMeshInstance3D { Multimesh = mm, CastShadow = shadow ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off };
         if (visibleTo > 0) { mi.VisibilityRangeEnd = visibleTo; mi.VisibilityRangeEndMargin = visibleTo * 0.1f; mi.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self; }
         parent.AddChild(mi);
+        if (shadow) ProxyShadow(mi);
         return mi;
     }
 }

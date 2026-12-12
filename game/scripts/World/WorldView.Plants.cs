@@ -108,6 +108,8 @@ public partial class WorldView
         var hd = Assets.Many(root, Assets.Mesh(hdFile, mats), xf, col);
         if (hd == null) return;
         PlantLods.Add((hd, far));
+        // the plain trees beyond the HD range cast a still single-surface shadow: half the shadow draw calls of the forest
+        Assets.ProxyShadow(far, true);
         PlantRange(hd, far, HdPlantRange);
     }
 
@@ -119,6 +121,7 @@ public partial class WorldView
         hd.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self;
         far.VisibilityRangeBegin = r; far.VisibilityRangeBeginMargin = 12;
         far.VisibilityRangeFadeMode = GeometryInstance3D.VisibilityRangeFadeModeEnum.Self;
+        Assets.ProxyRange(far);
     }
 
     /// <summary>Sets how far the HD plants reach (0 = never, plain models only).</summary>
