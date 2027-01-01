@@ -174,3 +174,20 @@ also in sections this round did not touch, so they are not compared here. Frame 
 Real GPU (pc-reinder, RTX 3060, 1920x1080, 10 000 racks, `--bench 10000 --bench-seconds 8`): the installed Godot 4.5.1
 release build ran 182 fps in the overview and 59 fps close up; this branch on Godot 4.7.2 (debug, run from the
 editor binary) ran 220 fps (p95 6.4 ms) and 130 fps (p95 8.1 ms). No crash on the real driver.
+
+## Close-up detail of the equipment (2027-01-01)
+
+The small parts of the cooling, power and network equipment (`*_detail.glb`) have a visibility range of 7 to 20 m and
+cast no shadow. Real GPU (pc-reinder, RTX 3060, 1920x1080, `--bench 10000 --bench-seconds 5`, two runs each, before and
+after in turn):
+
+| | before | after |
+|---|---|---|
+| overview fps | 110 / 125 | 116 / 125 |
+| overview frame p95 | 14.1 / 12.0 ms | 13.4 / 12.3 ms |
+| overview draw calls | 1634 | 1634 |
+| close-up fps | 81 / 82 | 83 / 82 |
+| close-up frame p95 | 17.5 / 17.7 ms | 17.6 / 17.6 ms |
+
+The differences are within the spread between two runs of the same version. The bench cameras do not stand next to a
+machine, so this measures big halls and not a close-up of one unit.
