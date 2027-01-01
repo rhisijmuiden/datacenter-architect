@@ -1551,7 +1551,7 @@ public partial class WorldView : Node3D
                 pos.Y = Base(f);
             }
             else n = PowerKit(o) ?? Models.Object(o.Kind);
-            n.Position = pos;
+            n.Position = o.Kind == ObjKind.Chair ? pos + basis * new Vector3(0, 0, ChairShift(o)) : pos;
             n.Basis = basis;
             foreach (var f in n.GetChildren().OfType<Node3D>().Where(c => c.Name.ToString().StartsWith("Fan"))) _fans.Add(f);
             if (Catalog.IsVehicleStop(o.Kind)) _gates[o.Id] = (n, o.Kind, o.Def.W);
@@ -1621,6 +1621,7 @@ public partial class WorldView : Node3D
         var h = new HashCode();
         h.Add((int)o.Kind); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add(o.Floor); h.Add((int)o.Status); h.Add(o.Level); h.Add(planned); h.Add(pos.Y);
         if (IsPowerKit(o.Kind)) h.Add(PowerFile(o));
+        if (o.Kind == ObjKind.Chair) h.Add(ChairShift(o));
         if (Catalog.IsShaft(o.Kind) && _state.BuildingAt(o.X, o.Z) is { } sb) { h.Add(sb.Floors); h.Add(sb.Levels); h.Add(sb.Basement); }
         return h.ToHashCode();
     }
@@ -1728,7 +1729,8 @@ public partial class WorldView : Node3D
             // movers of a customer migration push a trolley of servers: in to the racks, or out to the truck
             var cart = n.GetNode<Node3D>(CartPath);
             cart.Visible = a.Role == Role.Visitor && a.Carry > 0;
-            n.GetNode<Node3D>(RackPath).Visible = a.Role == Role.Fitter && a.CarryObj != 0 && a.Phase == 2;
+            var cabinet = n.GetNode<Node3D>(RackPath);
+            cabinet.Visible = a.Role == Role.Fitter && a.CarryObj != 0 && a.Phase == 2;
             var bike = n.GetNodeOrNull<Node3D>(BikePath);
             if (a.Ride && bike == null)
             {
@@ -1741,7 +1743,7 @@ public partial class WorldView : Node3D
             var pose = a.Ride ? PersonPose.Ride
                 : a.Working && !reel ? PersonPose.Work
                 : crate.Visible ? PersonPose.Carry
-                : cart.Visible ? PersonPose.Push
+                : cart.Visible || cabinet.Visible ? PersonPose.Push
                 : reel && !a.Working ? PersonPose.Reel
                 : a.Moving ? PersonPose.Walk : PersonPose.Idle;
             if (reel && a.Working) pose = PersonPose.Work;
@@ -1895,7 +1897,8 @@ public partial class WorldView : Node3D
             reel.Visible = kind == k;
             if (!reel.Visible) continue;
             var down = a.Working;
-            reel.Position = down ? new Vector3(0.42f, 0.16f, 0.22f) : new Vector3(0, 0.72f, 0.38f);
+            // on the floor beside the engineer at work; while walking the figure keeps it between its hands
+            if (down) reel.Position = new Vector3(0.42f, 0.16f, 0.22f);
             reel.GetNode<Node3D>("Lead").Visible = down;
             var drum = reel.GetNode<Node3D>("Drum");
             drum.RotationDegrees = new Vector3(down ? t * 40 % 360 : a.Moving ? t * 90 % 360 : drum.RotationDegrees.X, 0, 0);

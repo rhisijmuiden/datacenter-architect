@@ -2297,6 +2297,7 @@ public partial class Main : Node3D
                 if (args.Contains("--close")) _cam.SetView(0.6f, 0.7f, 13, new Vector3(10, WorldView.Base(B), 8));
             }
         }
+        else if (args.Contains("--people-demo")) PeopleDemo(args);
         else if (args.Contains("--office-life"))
         {
             // office model: CEO's office, shared directors' room, open-plan offices with teams, meeting room and canteen (use with --time and --rush-hour)

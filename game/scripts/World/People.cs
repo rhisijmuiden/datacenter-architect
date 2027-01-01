@@ -23,15 +23,20 @@ public struct Motion
     public float Badge;
     /// <summary>Near the camera: head, hands and gestures are posed too (skipped for far figures).</summary>
     public bool Detail;
+    /// <summary>The chair stands this far forward, pulled up to its desk (metres).</summary>
+    public float Scoot;
+    /// <summary>A load is picked up and put down with the whole body (slow game speed, close by); otherwise it is just there.</summary>
+    public bool Lifts;
 }
 
 /// <summary>
 /// A person made from a rigged, animated CC0 model (Quaternius "Ultimate Modular Men/Women", see
 /// assets/models/CREDITS.md). Heads can come from another outfit of the same build, and clothes, skin and hair
-/// are recoloured per person, so a crowd never looks cloned. The animation player is advanced by hand so the limbs
-/// can be posed on top of the clips: carrying a crate, pushing a trolley, holding a cable reel, sitting on a chair and
-/// typing, talking with the hands, sipping a coffee, badging in, looking around. The stride follows the ground speed
-/// (walk, brisk walk, jog) so feet do not slide, and clips cross-fade.
+/// are recoloured per person, so a crowd never looks cloned. Standing, walking and jogging are clips of the model;
+/// sitting, typing, talking, coffee, lifting, carrying, pushing, the cable reel, rack work and cycling are our own clips,
+/// made in Blender (tools/models/blender/people_anims.py, people/anims_male|female.glb). The animation player is advanced
+/// by hand: the stride follows the ground speed (walk, brisk walk, jog) so feet do not slide, clips cross-fade, loads
+/// stay between the hands, and close by the hands are put exactly on the desk, handle or rack whatever the person's size.
 /// </summary>
 public partial class PersonFigure : Node3D
 {
@@ -40,50 +45,127 @@ public partial class PersonFigure : Node3D
     public Node3D Model;
     /// <summary>The toolbox in the right hand (fixed to the wrist bone), or null.</summary>
     public Node3D Tool;
-    int _uaL = -1, _uaR = -1, _laL = -1, _laR = -1, _ulL = -1, _ulR = -1, _llL = -1, _llR = -1, _head = -1, _neck = -1, _chest = -1;
+    /// <summary>Height of the tool's handle when it stands on the floor; 0 = it stays in the hand at work.</summary>
+    public float ToolStands;
+    /// <summary>The coffee mug, shown on a coffee break.</summary>
+    public Node3D Mug;
+    /// <summary>Height of the palms in the T-pose of the model.</summary>
+    public float PalmY = 1.43f;
+    int _uaL = -1, _uaR = -1, _laL = -1, _laR = -1, _haL = -1, _haR = -1, _head = -1, _neck = -1;
     string _current = "";
-    float _phase, _sit, _talk, _idleSwap;
-    /// <summary>How far the hips drop to sit on a chair (model space, metres).</summary>
-    float _drop = 0.45f;
-    /// <summary>Ground speed of the clips at normal playback (metres per second), measured from the feet in <see cref="Bind"/>.</summary>
+    /// <summary>Seconds left until a new clip has fully taken over.</summary>
+    float _settle;
+    bool _strict;
+    float _phase, _idleSwap, _scoot, _lift, _lower;
+    PersonPose _pose;
+    bool _toolAway;
+    Node3D _crate, _reelP, _reelF;
+    /// <summary>Ground speed of the clips at normal playback (metres per second), from the leg length in <see cref="Bind"/>.</summary>
     float _walkSpeed = 1.3f, _runSpeed = 3.6f;
     int _seed;
 
-    /// <summary>Seat height of the chairs people sit on (metres).</summary>
+    /// <summary>Seat height of the chairs people sit on (metres); the sitting clips are made for it.</summary>
     public const float SeatHeight = 0.47f;
     /// <summary>Above this ground speed the figure jogs instead of walking.</summary>
     public const float JogFrom = 2.7f;
+    /// <summary>The usual size of a person against the model; the clips put hands and feet in the right place for it.</summary>
+    public const float Size = 0.94f;
+    /// <summary>Seconds a crate takes from the floor to the chest.</summary>
+    public const float LiftTime = 1.05f;
+    const float LiftRate = 1.5f / LiftTime;
 
-    internal void Bind(Node3D model, int seed)
+    static readonly Dictionary<bool, AnimationLibrary> Own = new();
+    static readonly string[] Loops = { "Idle", "Idle_Neutral", "Walk", "Run" };
+
+    /// <summary>Our own clips for a build, shared by everyone (library "own").</summary>
+    static AnimationLibrary OwnClips(bool female)
+    {
+        if (Own.TryGetValue(female, out var lib)) return lib;
+        var path = $"res://assets/models/people/anims_{(female ? "female" : "male")}.glb";
+        var scene = ResourceLoader.Exists(path) ? GD.Load<PackedScene>(path)?.Instantiate<Node3D>() : null;
+        if (scene?.FindChild("AnimationPlayer", true, false) is AnimationPlayer ap)
+        {
+            lib = new AnimationLibrary();
+            foreach (var name in ap.GetAnimationList())
+            {
+                var clip = ap.GetAnimation(name);
+                clip.LoopMode = name == "Lift" ? Animation.LoopModeEnum.None : Animation.LoopModeEnum.Linear;
+                lib.AddAnimation(name, clip);
+            }
+        }
+        scene?.Free();
+        return Own[female] = lib;
+    }
+
+    internal void Bind(Node3D model, int seed, bool female)
     {
         Model = model;
         _seed = seed;
         _idleSwap = 4 + seed % 7;
         Skel = model.FindChild("Skeleton3D", true, false) as Skeleton3D;
         Anim = model.FindChild("AnimationPlayer", true, false) as AnimationPlayer;
-        if (Anim != null) Anim.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+        if (Anim != null)
+        {
+            Anim.CallbackModeProcess = AnimationMixer.AnimationCallbackModeProcess.Manual;
+            // the model's own clips come in without a loop: legs would freeze after one cycle while the person glides on
+            foreach (var n in Loops)
+                if (Anim.HasAnimation(n) && Anim.GetAnimation(n) is { LoopMode: Animation.LoopModeEnum.None } a) a.LoopMode = Animation.LoopModeEnum.Linear;
+            if (OwnClips(female) is { } own) Anim.AddAnimationLibrary("own", own);
+        }
         if (Skel == null) return;
         _uaL = Skel.FindBone("UpperArm.L"); _uaR = Skel.FindBone("UpperArm.R");
         _laL = Skel.FindBone("LowerArm.L"); _laR = Skel.FindBone("LowerArm.R");
-        _ulL = Skel.FindBone("UpperLeg.L"); _ulR = Skel.FindBone("UpperLeg.R");
-        _llL = Skel.FindBone("LowerLeg.L"); _llR = Skel.FindBone("LowerLeg.R");
-        _head = Skel.FindBone("Head"); _neck = Skel.FindBone("Neck"); _chest = Skel.FindBone("Chest");
-        // the skeleton's place in the model (the armature is scaled and turned by the importer)
-        var toModel = Skel.Transform;
-        for (Node n = Skel.GetParent(); n != null && n != model; n = n.GetParent()) if (n is Node3D p) toModel = p.Transform * toModel;
-        toModel = model.Transform * toModel;
-        if (_ulL >= 0)
-        {
-            var hip = (toModel * Skel.GetBoneGlobalRest(_ulL)).Origin.Y;
-            _drop = Mathf.Clamp(hip - SeatHeight - 0.04f, 0.2f, 0.7f);
-            // ground speed of a clip = stride (about 1.6 leg lengths walking, 2.6 jogging) per cycle
-            float Len(string clip) => Anim != null && Anim.HasAnimation(clip) ? (float)Anim.GetAnimation(clip).Length : 0;
-            if (Len("Walk") > 0.3f) _walkSpeed = 1.6f * hip / Len("Walk");
-            if (Len("Run") > 0.3f) _runSpeed = 2.6f * hip / Len("Run");
-        }
+        _haL = Skel.FindBone("Wrist.L"); _haR = Skel.FindBone("Wrist.R");
+        _head = Skel.FindBone("Head"); _neck = Skel.FindBone("Neck");
+        var leg = Skel.FindBone("UpperLeg.L");
+        if (leg < 0) return;
+        // ground speed of a clip = stride (about 1.6 leg lengths walking, 2.6 jogging) per cycle
+        var hip = Skel.GetBoneGlobalRest(leg).Origin.Y * model.Scale.Y;
+        float Len(string clip) => Anim != null && Anim.HasAnimation(clip) ? (float)Anim.GetAnimation(clip).Length : 0;
+        if (Len("Walk") > 0.3f) _walkSpeed = 1.6f * hip / Len("Walk");
+        if (Len("Run") > 0.3f) _runSpeed = 2.6f * hip / Len("Run");
     }
 
-    float _pending;
+    /// <summary>People do not do the same thing for hours: a slot number that changes every <paramref name="secs"/> or so, at another moment for everyone.</summary>
+    int Spell(float secs) => (int)((_phase + _seed * 3.1f % secs) / secs) + _seed;
+
+    /// <summary>The clip for what someone is doing.</summary>
+    string Clip(in Motion m, bool moving, float dt, out float rate, out float blend)
+    {
+        rate = 1; blend = 0.45f;
+        if (moving)
+        {
+            // jog when the crews are in a hurry (fast game speeds); a loaded or pushing walker never runs
+            var jog = m.Speed > JogFrom && m.Pose == PersonPose.Walk;
+            rate = Mathf.Clamp(m.Speed / (jog ? _runSpeed : _walkSpeed), 0.55f, jog ? 2.4f : 2.1f);
+            blend = 0.35f;
+            return m.Pose switch
+            {
+                PersonPose.Carry => "own/Carry_Walk", PersonPose.Push => "own/Push_Walk", PersonPose.Reel => "own/Reel_Walk",
+                _ => jog ? "Run" : "Walk",
+            };
+        }
+        // everyone keeps a slightly different rhythm
+        rate = 0.92f + 0.16f * (_seed * 29 % 50) / 50f;
+        switch (m.Pose)
+        {
+            case PersonPose.Carry: return "own/Carry_Idle";
+            case PersonPose.Push: return "own/Push_Idle";
+            case PersonPose.Reel: return "own/Reel_Idle";
+            case PersonPose.Ride: return "own/Ride";
+            case PersonPose.Sip: return "own/Stand_Sip";
+            case PersonPose.Type: blend = 0.6f; return Spell(16) % 4 == 3 ? "own/Sit_Read" : "own/Sit_Type";
+            case PersonPose.Sit: blend = 0.6f; return Spell(8) % 2 == 0 ? "own/Sit_Talk" : "own/Sit_Rest";
+            case PersonPose.Work: blend = 0.6f; return (Spell(16) % 3) switch { 0 => "own/Rack_Plug", 1 => "own/Rack_Kneel", _ => "own/Rack_Reach" };
+            case PersonPose.Talk when Spell(8) % 2 == 0: return "own/Stand_Talk";
+        }
+        // standing people (and whoever listens) shift their weight now and then between the two idle clips
+        rate = 1; blend = 0.6f;
+        _idleSwap -= dt;
+        var lively = _current == "Idle";
+        if (_idleSwap <= 0) { lively = !lively; _idleSwap = 5 + (_seed * 7 + (int)_phase) % 9; }
+        return lively || _current is not ("Idle" or "Idle_Neutral") && _seed % 2 == 0 ? "Idle" : "Idle_Neutral";
+    }
 
     /// <summary>Advance the animation by <paramref name="dt"/> (seconds) and pose the limbs for the motion.</summary>
     public void Animate(double dt, in Motion m)
@@ -91,124 +173,160 @@ public partial class PersonFigure : Node3D
         if (Anim == null) return;
         var fdt = (float)dt;
         var pose = m.Pose;
-        var moving = m.Speed > 0.25f && pose is PersonPose.Walk or PersonPose.Carry or PersonPose.Push or PersonPose.Reel;
-        var seated = pose is PersonPose.Sit or PersonPose.Type;
-        string name; float rate = 1, blend = 0.3f;
-        if (moving)
+        var moving = m.Speed > 0.25f && (pose is PersonPose.Walk or PersonPose.Carry or PersonPose.Push or PersonPose.Reel);
+        _phase += fdt;
+        var first = _current == "";
+        // a load is taken from the floor and put down again with the whole body
+        if (pose != _pose && !first && m.Lifts)
         {
-            // jog when the crews are in a hurry (fast game speeds); a loaded or pushing walker never runs
-            var jog = m.Speed > JogFrom && pose == PersonPose.Walk;
-            name = jog ? "Run" : "Walk";
-            rate = Mathf.Clamp(m.Speed / (jog ? _runSpeed : _walkSpeed), 0.55f, jog ? 2.4f : 2.1f);
-            if (pose is PersonPose.Carry or PersonPose.Push) rate *= 0.9f;
-            blend = 0.35f;
+            if (pose == PersonPose.Carry) { _lift = LiftTime; _lower = 0; }
+            else if (_pose == PersonPose.Carry) { _lower = LiftTime; _lift = 0; }
         }
-        else if (pose == PersonPose.Work) name = "Interact";
-        else if (seated || pose is PersonPose.Ride or PersonPose.Sip) name = "Idle_Neutral";
+        _pose = pose;
+        if (!m.Lifts || pose == PersonPose.Carry && _lower > 0) _lift = _lower = 0;
+        if (_lower > 0 && moving) _lower = 0;
+        if (_lift > 0 || _lower > 0)
+        {
+            var back = _lower > 0;
+            if (_current != (back ? "lower" : "lift"))
+            {
+                Anim.Play("own/Lift", 0.15, back ? -LiftRate : LiftRate, back);
+                _current = back ? "lower" : "lift";
+                Strict(true);
+            }
+            Anim.Advance(dt);
+            if (back) _lower -= fdt; else _lift -= fdt;
+        }
         else
         {
-            // standing people shift their weight now and then between the two idle clips
-            _idleSwap -= fdt;
-            var lively = _current == "Idle";
-            if (_idleSwap <= 0) { lively = !lively; _idleSwap = 5 + (_seed * 7 + (int)_phase) % 9; }
-            name = lively || _current is not ("Idle" or "Idle_Neutral") && _seed % 2 == 0 ? "Idle" : "Idle_Neutral";
-            blend = 0.6f;
+            var name = Clip(m, moving, fdt, out var rate, out var blend);
+            if (!Anim.HasAnimation(name)) name = moving ? "Walk" : "Idle_Neutral";
+            if (name != _current)
+            {
+                Anim.Play(name, first ? 0 : blend);
+                // not everyone starts a clip at its first frame; a walk goes on in step
+                if (!moving) Anim.Seek(_seed * 0.37 % Math.Max(0.1, Anim.CurrentAnimationLength), true);
+                _current = name;
+                _settle = blend * 2 + 0.3f;
+            }
+            _settle -= fdt * rate;
+            // after one of our clips every bone the next one does not move has to go back to rest; costs time, so
+            // not for people who have just been walking or standing for a while
+            Strict(_settle > 0 || name.StartsWith("own/", StringComparison.Ordinal));
+            Anim.Advance(dt * rate);
         }
-        if (name != _current)
-        {
-            var first = _current == "";
-            Anim.Play(name, first ? 0 : blend);
-            if (first) Anim.Seek((_seed * 0.37) % Math.Max(0.1, Anim.CurrentAnimationLength), true);
-            _current = name;
-        }
-        Anim.Advance(dt * rate);
         if (Skel == null || _uaL < 0) return;
-        _phase += fdt;
-        // sitting down and getting up take a moment
-        _sit = Mathf.MoveToward(_sit, seated ? 1 : 0, fdt * 2.2f);
-        var sit = _sit * _sit * (3 - 2 * _sit);
-        if (Model != null) Model.Position = new Vector3(0, -_drop * sit, -0.06f * sit);
-        if (sit > 0.001f && _ulL >= 0 && _llL >= 0)
-        {
-            // thighs forward on the seat, shins down to the floor, knees a little apart
-            Aim(_ulL, new Vector3(0.12f, -0.08f, 1f), sit); Aim(_ulR, new Vector3(-0.12f, -0.08f, 1f), sit);
-            Aim(_llL, new Vector3(0.02f, -1f, 0.12f), sit); Aim(_llR, new Vector3(-0.02f, -1f, 0.12f), sit);
-        }
-        _talk = Mathf.MoveToward(_talk, pose == PersonPose.Talk ? 1 : 0, fdt * 1.5f);
-        var t = _phase + _seed * 1.7f;
-        switch (pose)
-        {
-            case PersonPose.Carry:
-                // a crate held in front at chest height
-                Aim(_uaL, new Vector3(0.12f, -0.45f, 0.9f)); Aim(_uaR, new Vector3(-0.12f, -0.45f, 0.9f));
-                Aim(_laL, new Vector3(-0.35f, 0.25f, 0.9f)); Aim(_laR, new Vector3(0.35f, 0.25f, 0.9f));
-                break;
-            case PersonPose.Push:
-                // both hands on the trolley handle
-                Aim(_uaL, new Vector3(0.1f, -0.75f, 0.65f)); Aim(_uaR, new Vector3(-0.1f, -0.75f, 0.65f));
-                Aim(_laL, new Vector3(-0.1f, -0.35f, 0.95f)); Aim(_laR, new Vector3(0.1f, -0.35f, 0.95f));
-                break;
-            case PersonPose.Ride:
-                // on a city bike: sitting upright, hands on the bars, legs turning the pedals
-                if (_ulL < 0 || _llL < 0) break;
-                var c = _phase * 7f;
-                Aim(_ulL, new Vector3(0.08f, -0.55f + 0.25f * Mathf.Sin(c), 0.85f));
-                Aim(_ulR, new Vector3(-0.08f, -0.55f - 0.25f * Mathf.Sin(c), 0.85f));
-                Aim(_llL, new Vector3(0, -1f, -0.15f + 0.3f * Mathf.Cos(c)));
-                Aim(_llR, new Vector3(0, -1f, -0.15f - 0.3f * Mathf.Cos(c)));
-                Aim(_uaL, new Vector3(0.25f, -0.6f, 0.75f)); Aim(_uaR, new Vector3(-0.25f, -0.6f, 0.75f));
-                Aim(_laL, new Vector3(0.05f, -0.15f, 1f)); Aim(_laR, new Vector3(-0.05f, -0.15f, 1f));
-                break;
-            case PersonPose.Reel:
-                // a cable reel held low in both hands
-                Aim(_uaL, new Vector3(0.12f, -0.9f, 0.35f)); Aim(_uaR, new Vector3(-0.12f, -0.9f, 0.35f));
-                Aim(_laL, new Vector3(-0.08f, -0.45f, 0.9f)); Aim(_laR, new Vector3(0.08f, -0.45f, 0.9f));
-                break;
-            case PersonPose.Type:
-                // hands on the keyboard, fingers busy; now and then a hand goes to the mouse or the chin
-                {
-                    var tapL = m.Detail ? 0.035f * Mathf.Sin(t * 13f) : 0; var tapR = m.Detail ? 0.035f * Mathf.Sin(t * 11f + 1.3f) : 0;
-                    var mouse = Mathf.Sin(t * 0.37f) > 0.55f;
-                    Aim(_uaL, new Vector3(0.16f, -0.8f, 0.42f), sit); Aim(_uaR, new Vector3(mouse ? -0.3f : -0.16f, -0.8f, 0.42f), sit);
-                    Aim(_laL, new Vector3(-0.22f, 0.04f + tapL, 1f), sit); Aim(_laR, new Vector3(mouse ? 0.05f : 0.22f, mouse ? 0.0f : 0.04f + tapR, 1f), sit);
-                }
-                break;
-            case PersonPose.Sit:
-                // at a table: forearms resting on it, one hand moving now and then as they talk or eat
-                {
-                    var lift = m.Detail ? Mathf.Max(0, Mathf.Sin(t * 0.9f)) * 0.35f : 0;
-                    Aim(_uaL, new Vector3(0.14f, -0.85f, 0.4f), sit); Aim(_uaR, new Vector3(-0.14f, -0.85f, 0.4f), sit);
-                    Aim(_laL, new Vector3(-0.15f, 0.05f, 1f), sit); Aim(_laR, new Vector3(0.1f, 0.05f + lift, 1f), sit);
-                }
-                break;
-            case PersonPose.Sip:
-                // a cup of coffee held at chest height, lifted to the mouth every few seconds
-                {
-                    var sip = Mathf.Clamp(Mathf.Sin(t * 0.8f) * 3 - 2, 0, 1);
-                    Aim(_uaR, new Vector3(-0.15f, -0.85f + 0.3f * sip, 0.35f));
-                    Aim(_laR, new Vector3(0.35f, 0.35f + 0.6f * sip, 0.75f));
-                }
-                break;
-        }
-        // talking: the hands move with the words, slowly and differently for everyone
-        if (_talk > 0.01f && m.Detail)
-        {
-            var g = _talk * Mathf.Max(0, Mathf.Sin(t * 0.7f));
-            var h = _talk * Mathf.Max(0, Mathf.Sin(t * 0.53f + 2));
-            Aim(_laR, new Vector3(0.25f, 0.15f + 0.25f * Mathf.Sin(t * 2.3f), 1f), g * 0.85f);
-            Aim(_laL, new Vector3(-0.25f, 0.1f + 0.2f * Mathf.Sin(t * 1.9f), 1f), h * 0.7f);
-        }
+        _scoot = Mathf.MoveToward(_scoot, pose == PersonPose.Type ? m.Scoot : 0, fdt * 0.5f);
+        Model.Position = new Vector3(0, 0, _scoot);
+        if (Mug != null) Mug.Visible = pose == PersonPose.Sip;
+        if (m.Detail && (pose is PersonPose.Type or PersonPose.Push or PersonPose.Work or PersonPose.Ride)) Touch();
+        Hold(pose, m);
+        StandTool(pose == PersonPose.Work);
         // badge in at a secure door: right hand up to the reader beside the door
         if (m.Badge > 0.01f)
         {
             Aim(_uaR, new Vector3(-0.45f, -0.35f, 0.85f), m.Badge);
             Aim(_laR, new Vector3(-0.15f, 0.25f, 1f), m.Badge);
         }
-        if (!m.Detail) return;
-        // the head turns to look at someone or around; talkers nod a little
-        var nod = _talk * 0.08f * Mathf.Sin(t * 2.6f) + (pose == PersonPose.Type ? 0.12f : 0);
-        Turn(_neck >= 0 ? _neck : _head, m.HeadYaw * 0.45f, nod * 0.5f);
-        Turn(_head, m.HeadYaw * 0.55f, nod * 0.5f);
+        if (!m.Detail || Mathf.Abs(m.HeadYaw) < 0.01f) return;
+        // the head turns to look at someone or around
+        Turn(_neck >= 0 ? _neck : _head, m.HeadYaw * 0.45f, 0);
+        Turn(_head, m.HeadYaw * 0.55f, 0);
+    }
+
+    /// <summary>Only on a change: every time it is set the player throws its track cache away.</summary>
+    void Strict(bool on)
+    {
+        if (_strict == on) return;
+        Anim.Deterministic = _strict = on;
+    }
+
+    /// <summary>The palm of a hand in the figure's own space (metres).</summary>
+    Vector3 Palm(int wrist)
+    {
+        var g = Skel.GetBoneGlobalPose(wrist);
+        return Model.Transform * (g.Origin + g.Basis.Y.Normalized() * 0.1f);
+    }
+
+    /// <summary>Keep the crate or the reel between the hands.</summary>
+    void Hold(PersonPose pose, in Motion m)
+    {
+        if (pose == PersonPose.Carry || _lower > 0)
+        {
+            _crate ??= GetNodeOrNull<Node3D>("Crate");
+            if (_crate == null) return;
+            if (_lower > 0) _crate.Visible = true;
+            // on the floor until the hands have it (the first half second of the clip), then along with them
+            var at = (Palm(_haL) + Palm(_haR)) / 2 + new Vector3(0, 0.155f, 0.06f);
+            if (at.Y < 0.16f) at.Y = 0.16f;
+            var clip = _lift > 0 ? (LiftTime - _lift) * LiftRate : _lower > 0 ? _lower * LiftRate : 9;
+            if (clip < 0.55f) at = new Vector3(0, 0.16f, 0.46f);
+            else if (clip < 0.75f) at = new Vector3(0, 0.16f, 0.46f).Lerp(at, (clip - 0.55f) / 0.2f);
+            _crate.Position = at;
+        }
+        else if (pose == PersonPose.Reel)
+        {
+            _reelP ??= GetNodeOrNull<Node3D>("ReelP"); _reelF ??= GetNodeOrNull<Node3D>("ReelF");
+            var at = (Palm(_haL) + Palm(_haR)) / 2;
+            if (_reelP != null) _reelP.Position = at;
+            if (_reelF != null) _reelF.Position = at;
+        }
+    }
+
+    /// <summary>At work the toolbox or bucket stands on the floor beside the person, otherwise it hangs in the hand.</summary>
+    void StandTool(bool down)
+    {
+        if (Tool == null || ToolStands <= 0 || !Tool.IsInsideTree()) return;
+        // two hands needed for something else: the tool is left behind meanwhile
+        var away = _pose is PersonPose.Carry or PersonPose.Push or PersonPose.Sit or PersonPose.Type or PersonPose.Ride or PersonPose.Sip || _lower > 0;
+        if (away && Tool.Visible) { Tool.Visible = false; _toolAway = true; }
+        else if (!away && _toolAway) { Tool.Visible = true; _toolAway = false; }
+        if (Tool.TopLevel != down)
+        {
+            Tool.TopLevel = down;
+            if (!down) Tool.Transform = Transform3D.Identity;
+        }
+        if (down) Tool.GlobalTransform = GlobalTransform * new Transform3D(new Basis(Vector3.Up, 0.4f) * new Basis(Vector3.Right, Mathf.Pi), new Vector3(-0.48f, ToolStands, 0.02f));
+    }
+
+    /// <summary>
+    /// The clips put the hands on things for someone of the usual size; taller, shorter, slimmer and broader people
+    /// bend their elbows a little more or less so their hands are still on the keys, the handle or the rack.
+    /// </summary>
+    void Touch()
+    {
+        var k = new Vector3(Size / Model.Scale.X, Size / Model.Scale.Y, Size / Model.Scale.Z);
+        if (Mathf.Abs(k.X - 1) + Mathf.Abs(k.Y - 1) + Mathf.Abs(k.Z - 1) < 0.01f) return;
+        Reach(_uaL, _laL, _haL, k); Reach(_uaR, _laR, _haR, k);
+    }
+
+    void Reach(int upper, int lower, int wrist, Vector3 k)
+    {
+        if (wrist < 0) return;
+        var hand = Skel.GetBoneGlobalPose(wrist);
+        var a = Skel.GetBoneGlobalPose(upper); var b = Skel.GetBoneGlobalPose(lower);
+        var goal = hand.Origin * k;
+        float la = a.Origin.DistanceTo(b.Origin), lb = b.Origin.DistanceTo(hand.Origin);
+        var d = goal - a.Origin; var dist = Mathf.Clamp(d.Length(), Mathf.Abs(la - lb) + 0.01f, (la + lb) * 0.998f);
+        var n = d.Normalized();
+        var side = b.Origin - a.Origin; side -= n * side.Dot(n);
+        if (side.LengthSquared() < 1e-6f) return;
+        var c = (la * la + dist * dist - lb * lb) / (2 * la * dist);
+        var elbow = a.Origin + n * la * c + side.Normalized() * la * Mathf.Sqrt(Mathf.Max(0, 1 - c * c));
+        a.Basis = new Basis(Arc(b.Origin - a.Origin, elbow - a.Origin)) * a.Basis;
+        Skel.SetBoneGlobalPose(upper, a);
+        b = Skel.GetBoneGlobalPose(lower);
+        b.Basis = new Basis(Arc(Skel.GetBoneGlobalPose(wrist).Origin - b.Origin, a.Origin + n * dist - b.Origin)) * b.Basis;
+        Skel.SetBoneGlobalPose(lower, b);
+        hand.Origin = Skel.GetBoneGlobalPose(wrist).Origin;
+        Skel.SetBoneGlobalPose(wrist, hand);
+    }
+
+    static Quaternion Arc(Vector3 from, Vector3 to)
+    {
+        from = from.Normalized(); to = to.Normalized();
+        var axis = from.Cross(to);
+        return axis.LengthSquared() < 1e-9f ? Quaternion.Identity : new Quaternion(axis.Normalized(), from.AngleTo(to));
     }
 
     /// <summary>Turn a bone about the model's vertical axis (yaw) and its side axis (pitch, + looks down).</summary>
@@ -562,7 +680,7 @@ public static class People
                     if (n is MeshInstance3D mi) { var (mesh, skin) = Head(donor); if (mesh != null) { mi.Mesh = mesh; mi.Skin = skin; headFile = donor; } }
         }
         Clothe(model, look, outfit, headFile, v);
-        root.Bind(model, v);
+        root.Bind(model, v, look.Female);
         Props(root, role, id, staff, look);
         return root;
     }
@@ -787,6 +905,7 @@ public static class People
 
     static void Props(PersonFigure n, Role role, int id, StaffRole staff, Look look)
     {
+        var v = Math.Abs(id);
         var crate = Box(n, new Vector3(0, 1.0f, 0.36f), new Vector3(0.42f, 0.3f, 0.32f), new Color("#c79a5b")); crate.Name = "Crate"; crate.Visible = false;
         // movers push a small trolley with a stack of servers (customer migrations)
         var cart = new Node3D { Name = "Cart", Position = new Vector3(0, 0, 0.8f), Visible = false }; n.AddChild(cart);
@@ -799,16 +918,26 @@ public static class People
             Box(cart, new Vector3(0.18f, 0.25f + i * 0.1f, 0.335f), new Vector3(0.05f, 0.02f, 0.01f), i % 2 == 0 ? Brand.Ok : Brand.Cooling, glow: true);
         }
         foreach (var (x, z) in new[] { (-0.25f, -0.3f), (0.25f, -0.3f), (-0.25f, 0.3f), (0.25f, 0.3f) }) Ball(cart, new Vector3(x, 0.07f, z), 0.06f, new Color("#2b3036"));
-        var rack = Box(n, new Vector3(0, 1.05f, 0.7f), new Vector3(0.6f, 2.0f, 1.0f), Brand.Rack, 0.5f, 0.4f); rack.Name = "Rack"; rack.Visible = false;
+        var rack = Box(n, new Vector3(0, 1.05f, 0.96f), new Vector3(0.6f, 2.0f, 1.0f), Brand.Rack, 0.5f, 0.4f); rack.Name = "Rack"; rack.Visible = false;
         if (role == Role.Engineer || role == Role.Staff && staff is StaffRole.Electrical or StaffRole.GeneratorTech or StaffRole.NetworkEng)
         {
             if (role == Role.Engineer || staff != StaffRole.NetworkEng) Models.CableReel(n, "ReelP", Brand.Power, 0.3f);
             if (role == Role.Engineer || staff == StaffRole.NetworkEng) Models.CableReel(n, "ReelF", Brand.Fiber, 0.22f);
         }
         Dress(n, look);
+        // a mug for the coffee break, in the curled right hand (T-pose coordinates: the fingers point to -x, up is +z)
+        if (Holder(n, "Wrist.R") is { } grip)
+        {
+            n.Mug = new Node3D { Name = "Mug", Visible = false }; grip.AddChild(n.Mug);
+            var at = new Vector3(-0.685f, n.PalmY - 0.05f, 0.1f);
+            Part(n.Mug, CylM(0.034f, 0.095f, 0.038f, 14), at, Models.Mat(v % 3 == 0 ? CompanyColor ?? Brand.Cooling : new Color("#f4f1ea"), 0.35f), new Vector3(90, 0, 0), range: 30);
+            Part(n.Mug, CylM(0.033f, 0.004f, -1, 14), at + new Vector3(0, 0, 0.047f), Models.Mat(new Color("#3a2416"), 0.2f), new Vector3(90, 0, 0), range: 20);
+        }
         // in the right hand, fixed to the wrist so it swings with the arm: a toolbox, or a cleaner's bucket
         var tool = new Node3D { Name = "Tool" };
         n.Tool = tool;
+        // both hands free at work: the toolbox or bucket stands on the floor (height of its handle above the ground)
+        n.ToolStands = look.Gear.HasFlag(Gear.Bucket) ? 0.34f : (look.Gear & (Gear.Clipboard | Gear.TourFlag | Gear.Crate | Gear.Camera)) != 0 ? 0 : 0.25f;
         if (n.Skel != null)
         {
             var hand = new BoneAttachment3D { BoneName = "Wrist.R" };

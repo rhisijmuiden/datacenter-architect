@@ -18,7 +18,8 @@ public partial class WorldView
     {
         public Vector3 Pos;
         public Vector2 Avoid;
-        public float Yaw, Speed, HeadYaw, LookTimer, LookYaw, Badge, Pending;
+        public float Yaw, Speed, HeadYaw, LookTimer, LookYaw, Badge, Pending, Hold;
+        public PersonPose Pose;
         public bool Init;
         public int Floor;
     }
@@ -32,6 +33,16 @@ public partial class WorldView
 
     /// <summary>Corner radius of a walk (metres): paths bend over this distance before and after a corner.</summary>
     const float CornerR = 0.45f;
+
+    /// <summary>Speed (metres per second) of someone catching up with their place after lifting a load.</summary>
+    const float CatchUp = 6.5f;
+
+    /// <summary>How far a chair is pulled up to the desk it looks at (metres towards its front); 0 for any other chair.</summary>
+    float ChairShift(PlacedObject chair)
+    {
+        var (dx, dz) = (chair.Rot & 3) switch { 0 => (0, 1), 1 => (-1, 0), 2 => (0, -1), _ => (1, 0) };
+        return _state.ObjectAt(chair.X + dx, chair.Z + dz, chair.Floor)?.Kind == ObjKind.Desk ? 0.26f : 0;
+    }
 
     /// <summary>
     /// Where a walker is shown on its way: on the simulation's line, but corners are rounded off with a curve that starts
@@ -84,13 +95,25 @@ public partial class WorldView
         if (!_gaits.TryGetValue(a.Id, out var g)) _gaits[a.Id] = g = new Gait();
         var flat = Rounded(a);
         var target = new Vector3(flat.X, y, flat.Y);
-        if (!g.Init || g.Pos.DistanceTo(target) > 3 || g.Floor != a.Floor)
+        // lifting a crate takes a moment the simulation does not know: the figure stays, then hurries after its place
+        var lifts = GameRate is > 0 and < 0.4 && fig.Visible && _camPos.DistanceSquaredTo(target) < 45 * 45;
+        if (pose == PersonPose.Carry && g.Pose != PersonPose.Carry && g.Init && lifts) g.Hold = PersonFigure.LiftTime;
+        g.Pose = pose;
+        var late = g.Hold > 0 || g.Hold < 0;
+        if (!g.Init || g.Pos.DistanceTo(target) > (late ? 9 : 3) || g.Floor != a.Floor)
         {
+            g.Hold = 0; late = false;
             g.Pos = target; g.Yaw = (float)a.Heading; g.Avoid = Vector2.Zero; g.Speed = 0; g.Init = true;
         }
         g.Floor = a.Floor;
         var before = g.Pos;
-        g.Pos = g.Pos.Lerp(target, Mathf.Min(1, dt * 14));
+        if (g.Hold > 0) { g.Hold -= dt; if (g.Hold <= 0) g.Hold = -1; }
+        else if (late)
+        {
+            g.Pos = g.Pos.MoveToward(target, dt * CatchUp);
+            if (g.Pos.DistanceSquaredTo(target) < 0.01f) g.Hold = 0;
+        }
+        else g.Pos = g.Pos.Lerp(target, Mathf.Min(1, dt * 14));
         var vel = dt > 0 ? (g.Pos - before) / dt : Vector3.Zero;
         vel.Y = 0;
         var sp = vel.Length();
@@ -194,7 +217,8 @@ public partial class WorldView
         var every = dist2 < 60 * 60 ? 1 : dist2 < 120 * 120 ? 2 : dist2 < 220 * 220 ? 4 : 8;
         if (pose == PersonPose.Idle && !moving && every < 3) every = Math.Max(every, dist2 < 25 * 25 ? 1 : 3);
         if ((_animTick + a.Id) % every != 0) return;
-        var m = new Motion { Pose = pose, Speed = g.Speed, HeadYaw = g.HeadYaw, Badge = g.Badge, Detail = dist2 < 45 * 45 };
+        var m = new Motion { Pose = pose, Speed = g.Speed, HeadYaw = g.HeadYaw, Badge = g.Badge, Detail = dist2 < 45 * 45, Lifts = lifts };
+        if (pose == PersonPose.Type && _state.ObjectAt(cx, cz, a.Floor) is { Kind: ObjKind.Chair } seat) m.Scoot = ChairShift(seat);
         fig.Animate(Math.Min(g.Pending, 0.25f), m);
         g.Pending = 0;
     }
