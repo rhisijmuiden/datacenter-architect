@@ -66,6 +66,7 @@ public static partial class TestRunner
             ("vehicles on the road", VehicleTests),
             ("natural walking", NaturalWalkTests),
             ("people looks", PeopleLookTests),
+            ("people animation", PeopleAnimTests),
             ("lobby", LobbyTests),
             ("office zones", OfficeZoneTests),
             ("cable routes", CableRouteTests),
