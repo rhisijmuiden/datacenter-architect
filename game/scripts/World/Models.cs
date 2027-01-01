@@ -409,14 +409,8 @@ public static class Models
             case ObjKind.Chair: F(n, "chairDesk", Vector3.Zero, 180); return true;
             case ObjKind.Plant: F(n, "pottedPlant", Vector3.Zero); return true;
             case ObjKind.Cabinet: F(n, "bookcaseClosed", Vector3.Zero, 180); return true;
-            case ObjKind.MeetingTable:
-                F(n, "table", Vector3.Zero);
-                foreach (var x in new[] { -0.8f, 0f, 0.8f })
-                {
-                    F(n, "chair", new Vector3(x, 0, -0.85f), 0);
-                    F(n, "chair", new Vector3(x, 0, 0.85f), 180);
-                }
-                return true;
+            // only the table: the chairs around it are objects of their own, and those are the ones people sit on
+            case ObjKind.MeetingTable: F(n, "table", Vector3.Zero); return true;
             case ObjKind.Microwave:
                 F(n, "kitchenCabinet", Vector3.Zero, 180);
                 F(n, "kitchenMicrowave", new Vector3(0, FTop("kitchenCabinet"), -0.05f), 180);
