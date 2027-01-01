@@ -304,6 +304,9 @@ public static class Models
     /// <summary>Whether the object kind has its own model file.</summary>
     public static bool HasMade(ObjKind k) => MadeModels.TryGetValue(k, out var f) && Assets.Has("made/" + f + ".glb");
 
+    /// <summary>Name of the model file of an object kind, or null.</summary>
+    public static string MadeFile(ObjKind k) => MadeModels.GetValueOrDefault(k);
+
     static bool Made(ObjKind k, Node3D n)
     {
         if (MadeMoving(k, n)) return true;

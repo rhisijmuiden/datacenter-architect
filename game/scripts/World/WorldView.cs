@@ -1509,6 +1509,7 @@ public partial class WorldView : Node3D
         using (Prof.Go("obj.OfficeDecor")) OfficeDecor();
         var loop = Prof.Go("obj.loop");
         DropKeptNodesIfViewChanged();
+        _closeUps.RemoveAll(m => !IsInstanceValid(m) || m.IsQueuedForDeletion());
         // made before the loop: a new root forgets every kept entry, so it must not happen after the first one is stored
         var keptRoot = KeptRoot;
         var seen = new HashSet<int>();
@@ -1550,7 +1551,7 @@ public partial class WorldView : Node3D
                 n = Models.Shaft(o.Kind, f == sb.Floors - 1 && sb.Levels > 1);
                 pos.Y = Base(f);
             }
-            else n = PowerKit(o) ?? Models.Object(o.Kind);
+            else { n = PowerKit(o) ?? Models.Object(o.Kind); AddCloseUp(n, o); }
             n.Position = o.Kind == ObjKind.Chair ? pos + basis * new Vector3(0, 0, ChairShift(o)) : pos;
             n.Basis = basis;
             foreach (var f in n.GetChildren().OfType<Node3D>().Where(c => c.Name.ToString().StartsWith("Fan"))) _fans.Add(f);

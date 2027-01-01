@@ -196,6 +196,7 @@ public partial class WorldView
         GrassFieldLevel(_detail);
         CablingQuality();
         PowerQuality();
+        CloseUpQuality();
         if (IsInsideTree())
         {
             var vp = GetViewport();
