@@ -37,13 +37,6 @@ public partial class WorldView
     /// <summary>Speed (metres per second) of someone catching up with their place after lifting a load.</summary>
     const float CatchUp = 6.5f;
 
-    /// <summary>How far a chair is pulled up to the desk it looks at (metres towards its front); 0 for any other chair.</summary>
-    float ChairShift(PlacedObject chair)
-    {
-        var (dx, dz) = (chair.Rot & 3) switch { 0 => (0, 1), 1 => (-1, 0), 2 => (0, -1), _ => (1, 0) };
-        return _state.ObjectAt(chair.X + dx, chair.Z + dz, chair.Floor)?.Kind == ObjKind.Desk ? 0.26f : 0;
-    }
-
     /// <summary>
     /// Where a walker is shown on its way: on the simulation's line, but corners are rounded off with a curve that starts
     /// <see cref="CornerR"/> before the corner and ends as far after it (inside the two cells, so no wall is cut).
@@ -218,7 +211,7 @@ public partial class WorldView
         if (pose == PersonPose.Idle && !moving && every < 3) every = Math.Max(every, dist2 < 25 * 25 ? 1 : 3);
         if ((_animTick + a.Id) % every != 0) return;
         var m = new Motion { Pose = pose, Speed = g.Speed, HeadYaw = g.HeadYaw, Badge = g.Badge, Detail = dist2 < 45 * 45, Lifts = lifts };
-        if (pose == PersonPose.Type && _state.ObjectAt(cx, cz, a.Floor) is { Kind: ObjKind.Chair } seat) m.Scoot = ChairShift(seat);
+        if (pose is PersonPose.Type or PersonPose.Sit && _state.ObjectAt(cx, cz, a.Floor) is { Kind: ObjKind.Chair } seat) m.Scoot = ChairShift(_state, seat);
         fig.Animate(Math.Min(g.Pending, 0.25f), m);
         g.Pending = 0;
     }

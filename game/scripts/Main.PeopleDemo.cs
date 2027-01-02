@@ -58,7 +58,7 @@ public partial class Main
                     var i = 0;
                     foreach (var c in row)
                     {
-                        Put(Role.Staff, team + 3 + i * 5, StaffRole.Helpdesk, new Vector3(c.X + 0.5f, WorldView.Base(0), c.Z + 0.5f), Yaw(c.Rot), view == "desk" ? PersonPose.Type : PersonPose.Sit, 0, i * 2.3f, null, view == "desk" ? 0.26f : 0);
+                        Put(Role.Staff, team + 3 + i * 5, StaffRole.Helpdesk, new Vector3(c.X + 0.5f, WorldView.Base(0), c.Z + 0.5f), Yaw(c.Rot), view == "desk" ? PersonPose.Type : PersonPose.Sit, 0, i * 2.3f, null, WorldView.ChairShift(s, c));
                         i++;
                     }
                     var mid = new Vector3((row[0].X + row[^1].X) / 2f + 0.5f, 0.85f, row[0].Z + 0.5f) + Ahead(row[0].Rot) * 0.4f;

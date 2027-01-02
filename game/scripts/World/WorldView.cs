@@ -1551,8 +1551,8 @@ public partial class WorldView : Node3D
                 n = Models.Shaft(o.Kind, f == sb.Floors - 1 && sb.Levels > 1);
                 pos.Y = Base(f);
             }
-            else { n = PowerKit(o) ?? Models.Object(o.Kind); AddCloseUp(n, o); }
-            n.Position = o.Kind == ObjKind.Chair ? pos + basis * new Vector3(0, 0, ChairShift(o)) : pos;
+            else { n = PowerKit(o) ?? Furniture(o, o.Id == trophyDesk) ?? Models.Object(o.Kind); AddCloseUp(n, o); }
+            n.Position = o.Kind == ObjKind.Chair ? pos + basis * new Vector3(0, 0, ChairShift(_state, o)) : pos;
             n.Basis = basis;
             foreach (var f in n.GetChildren().OfType<Node3D>().Where(c => c.Name.ToString().StartsWith("Fan"))) _fans.Add(f);
             if (Catalog.IsVehicleStop(o.Kind)) _gates[o.Id] = (n, o.Kind, o.Def.W);
@@ -1622,7 +1622,7 @@ public partial class WorldView : Node3D
         var h = new HashCode();
         h.Add((int)o.Kind); h.Add(o.X); h.Add(o.Z); h.Add(o.Rot); h.Add(o.Floor); h.Add((int)o.Status); h.Add(o.Level); h.Add(planned); h.Add(pos.Y);
         if (IsPowerKit(o.Kind)) h.Add(PowerFile(o));
-        if (o.Kind == ObjKind.Chair) h.Add(ChairShift(o));
+        h.Add(FurnitureSig(o));
         if (Catalog.IsShaft(o.Kind) && _state.BuildingAt(o.X, o.Z) is { } sb) { h.Add(sb.Floors); h.Add(sb.Levels); h.Add(sb.Basement); }
         return h.ToHashCode();
     }

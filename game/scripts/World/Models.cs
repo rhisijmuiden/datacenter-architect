@@ -140,7 +140,8 @@ public static class Models
     static Node3D Thing(ObjKind k)
     {
         var n = new Node3D();
-        if (Furnished(k, n) || Made(k, n)) return n;
+        if (k == ObjKind.Desk) return Desk(InteriorStyle.Standard);
+        if (Made(k, n)) return n;
         switch (k)
         {
             case ObjKind.Rack:
@@ -153,24 +154,6 @@ public static class Models
                 Box(n, new Vector3(0.38f, 0.45f, 0.38f), new Vector3(0.08f, 0.9f, 0.08f), Brand.Fiber);
                 Box(n, new Vector3(0.38f, 0.85f, 0.38f), new Vector3(0.1f, 0.12f, 0.1f), White);
                 break;
-            case ObjKind.Vending:
-                Box(n, new Vector3(0, 0.95f, 0), new Vector3(0.9f, 1.9f, 0.8f), new Color("#d6453d"));
-                Box(n, new Vector3(-0.12f, 1.05f, 0.405f), new Vector3(0.55f, 1.3f, 0.01f), new Color("#bfe6ff"), glow: true);
-                break;
-            case ObjKind.Terminal:
-                Box(n, new Vector3(0, 0.74f, 0), new Vector3(0.9f, 0.06f, 0.7f), White);
-                Box(n, new Vector3(0, 0.37f, 0), new Vector3(0.8f, 0.74f, 0.05f), Steel);
-                Box(n, new Vector3(0, 1.02f, -0.15f), new Vector3(0.6f, 0.38f, 0.04f), Dark);
-                Box(n, new Vector3(0, 1.02f, -0.125f), new Vector3(0.54f, 0.32f, 0.01f), new Color("#5fd49b"), glow: true);
-                break;
-            case ObjKind.CrashCart:
-                Box(n, new Vector3(0, 0.8f, 0), new Vector3(0.6f, 0.05f, 0.45f), Steel);
-                Box(n, new Vector3(0, 0.4f, 0), new Vector3(0.6f, 0.05f, 0.45f), Steel);
-                foreach (var x in new[] { -0.27f, 0.27f }) Box(n, new Vector3(x, 0.55f, 0), new Vector3(0.04f, 0.9f, 0.04f), Steel);
-                Box(n, new Vector3(0, 1.05f, 0), new Vector3(0.45f, 0.32f, 0.04f), Dark);
-                Box(n, new Vector3(0, 1.05f, 0.025f), new Vector3(0.4f, 0.26f, 0.01f), new Color("#4aa3d8"), glow: true);
-                Box(n, new Vector3(0, 0.84f, 0.08f), new Vector3(0.4f, 0.03f, 0.15f), Dark);
-                break;
             case ObjKind.NocWall:
                 // video wall of 3 x 2 screens on a stand
                 Box(n, new Vector3(0, 0.25f, -0.2f), new Vector3(2.9f, 0.5f, 0.5f), new Color("#3a414a"));
@@ -181,13 +164,6 @@ public static class Models
                         var col = (x + y) % 3 == 0 ? Brand.Fiber : (x + y) % 3 == 1 ? new Color("#4aa3d8") : Brand.Ok;
                         Box(n, new Vector3(-0.96f + x * 0.96f, 1.0f + y * 0.56f, -0.265f), new Vector3(0.84f, 0.44f, 0.01f), new Color(col, 0.9f), glow: true);
                     }
-                break;
-            case ObjKind.CameraDome:
-                // ceiling camera: a short pole from the cable tray height with a dark dome
-                Cyl(n, new Vector3(0, 2.55f, 0), 0.03f, 0.5f, Steel);
-                Cyl(n, new Vector3(0, 2.28f, 0), 0.16f, 0.06f, White);
-                Ball(n, new Vector3(0, 2.24f, 0), 0.13f, new Color("#1b2026"), 0.7f);
-                Box(n, new Vector3(0.1f, 2.27f, 0.1f), new Vector3(0.02f, 0.02f, 0.02f), Brand.Critical, glow: true);
                 break;
             case ObjKind.SecurityWall:
                 // security video wall: 4 x 2 camera feeds above a desk with two consoles
@@ -206,36 +182,6 @@ public static class Models
                     Box(n, new Vector3(x, 0.58f, 0.3f), new Vector3(0.5f, 0.32f, 0.04f), Dark);
                     Box(n, new Vector3(x, 0.58f, 0.325f), new Vector3(0.46f, 0.28f, 0.01f), Brand.Cooling, glow: true);
                 }
-                break;
-            case ObjKind.GlassLodge:
-            {
-                // glass lodge: a counter with a glass front and a guard's chair behind it
-                var glass = new Color("#9fd3ee", 0.35f);
-                Box(n, new Vector3(0, 0.55f, 0.85f), new Vector3(2.9f, 1.1f, 0.12f), new Color("#3a4652"));
-                Box(n, new Vector3(0, 1.12f, 0.85f), new Vector3(3f, 0.05f, 0.3f), White);
-                Box(n, new Vector3(0, 1.75f, 0.88f), new Vector3(2.9f, 1.2f, 0.04f), glass, 0.1f);
-                foreach (var x in new[] { -1.45f, 1.45f }) Box(n, new Vector3(x, 1.2f, 0), new Vector3(0.06f, 2.4f, 1.8f), glass, 0.1f);
-                Box(n, new Vector3(0, 2.4f, 0), new Vector3(3f, 0.08f, 1.9f), new Color("#2d4a6b"));
-                Box(n, new Vector3(0, 2.36f, 0.93f), new Vector3(3f, 0.04f, 0.04f), Brand.Critical);
-                Box(n, new Vector3(0.6f, 0.75f, 0.3f), new Vector3(1.1f, 0.05f, 0.6f), White);
-                Box(n, new Vector3(0.6f, 0.95f, 0.15f), new Vector3(0.45f, 0.3f, 0.04f), Dark);
-                Box(n, new Vector3(0.6f, 0.95f, 0.175f), new Vector3(0.4f, 0.25f, 0.01f), new Color("#7fa6b8"), glow: true);
-                Box(n, new Vector3(0.6f, 0.45f, -0.3f), new Vector3(0.5f, 0.08f, 0.5f), Dark);
-                Box(n, new Vector3(0.6f, 0.8f, -0.52f), new Vector3(0.5f, 0.6f, 0.06f), Dark);
-                break;
-            }
-            case ObjKind.LabBench:
-                // lab bench with a test rig, a laptop and a small rack of prototypes
-                Box(n, new Vector3(0, 0.88f, 0), new Vector3(1.9f, 0.06f, 0.8f), new Color("#e4e9ec"));
-                foreach (var x in new[] { -0.88f, 0.88f }) Box(n, new Vector3(x, 0.44f, 0), new Vector3(0.08f, 0.88f, 0.72f), Steel);
-                Box(n, new Vector3(-0.5f, 1.15f, -0.15f), new Vector3(0.6f, 0.5f, 0.4f), new Color("#3b4652"));
-                for (var i = 0; i < 3; i++) Box(n, new Vector3(-0.5f, 1.0f + i * 0.14f, 0.055f), new Vector3(0.5f, 0.08f, 0.01f), new Color("#55606b"));
-                Box(n, new Vector3(-0.68f, 1.3f, 0.06f), new Vector3(0.04f, 0.03f, 0.01f), Brand.Ok, glow: true);
-                Box(n, new Vector3(-0.6f, 1.16f, 0.06f), new Vector3(0.04f, 0.03f, 0.01f), Brand.Cooling, glow: true);
-                Box(n, new Vector3(0.45f, 0.92f, 0.1f), new Vector3(0.45f, 0.02f, 0.32f), Dark);
-                Box(n, new Vector3(0.45f, 1.06f, -0.06f), new Vector3(0.45f, 0.28f, 0.02f), Dark);
-                Box(n, new Vector3(0.45f, 1.06f, -0.045f), new Vector3(0.41f, 0.24f, 0.01f), new Color("#5fd49b"), glow: true);
-                Cyl(n, new Vector3(0.82f, 0.98f, 0.2f), 0.05f, 0.14f, new Color("#9fd3ee", 0.6f));
                 break;
             case ObjKind.SocDesk:
                 // analyst desk with three screens of dashboards
@@ -272,6 +218,10 @@ public static class Models
         [ObjKind.PalletRack] = "pallet_rack", [ObjKind.Workbench] = "workbench", [ObjKind.PalletJack] = "pallet_jack", [ObjKind.Shredder] = "shredder",
         [ObjKind.BurnInRack] = "burnin_rack", [ObjKind.DdosScrubber] = "ddos_scrubber", [ObjKind.HostingWall] = "hosting_wall", [ObjKind.Gong] = "gong",
         [ObjKind.Dwdm] = "dwdm",
+        // tools/models/blender/furniture.py; WorldView.Furniture.cs picks the chair, table and plant by room
+        [ObjKind.Desk] = "desk", [ObjKind.Chair] = "chair", [ObjKind.MeetingTable] = "table_meeting", [ObjKind.Cabinet] = "cabinet", [ObjKind.Sofa] = "sofa", [ObjKind.Plant] = "plant_ficus",
+        [ObjKind.Coffee] = "coffee", [ObjKind.Microwave] = "microwave", [ObjKind.Vending] = "vending", [ObjKind.Terminal] = "terminal",
+        [ObjKind.CrashCart] = "crash_cart", [ObjKind.CameraDome] = "camera_dome", [ObjKind.GlassLodge] = "glass_lodge", [ObjKind.LabBench] = "lab_bench",
         [ObjKind.Wadi] = "wadi", [ObjKind.InfoStand] = "info_stand",
         [ObjKind.HeatExchanger] = "heat_exchanger", [ObjKind.RefurbBench] = "refurb_bench", [ObjKind.EwasteBin] = "ewaste_bin",
     };
@@ -292,14 +242,18 @@ public static class Models
         "led_burnin" => Leds.BurnIn,
         "led_wave" => Leds.Wave,
         "beacon_blue" => Leds.Beacon,
-        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" => Screens.For(name),
+        "screen_cctv" or "screen_dash" or "screen_map" or "screen_log" or "screen_meter" or "screen_ups" or "screen_bms" or "screen_doc" => Screens.For(name),
+        "glow_shelf" => ShelfLight,
         "window_glass" => World.WorldView.WindowMat,
         "brick_red" => World.WorldView.WallMat(new Color("#b5654a")) ?? Weathering.Apply(name, m),
         "aisle_glass" => World.WorldView.AisleGlass,
         "greenhouse_glass" => World.WorldView.GreenhouseGlass,
         "chainlink" or "weldmesh" => FenceLook.For(name, m),
-        _ => Weathering.Apply(name, Foliage.ByName(name, m)),
+        _ => FurnitureLook.For(name, m) ?? Weathering.Apply(name, Foliage.ByName(name, m)),
     };
+
+    /// <summary>The lit shelves of a vending machine: soft white, not as bright as a lamp.</summary>
+    static readonly StandardMaterial3D ShelfLight = new() { AlbedoColor = new Color("#fff4e0"), EmissionEnabled = true, Emission = new Color("#fff1d8"), EmissionEnergyMultiplier = 0.9f };
 
     /// <summary>Whether the object kind has its own model file.</summary>
     public static bool HasMade(ObjKind k) => MadeModels.TryGetValue(k, out var f) && Assets.Has("made/" + f + ".glb");
@@ -369,12 +323,8 @@ public static class Models
         return false;
     }
 
-    const float Kf = 0.2f; // Kenney Furniture Kit units to metres
-    static MeshInstance3D F(Node3D n, string name, Vector3 pos, float yaw = 0) => Assets.Centered(n, "furniture/" + name + ".obj", pos, Kf, yaw);
-    static float FTop(string name) => Assets.Top("furniture/" + name + ".obj", Kf);
-
-    /// <summary>Height of a desk top, for things that stand on it.</summary>
-    public static float DeskTop => Assets.Has("furniture/desk.obj") ? FTop("desk") : 0.77f;
+    /// <summary>Height of a desk top, for things that stand on it (DESK in tools/models/blender/furniture.py).</summary>
+    public const float DeskTop = 0.76f;
 
     /// <summary>
     /// Step 11: the "Datacenter of the year" statuette. A small rack-shaped column on a dark plinth, with a glowing orb on top:
@@ -393,35 +343,34 @@ public static class Models
         return n;
     }
 
-    /// <summary>Office, canteen and lounge furniture from the CC0 Kenney Furniture Kit, when the model files are there.</summary>
-    static bool Furnished(ObjKind k, Node3D n)
+    /// <summary>
+    /// A desk with what stands on it, for the person sitting at <paramref name="seat"/> (metres left or right of the middle).
+    /// Tech rooms have two monitors, formal rooms a walnut desk with a leather pad and a brass lamp, the others a laptop with
+    /// a monitor beside it. What lies on the free half differs per desk (<paramref name="variant"/>).
+    /// </summary>
+    public static Node3D Desk(InteriorStyle style, float seat = -0.5f, int variant = 0, bool lamp = true)
     {
-        if (!Assets.Has("furniture/desk.obj")) return false;
-        switch (k)
+        var n = new Node3D();
+        var formal = style == InteriorStyle.Formal;
+        var free = -Mathf.Sign(seat);
+        variant = Mathf.PosMod(variant, 4);
+        void Put(string file, Vector3 at, float yaw = 0, bool shadow = false)
         {
-            case ObjKind.Desk:
-                F(n, "desk", Vector3.Zero, 180);
-                var top = FTop("desk");
-                F(n, "computerScreen", new Vector3(0.3f, top, -0.15f), 180);
-                F(n, "computerKeyboard", new Vector3(0.3f, top, 0.12f), 180);
-                if (Assets.Has("furniture/laptop.obj")) F(n, "laptop", new Vector3(-0.5f, top, 0.05f), 160);
-                return true;
-            case ObjKind.Chair: F(n, "chairDesk", Vector3.Zero, 180); return true;
-            case ObjKind.Plant: F(n, "pottedPlant", Vector3.Zero); return true;
-            case ObjKind.Cabinet: F(n, "bookcaseClosed", Vector3.Zero, 180); return true;
-            // only the table: the chairs around it are objects of their own, and those are the ones people sit on
-            case ObjKind.MeetingTable: F(n, "table", Vector3.Zero); return true;
-            case ObjKind.Microwave:
-                F(n, "kitchenCabinet", Vector3.Zero, 180);
-                F(n, "kitchenMicrowave", new Vector3(0, FTop("kitchenCabinet"), -0.05f), 180);
-                return true;
-            case ObjKind.Coffee:
-                F(n, "kitchenCabinet", Vector3.Zero, 180);
-                F(n, "kitchenCoffeeMachine", new Vector3(0.1f, FTop("kitchenCabinet"), -0.05f), 180);
-                return true;
-            case ObjKind.Sofa: F(n, "loungeSofa", Vector3.Zero, 180); return true;
+            if (Assets.Place(n, "made/" + file + ".glb", at, 1, yaw, MadeMat) is { } mi && !shadow) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
         }
-        return false;
+        Put(formal ? "desk_exec" : "desk", Vector3.Zero, shadow: true);
+        Put(formal ? "desk_drawers_exec" : "desk_drawers", new Vector3(free * 0.66f, 0, 0), shadow: true);
+        if (style == InteriorStyle.Tech) Put("desk_monitors", new Vector3(seat * 0.84f, 0, 0), shadow: true);
+        else
+        {
+            Put("desk_laptop", new Vector3(seat, formal ? 0.005f : 0, 0), shadow: true);
+            if (!formal) Put(seat < 0 ? "desk_monitor" : "desk_monitor_left", new Vector3(seat, 0, 0), shadow: true);
+        }
+        if (formal) Put("desk_things_exec", new Vector3(seat, 0, 0));
+        else Put("desk_things_" + variant, new Vector3(free * 0.5f, 0, 0));
+        if (lamp && (formal || (style == InteriorStyle.Standard && variant == 0)))
+            Put(formal ? "desk_lamp_brass" : "desk_lamp", new Vector3(free * 0.74f, DeskTop, -0.28f), free * -25);
+        return n;
     }
 
     /// <summary>The grid operator's connection on the site, growing with the contracted capacity (2, 10, 20 or 50 MVA).</summary>

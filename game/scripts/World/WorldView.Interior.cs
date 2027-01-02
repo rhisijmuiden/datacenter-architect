@@ -10,7 +10,7 @@ namespace DatacenterArchitect.World;
 /// <summary>
 /// Office interiors (playtest): each finished office room gets the look of its style. A painted feature wall on the
 /// back wall, a floor finish, framed art (standard and formal) or wall screens with live charts (support/tech),
-/// screens on the desks, and a rug under the director's desk. Rebuilt with the objects, only on the floor in view.
+/// and a rug under the director's desk. Rebuilt with the objects, only on the floor in view.
 /// </summary>
 public partial class WorldView
 {
@@ -33,7 +33,6 @@ public partial class WorldView
         var frames = new List<Transform3D>(); var gold = new List<Transform3D>(); var canvases = new List<(Transform3D, Color)>();
         var screens = new List<Transform3D>(); var glow = new List<(Transform3D, Color)>(); var rugs = new List<Transform3D>(); var strips = new List<(Transform3D, Color)>();
         var h = _fullWalls ? FloorH - 0.05f : CutH;
-        var lampBases = new List<Transform3D>(); var lampArms = new List<Transform3D>(); var brassShades = new List<Transform3D>(); var whiteShades = new List<Transform3D>(); var bulbs = new List<Transform3D>();
         foreach (var r in _state.Rooms.Where(r => GameState.Furnishable(r.Type) && r.Type != RoomType.Gallery && r.Stage == Stage.Done && r.Floor == _viewFloor))
         {
             var b = _state.BuildingOf(r);
@@ -89,38 +88,16 @@ public partial class WorldView
                     }
                 }
             }
-            // screens on the desks: two per desk in a support office, one elsewhere; a rug under the director's desk
+            // a rug under the director's desk
             foreach (var o in _state.Objects.Where(o => o.Kind == ObjKind.Desk && o.Floor == r.Floor && r.Contains(o.X, o.Z)))
             {
                 var basis = new Basis(Vector3.Up, -Mathf.Pi / 2 * o.Rot);
                 var centre = new Vector3(o.X + (o.Rot % 2 == 0 ? 1f : 0.5f), y, o.Z + (o.Rot % 2 == 0 ? 0.5f : 1f));
-                var n = style == InteriorStyle.Tech ? 2 : style == InteriorStyle.Formal ? 0 : 1;
-                for (var k = 0; k < n; k++)
-                {
-                    var p = centre + basis * new Vector3(n == 1 ? 0 : -0.3f + k * 0.6f, 1.02f, -0.22f);
-                    screens.Add(new Transform3D(basis * Basis.FromScale(new Vector3(0.55f, 0.34f, 0.03f)), p));
-                    glow.Add((new Transform3D(basis * Basis.FromScale(new Vector3(0.5f, 0.29f, 0.005f)), p + basis * new Vector3(0, 0, 0.018f)), style == InteriorStyle.Tech ? new Color("#5ad1f2") : new Color("#cfe4f2")));
-                }
-                // a desk lamp on the far corner: brass in a formal room, white elsewhere; Tech rooms have screens enough
-                if (style != InteriorStyle.Tech)
-                {
-                    var foot = centre + basis * new Vector3(o.Rot % 2 == 0 ? 0.72f : 0.32f, 0.76f, -0.25f);
-                    lampBases.Add(new Transform3D(basis, foot));
-                    lampArms.Add(new Transform3D(basis * new Basis(Vector3.Right, 0.35f), foot + basis * new Vector3(0, 0.2f, 0.035f)));
-                    (style == InteriorStyle.Formal ? brassShades : whiteShades).Add(new Transform3D(basis, foot + basis * new Vector3(0, 0.39f, 0.12f)));
-                    bulbs.Add(new Transform3D(basis, foot + basis * new Vector3(0, 0.335f, 0.12f)));
-                }
                 if (style == InteriorStyle.Formal && r.Type == RoomType.Executive)
                     rugs.Add(new Transform3D(basis * Basis.FromScale(new Vector3(3.2f, 1, 2.4f)), centre + basis * new Vector3(0, 0.022f, 0.4f)));
             }
         }
         foreach (var (c, list) in wall) Multi(_objects, new BoxMesh { Size = Vector3.One }, list, c, false);
-        Multi(_objects, new CylinderMesh { TopRadius = 0.06f, BottomRadius = 0.075f, Height = 0.025f, RadialSegments = 12 }, lampBases, new Color("#2b3036"), false);
-        Multi(_objects, new CylinderMesh { TopRadius = 0.01f, BottomRadius = 0.01f, Height = 0.42f, RadialSegments = 6 }, lampArms, new Color("#2b3036"), false);
-        var shade = new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.11f, Height = 0.12f, RadialSegments = 14, CapBottom = false };
-        Multi(_objects, shade, brassShades, new Color("#b8954f"), false);
-        Multi(_objects, shade, whiteShades, new Color("#eeece6"), false);
-        MultiMat(_objects, new SphereMesh { Radius = 0.035f, Height = 0.06f, RadialSegments = 8, Rings = 4 }, bulbs, Models.LampMat);
         Multi(_objects, new BoxMesh { Size = Vector3.One }, frames, new Color("#2b3036"), false);
         Multi(_objects, new BoxMesh { Size = Vector3.One }, gold, new Color("#b8954f"), false);
         Multi(_objects, new BoxMesh { Size = Vector3.One }, screens, new Color("#15191e"), false);

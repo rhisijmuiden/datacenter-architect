@@ -13,7 +13,7 @@ namespace DatacenterArchitect.World;
 /// </summary>
 public static class Screens
 {
-    static ShaderMaterial _cctv, _dash, _map, _log, _meter, _ups, _bms;
+    static ShaderMaterial _cctv, _dash, _map, _log, _meter, _ups, _bms, _doc;
     static Shader _shader;
 
     public static ShaderMaterial Cctv => _cctv ??= Make(0);
@@ -23,6 +23,8 @@ public static class Screens
     public static ShaderMaterial Meter => _meter ??= Make(4);
     public static ShaderMaterial Ups => _ups ??= Make(5);
     public static ShaderMaterial Bms => _bms ??= Make(6);
+    /// <summary>Office work on a laptop: a letter, a spreadsheet or a mailbox, per screen.</summary>
+    public static ShaderMaterial Doc => _doc ??= Make(7);
 
     /// <summary>Material for a palette name of the Blender kit, or null when the name is not a screen.</summary>
     public static Material For(string name) => name switch
@@ -34,6 +36,7 @@ public static class Screens
         "screen_meter" => Meter,
         "screen_ups" => Ups,
         "screen_bms" => Bms,
+        "screen_doc" => Doc,
         _ => null,
     };
 
@@ -48,6 +51,7 @@ public static class Screens
 shader_type spatial;
 render_mode cull_back;
 uniform int kind = 0;
+varying flat vec3 at;      // where the model stands (also per instance in a batch): every screen runs its own clock
 
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -283,12 +287,47 @@ vec3 bmsv(vec2 uv, float id, float t) {
     return c;
 }
 
+// office work: 0 a letter being typed, 1 a spreadsheet with a chart, 2 a mailbox; grey bars stand for the text
+vec3 docv(vec2 uv, float id, float t) {
+    float pick = floor(h1(id * 1.7 + floor(dot(at.xz, vec2(3.0, 7.0)) + 0.5)) * 3.0);
+    vec3 c = vec3(0.90, 0.92, 0.94);
+    vec3 bar = pick < 0.5 ? vec3(0.13, 0.32, 0.58) : pick < 1.5 ? vec3(0.10, 0.42, 0.28) : vec3(0.16, 0.2, 0.27);
+    c = mix(c, bar, step(0.93, uv.y));
+    c = mix(c, vec3(0.80, 0.83, 0.86), box(uv, vec2(0.0, 0.86), vec2(1.0, 0.93)));
+    if (pick < 0.5) {
+        c = mix(c, vec3(0.72, 0.75, 0.78), 1.0 - box(uv, vec2(0.0, 0.86), vec2(1.0)) - box(uv, vec2(0.2, 0.0), vec2(0.8, 0.86)));
+        float row = floor(uv.y * 24.0);
+        float typed = mod(floor(t * 2.0), 40.0) / 40.0;
+        float len = row < 4.5 ? (row > 3.5 ? typed * 0.5 : 0.0) : 0.3 + 0.22 * h1(row + id);
+        c = mix(c, vec3(0.25, 0.27, 0.3), box(uv, vec2(0.25, 0.1), vec2(0.25 + len, 0.8)) * step(0.35, fract(uv.y * 24.0)) * step(0.2, h2(vec2(floor(uv.x * 70.0), row))));
+    } else if (pick < 1.5) {
+        vec2 g = fract(uv * vec2(10.0, 20.0));
+        c *= 1.0 - 0.14 * max(step(0.94, g.x), step(0.9, g.y)) * step(uv.y, 0.86);
+        vec2 cell = floor(uv * vec2(10.0, 20.0));
+        c = mix(c, vec3(0.3, 0.33, 0.36), step(0.3, g.y) * step(g.y, 0.7) * step(0.15, g.x) * step(g.x, 0.35 + 0.45 * h2(cell + id)) * step(uv.y, 0.84) * step(uv.x, 0.6));
+        float b = floor((uv.x - 0.64) * 20.0);
+        c = mix(c, vec3(0.97), box(uv, vec2(0.62, 0.3), vec2(0.97, 0.75)));
+        c = mix(c, vec3(1.0, 0.6, 0.2), box(uv, vec2(0.64, 0.34), vec2(0.94, 0.36 + 0.3 * h1(b + id))) * step(0.25, fract((uv.x - 0.64) * 20.0)));
+    } else {
+        float row = floor(uv.y * 14.0), fy = fract(uv.y * 14.0);
+        c = mix(c, vec3(0.82, 0.88, 0.96), step(0.0, row - 10.0) * step(row, 10.5) * step(uv.x, 0.42));
+        c = mix(c, vec3(0.22, 0.25, 0.3), step(0.5, fy) * step(fy, 0.75) * step(0.04, uv.x) * step(uv.x, 0.15 + 0.2 * h1(row)) * step(uv.y, 0.84));
+        c = mix(c, vec3(0.6, 0.63, 0.67), step(0.15, fy) * step(fy, 0.35) * step(0.04, uv.x) * step(uv.x, 0.38) * step(uv.y, 0.84));
+        c = mix(c, vec3(0.97), box(uv, vec2(0.43, 0.0), vec2(1.0, 0.86)));
+        float r2 = floor(uv.y * 22.0);
+        c = mix(c, vec3(0.35, 0.38, 0.42), box(uv, vec2(0.47, 0.25), vec2(0.6 + 0.32 * h1(r2), 0.78)) * step(0.45, fract(uv.y * 22.0)));
+    }
+    return c * 0.5;
+}
+
+void vertex() { at = MODEL_MATRIX[3].xyz; }
+
 void fragment() {
     float id = floor(UV.x);
     vec2 uv = vec2(fract(UV.x), 1.0 - UV.y);
-    float t = TIME + dot(NODE_POSITION_WORLD, vec3(1.3, 0.7, 2.1));
+    float t = TIME + dot(at, vec3(1.3, 0.7, 2.1));
     vec3 c = kind == 0 ? cctv(uv, id, t) : kind == 1 ? dash(uv, id, t) : kind == 2 ? map(uv, id, t) : kind == 3 ? logv(uv, id, t)
-        : kind == 4 ? meter(uv, id, t) : kind == 5 ? upsv(uv, id, t) : bmsv(uv, id, t);
+        : kind == 4 ? meter(uv, id, t) : kind == 5 ? upsv(uv, id, t) : kind == 6 ? bmsv(uv, id, t) : docv(uv, id, t);
     ALBEDO = c * 0.15;
     ROUGHNESS = 0.18;
     METALLIC = 0.0;
