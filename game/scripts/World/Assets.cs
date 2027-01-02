@@ -34,14 +34,72 @@ public static class Assets
                 Collect(inst, Transform3D.Identity, parts);
                 inst.Free();
             }
-            // a single mesh keeps the level-of-detail versions Godot made on import; several are merged into one
-            result = parts.Count == 1 && parts[0].xf.IsEqualApprox(Transform3D.Identity) && parts[0].mesh is ArrayMesh am
-                ? Remapped(am, parts[0].mats, remap) : Merge(parts, remap);
+            result = One(parts, remap);
         }
         else GD.PushWarning($"model missing: {path}");
         if (result != null && string.IsNullOrEmpty(result.ResourceName)) result.ResourceName = path;
         Meshes[key] = result;
         return result;
+    }
+
+    /// <summary>The parts as one mesh. A model of a single mesh (all our own ones) keeps the lighter versions for a distance
+    /// that Godot made on import; several meshes are merged, which loses them.</summary>
+    static ArrayMesh One(List<(Mesh mesh, Transform3D xf, Material[] mats)> parts, Func<string, Material, Material> remap)
+    {
+        if (parts.Count != 1 || parts[0].mesh is not ArrayMesh am) return Merge(parts, remap);
+        var (_, xf, mats) = parts[0];
+        return Remapped(xf.IsEqualApprox(Transform3D.Identity) ? am : Moved(am, xf), mats, remap);
+    }
+
+    /// <summary>The lighter versions of a surface by the edge length (metres) they are off at most; empty when it has none.</summary>
+    public static Godot.Collections.Dictionary Lods(ArrayMesh m, int surface)
+    {
+        var result = new Godot.Collections.Dictionary();
+        var data = RenderingServer.MeshGetSurface(m.GetRid(), surface);
+        if (!data.TryGetValue("lods", out var list) || list.VariantType != Variant.Type.Array) return result;
+        // the index buffer is 16 bits wide up to 65536 vertices
+        var wide = m.SurfaceGetArrayLen(surface) > 65536;
+        foreach (var l in list.AsGodotArray<Godot.Collections.Dictionary>())
+        {
+            var bytes = l["index_data"].AsByteArray();
+            var idx = new int[bytes.Length / (wide ? 4 : 2)];
+            for (var i = 0; i < idx.Length; i++) idx[i] = wide ? BitConverter.ToInt32(bytes, i * 4) : BitConverter.ToUInt16(bytes, i * 2);
+            if (idx.Length >= 3) result[l["edge_length"]] = idx;
+        }
+        return result;
+    }
+
+    /// <summary>A mesh with its transform baked in, lighter versions included (Blender exports a model around its first part).</summary>
+    static ArrayMesh Moved(ArrayMesh src, Transform3D xf)
+    {
+        var m = new ArrayMesh { ResourceName = src.ResourceName };
+        var turn = xf.Basis.Inverse().Transposed();
+        for (var s = 0; s < src.GetSurfaceCount(); s++)
+        {
+            var a = src.SurfaceGetArrays(s);
+            var v = a[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array();
+            for (var i = 0; i < v.Length; i++) v[i] = xf * v[i];
+            a[(int)Godot.Mesh.ArrayType.Vertex] = v;
+            if (a[(int)Godot.Mesh.ArrayType.Normal].VariantType != Variant.Type.Nil)
+            {
+                var n = a[(int)Godot.Mesh.ArrayType.Normal].AsVector3Array();
+                for (var i = 0; i < n.Length; i++) n[i] = (turn * n[i]).Normalized();
+                a[(int)Godot.Mesh.ArrayType.Normal] = n;
+            }
+            if (a[(int)Godot.Mesh.ArrayType.Tangent].VariantType != Variant.Type.Nil)
+            {
+                var t = a[(int)Godot.Mesh.ArrayType.Tangent].AsFloat32Array();
+                for (var i = 0; i + 3 < t.Length; i += 4)
+                {
+                    var d = (xf.Basis * new Vector3(t[i], t[i + 1], t[i + 2])).Normalized();
+                    (t[i], t[i + 1], t[i + 2]) = (d.X, d.Y, d.Z);
+                }
+                a[(int)Godot.Mesh.ArrayType.Tangent] = t;
+            }
+            m.AddSurfaceFromArrays(src.SurfaceGetPrimitiveType(s), a, null, Lods(src, s));
+            m.SurfaceSetMaterial(s, src.SurfaceGetMaterial(s));
+        }
+        return m;
     }
 
     static ArrayMesh Remapped(ArrayMesh src, Material[] mats, Func<string, Material, Material> remap)
@@ -136,7 +194,7 @@ public static class Assets
                     var local = Merge(new List<(Mesh, Transform3D, Material[])> { (f.Item1, Transform3D.Identity, f.Item3) }, remap);
                     if (local != null) fanMeshes.Add((local, f.Item2));
                 }
-                Mounts[path] = m = (Merge(body, remap), fanMeshes);
+                Mounts[path] = m = (One(body, remap), fanMeshes);
             }
         }
         if (m.body == null) return false;
@@ -222,6 +280,7 @@ public static class Assets
             var verts = new List<Vector3>();
             var norms = new List<Vector3>();
             var idx = new List<int>();
+            var starts = new List<(int b, int[] full, Godot.Collections.Dictionary lods)>();
             for (var i = 0; i < n; i++)
             {
                 var a = am.SurfaceGetArrays(i);
@@ -231,8 +290,25 @@ public static class Assets
                 var b = verts.Count;
                 verts.AddRange(v);
                 for (var k = 0; k < v.Length; k++) norms.Add(nn != null && k < nn.Length ? nn[k] : Vector3.Up);
-                if (ix != null) foreach (var k in ix) idx.Add(b + k);
-                else for (var k = 0; k < v.Length; k++) idx.Add(b + k);
+                if (ix == null) { ix = new int[v.Length]; for (var k = 0; k < ix.Length; k++) ix[k] = k; }
+                foreach (var k in ix) idx.Add(b + k);
+                starts.Add((b, ix, Lods(am, i)));
+            }
+            // the shadow gets lighter with the distance too: at every step each surface takes its lightest version that is fine enough
+            var lods = new Godot.Collections.Dictionary();
+            var steps = new SortedSet<float>();
+            foreach (var st in starts) foreach (var k in st.lods.Keys) steps.Add(k.AsSingle());
+            foreach (var step in steps)
+            {
+                var light = new List<int>();
+                foreach (var (b, full, own) in starts)
+                {
+                    var best = full;
+                    var at = -1f;
+                    foreach (var (k, ids) in own) if (k.AsSingle() <= step && k.AsSingle() > at) { at = k.AsSingle(); best = ids.AsInt32Array(); }
+                    foreach (var k in best) light.Add(b + k);
+                }
+                lods[step] = light.ToArray();
             }
             var arrays = new Godot.Collections.Array();
             arrays.Resize((int)Godot.Mesh.ArrayType.Max);
@@ -240,7 +316,7 @@ public static class Assets
             arrays[(int)Godot.Mesh.ArrayType.Normal] = norms.ToArray();
             arrays[(int)Godot.Mesh.ArrayType.Index] = idx.ToArray();
             result = new ArrayMesh();
-            result.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays);
+            result.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays, null, lods);
             result.SurfaceSetMaterial(0, ProxyMat);
             result.CustomAabb = am.GetAabb();
             result.ResourceName = (am.ResourceName ?? "") + "#shadow";

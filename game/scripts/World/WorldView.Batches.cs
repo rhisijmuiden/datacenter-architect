@@ -156,7 +156,7 @@ public partial class WorldView
         for (var i = 0; i < ok.Length; i++)
         {
             if (ok[i] != want) continue;
-            m.AddSurfaceFromArrays(src.SurfaceGetPrimitiveType(i), src.SurfaceGetArrays(i), src.SurfaceGetBlendShapeArrays(i));
+            m.AddSurfaceFromArrays(src.SurfaceGetPrimitiveType(i), src.SurfaceGetArrays(i), src.SurfaceGetBlendShapeArrays(i), Assets.Lods(src, i));
             m.SurfaceSetMaterial(m.GetSurfaceCount() - 1, src.SurfaceGetMaterial(i));
         }
         m.CustomAabb = src.CustomAabb;

@@ -2225,7 +2225,7 @@ public partial class Main : Node3D
             while (Time.GetTicksMsec() - start < seconds * 1000) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             parts.Add(_benchSample.Report(name));
             parts.Add($"\"{name}_sections\": {Prof.Report(_benchSample.Frame.Count + 1)}");
-            parts.Add($"\"{name}_draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"{name}_census\": {Bench.Census(_world)}");
+            parts.Add($"\"{name}_draw_calls\": {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)}, \"{name}_triangles\": {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)}, \"{name}_census\": {Bench.Census(_world)}");
             // the same view without sun shadows: how many of the draw calls are shadow passes
             _world.Sun.ShadowEnabled = false;
             for (var i = 0; i < 3; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
@@ -3123,7 +3123,14 @@ public partial class Main : Node3D
         if (args.Contains("--goals-open")) _hud?.ToggleGoals();
         if (args.Contains("--scroll-probe")) _ = ScrollProbe();
         if (args.Contains("--overlay-network") && !args.Contains("--interior")) { SetOverlay(OverlayMode.Network); _cam.SetView(0.62f, 0.9f, 70, new Vector3(30, 0, 40)); }
-        for (var i = 0; i < 50; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        // --quick-shot: only the last frames are drawn, which is several times faster without a real GPU (use with Godot's --fixed-fps 30)
+        var quick = args.Contains("--quick-shot");
+        if (quick) RenderingServer.RenderLoopEnabled = false;
+        for (var i = 0; i < 50; i++)
+        {
+            if (quick && i == 42) RenderingServer.RenderLoopEnabled = true;
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
         if (args.Contains("--new-game"))
         {
             // show the creative switches
@@ -3153,6 +3160,7 @@ public partial class Main : Node3D
             GetTree().Quit();
             return;
         }
+        GD.Print($"screenshot {path}: {Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} draw calls, {Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame)} triangles");
         GetViewport().GetTexture().GetImage().SavePng(path);
         GetTree().Quit();
     }

@@ -71,6 +71,7 @@ public static partial class TestRunner
             ("office zones", OfficeZoneTests),
             ("cable routes", CableRouteTests),
             ("close-up detail", CloseUpTests),
+            ("furniture", FurnitureTests),
             ("wall snapping", WallSnapTests),
             ("room closing", RoomClosingTests),
             ("build input", BuildInputTests),

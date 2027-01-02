@@ -216,7 +216,7 @@ public partial class PersonFigure : Node3D
             Anim.Advance(dt * rate);
         }
         if (Skel == null || _uaL < 0) return;
-        _scoot = Mathf.MoveToward(_scoot, pose == PersonPose.Type ? m.Scoot : 0, fdt * 0.5f);
+        _scoot = Mathf.MoveToward(_scoot, pose is PersonPose.Type or PersonPose.Sit ? m.Scoot : 0, fdt * 0.5f);
         Model.Position = new Vector3(0, 0, _scoot);
         if (Mug != null) Mug.Visible = pose == PersonPose.Sip;
         if (m.Detail && (pose is PersonPose.Type or PersonPose.Push or PersonPose.Work or PersonPose.Ride)) Touch();
