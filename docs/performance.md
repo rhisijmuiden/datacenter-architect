@@ -191,3 +191,25 @@ after in turn):
 
 The differences are within the spread between two runs of the same version. The bench cameras do not stand next to a
 machine, so this measures big halls and not a close-up of one unit.
+
+## Own furniture and lighter models at a distance (2027-01-02)
+
+Godot makes lighter versions (LODs) of every model on import, but `Assets.Merge` threw them away for most of our own
+models, because Blender exports a joined model around its first part. `Assets.Moved` now bakes that offset in and keeps
+them; the device batches and the shadow proxies carry them too. Software GPU, 640 x 360, `--bench 2000 --plain-servers`:
+
+| | before | after |
+|---|---|---|
+| overview triangles | 2 337 393 | 1 047 563 (-55 %) |
+| close-up triangles | 11 277 678 | 3 631 404 (-68 %) |
+| overview draw calls | 1 424 | 1 428 |
+| close-up draw calls | 1 238 | 1 243 |
+
+Triangles and draw calls are exact; frame times were not compared (no real GPU in this run). The benchmark hall has no
+offices, so the furniture itself is in the office numbers below (`--zones-demo`, 1600 x 900, medium preset).
+
+
+| Office building with every zone | before | after |
+|---|---|---|
+| triangles | 7 562 732 | 7 114 346 (-6 %) |
+| draw calls | 3 261 | 3 203 (-2 %) |

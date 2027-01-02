@@ -36,10 +36,10 @@ public partial class WorldView
             case ObjKind.Chair:
                 var room = RoomTypeAt(s, o);
                 if (room is RoomType.Canteen or RoomType.Lounge) return "chair_canteen";
-                if (room == RoomType.Meeting) return "chair_meeting";
-                // at a table anywhere else, and for visitors across the director's desk
+                if (room is RoomType.Meeting or RoomType.Executive) return "chair_meeting";
+                // at a table anywhere else
                 var at = Faces(s, o);
-                return at?.Kind == ObjKind.MeetingTable || (at?.Kind == ObjKind.Desk && at.Rot % 4 == o.Rot % 4) ? "chair_meeting" : "chair";
+                return at?.Kind == ObjKind.MeetingTable ? "chair_meeting" : "chair";
             case ObjKind.MeetingTable: return RoomTypeAt(s, o) == RoomType.Canteen ? "table_canteen" : "table_meeting";
             case ObjKind.Plant: return (Mix(o.Id) % 3) switch { 0 => "plant_ficus", 1 => "plant_palm", _ => "plant_sansevieria" };
             default: return null;
